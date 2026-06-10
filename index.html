@@ -1,1 +1,116 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pacha Eats · Marketplace local</title><link rel="stylesheet" href="assets/css/styles.css"></head><body data-base=""><script src="assets/js/app.js"></script><script>mountLayout('')</script><main><section class="hero"><div class="container hero-grid"><div class="hero-card"><span class="badge yellow">Lanzamiento Pachacámac · 0% comisión aliados</span><h1>Comida local, rápida y con sabor a barrio.</h1><p>Pacha Eats conecta clientes, restaurantes y repartidores en una experiencia tipo Rappi/Uber Eats, pensada para operar en soles y crecer con backend real.</p><div class="hero-actions"><a class="btn btn-light" href="productos.html">Pedir ahora</a><a class="btn btn-dark" href="clientes/prime.html">Ver Pacha Prime</a></div></div><aside class="hero-aside"><div class="promo-card yellow"><span class="badge dark">Primera compra</span><h3>Delivery gratis hasta S/ 6</h3><p>En pedidos desde S/ 35. Ideal para acostumbrar al público en la etapa de lanzamiento.</p></div><div class="promo-card"><span class="badge">Pacha Prime</span><h3>S/ 9.90 mensual</h3><p>Beneficios exclusivos, cupones, promociones limitadas y prioridad en campañas.</p></div></aside></div></section><section class="section"><div class="container section-head"><div><h2>Categorías rápidas</h2><p>Entrada visual para navegar como aplicación móvil.</p></div><a href="productos.html">Ver todo →</a></div><div class="container grid grid-4" id="categories"></div></section><section class="section"><div class="container app-shell"><div><div class="section-head"><div><h2>Restaurantes cerca de ti</h2><p>Con ubicación, horarios, delivery y visibilidad Prime.</p></div><a href="restaurantes.html">Todos →</a></div><div class="grid grid-2" id="restaurants"></div><div class="section-head" style="margin-top:32px"><div><h2>Promos Prime</h2><p>Descuentos limitados sin comprometer toda la carta del restaurante.</p></div></div><div class="grid grid-2" id="products"></div></div><aside class="cart" id="cartBox"></aside></div></section></main><script src="assets/js/pages.js"></script><script>initHome()</script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pacha Eats · Marketplace local</title>
+  <meta name="description" content="Pacha Eats conecta clientes, restaurantes y repartidores en soles peruanos.">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body data-base="" class="home-page">
+<main>
+  <section class="home-hero">
+    <div class="container hero-marketplace">
+      <div class="hero-banner" style="background-image:linear-gradient(90deg,rgba(18,20,28,.76),rgba(18,20,28,.28) 48%,rgba(18,20,28,.05)),url('assets/img/banners/Banner1.png')">
+        <div class="hero-copy">
+          <span class="badge yellow">Lanzamiento Pachacámac · 0% comisión aliados</span>
+          <h1>A lo Pacha: comida local, ofertas y delivery rápido.</h1>
+          <p>Encuentra restaurantes cerca de ti, paga en soles y recibe tu pedido con repartidores locales verificados.</p>
+          <div class="hero-actions">
+            <a class="btn btn-light" href="productos.html">Ordena aquí</a>
+            <a class="btn btn-glass" href="#restaurantes-home">Ver restaurantes</a>
+          </div>
+        </div>
+        <div class="hero-floating-card">
+          <span>Primera compra</span>
+          <strong>Delivery gratis hasta S/ 6</strong>
+          <small>En pedidos desde S/ 35</small>
+        </div>
+        <button class="slider-arrow left" aria-label="Anterior">‹</button>
+        <button class="slider-arrow right" aria-label="Siguiente">›</button>
+        <div class="slider-dots"><span class="active"></span><span></span><span></span></div>
+      </div>
+
+      <aside class="hero-deals">
+        <article class="deal-card prime-card">
+          <span class="badge">Pacha Prime</span>
+          <h3>S/ 9.90 mensual</h3>
+          <p>Cupones exclusivos, promos limitadas y campañas con delivery subsidiado.</p>
+          <a href="clientes/prime.html">Ver beneficios →</a>
+        </article>
+        <article class="deal-card partner-card">
+          <span class="badge dark">Aliados</span>
+          <h3>0% comisión inicial</h3>
+          <p>Restaurantes y repartidores pueden crecer primero; la comisión se activa por etapas.</p>
+          <a href="restaurantes/registro.html">Afiliar restaurante →</a>
+        </article>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section category-section">
+    <div class="container section-head compact-head">
+      <div>
+        <h2>Categorías</h2>
+        <p>Elige rápido como en una app de delivery.</p>
+      </div>
+      <a class="link-more" href="productos.html">Ver carta completa →</a>
+    </div>
+    <div class="container category-rail" id="categories"></div>
+  </section>
+
+  <section class="section" id="restaurantes-home">
+    <div class="container section-head compact-head">
+      <div>
+        <h2>Restaurantes</h2>
+        <p>Abiertos cerca de ti, con promociones y platos listos para pedir.</p>
+      </div>
+      <a class="link-more" href="restaurantes.html">Todos →</a>
+    </div>
+    <div class="container filter-pills" aria-label="Filtros rápidos">
+      <button class="active">Todos</button>
+      <button>Chifa</button>
+      <button>Alitas y burgers</button>
+      <button>Pollos y parrillas</button>
+      <button>Postres</button>
+      <button>Prime</button>
+    </div>
+  </section>
+
+  <section class="section no-top-padding">
+    <div class="container app-shell home-shell">
+      <div>
+        <div class="grid grid-2" id="restaurants"></div>
+        <div class="section-head compact-head section-spacer">
+          <div>
+            <h2>Promos Prime</h2>
+            <p>Descuentos con stock controlado para cuidar el margen del restaurante.</p>
+          </div>
+        </div>
+        <div class="grid grid-2" id="products"></div>
+      </div>
+      <aside class="cart cart-elevated" id="cartBox"></aside>
+    </div>
+  </section>
+
+  <section class="section operation-section">
+    <div class="container operation-grid">
+      <article>
+        <span class="eyebrow">Modelo por etapas</span>
+        <h2>Preparado para backend, pagos y operación real.</h2>
+        <p>La V1 conserva el estilo visual de Pacha Eats, pero ya está ordenada para conectar usuarios por rol, pedidos, comisiones y pagos en soles.</p>
+      </article>
+      <div class="mini-kpis">
+        <div><strong>0%</strong><span>Comisión lanzamiento</span></div>
+        <div><strong>S/</strong><span>Pagos en soles</span></div>
+        <div><strong>3</strong><span>Roles operativos</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="assets/js/app.js"></script>
+<script>mountLayout('')</script>
+<script src="assets/js/pages.js"></script>
+<script>initHome()</script>
+</body>
+</html>
