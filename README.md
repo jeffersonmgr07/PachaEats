@@ -1,22 +1,30 @@
-# Pacha Eats V1 Marketplace
+# Pacha Eats V3 - Marketplace local pre-backend
 
-Versión reorganizada del proyecto para avanzar hacia una aplicación tipo Rappi / Uber Eats.
+Proyecto web tipo Rappi/Uber Eats para clientes, restaurantes, repartidores y administrador.
 
-## Qué incluye
+## Versión actual
 
-- Home para cliente final.
-- Catálogo de platos y restaurantes.
-- Carrito en localStorage.
-- Checkout simulado en soles.
-- Seguimiento de pedido simulado.
-- Paneles separados para clientes, restaurantes, repartidores y administrador.
-- Datos centralizados en `assets/data/*.json` para reemplazo futuro por API.
-- Documentación de roadmap, modelo de negocio, API y pagos.
+Esta versión mantiene el diseño de Pacha Eats y agrega una preparación completa para operar con Google Apps Script como backend MVP.
 
-## Cómo abrir
+## Carpetas clave
 
-Abrir `index.html` en navegador o subir la carpeta completa a GitHub Pages / hosting estático.
+- `assets/`: estilos, imágenes, datos y scripts del frontend.
+- `clientes/`: páginas del cliente.
+- `restaurantes/`: login, registro y panel de restaurantes.
+- `repartidores/`: login, registro y panel de repartidores.
+- `admin/`: panel administrativo.
+- `appscript-backend/`: backend MVP listo para copiar en Apps Script.
+- `docs/`: roadmap, modelo de negocio y plan técnico.
+- `payments/`: notas de integración con pasarelas.
 
-## Próxima etapa recomendada
+## Cómo probar localmente
 
-Conectar backend real con roles, base de datos, autenticación y pasarela de pago.
+```bash
+python3 -m http.server 8000
+```
+
+Abrir `http://localhost:8000`.
+
+## Backend Apps Script
+
+Revisar `appscript-backend/README_APPS_SCRIPT.md` y `appscript-backend/DEPLOYMENT_GUIDE.md`.
