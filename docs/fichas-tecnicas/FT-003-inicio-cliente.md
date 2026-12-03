@@ -1,0 +1,4 @@
+# FT-003 — Inicio del cliente
+Objetivo: navegación móvil, exploración del catálogo demo y dirección local.
+Archivos: index.html, assets/css/customer-home.css, assets/js/customer-home.js, tests/customer-home.test.js. Reutiliza PE de app.js y catálogo JSON. No consume API ni tablas Supabase. Dirección almacenada en pe_customer_address_v1 tras confirmación; eliminar desde diálogo. GPS bajo consentimiento, HTTPS/localhost; sin geocodificación ni cobertura.
+Validaciones: búsqueda insensible a tildes, filtros combinados, disponibilidad, prevención de mezclar comercios desde inicio, estados vacío/error. Validar en navegador: 320/375/768/1280 px, apertura/cierre del diálogo, GPS permitido/denegado, persistencia/eliminación, accesibilidad de navegación y carrito. Ejecutar node --test tests/customer-home.test.js. No confundir con validación productiva.

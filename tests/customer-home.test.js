@@ -1,0 +1,11 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {normalize,selectCatalog} = require('../assets/js/customer-home.js');
+const restaurants=[{id:'a',name:'Pacha Wok',category:'Chifa',tags:['Oriental']},{id:'b',name:'Jijunas',category:'Alitas',tags:[]},{id:'c',name:'Delipizza',category:'Pizzas',tags:[]}];
+const products=[{id:'1',restaurantId:'a',name:'Chaufa',category:'Chifa',available:true},{id:'2',restaurantId:'b',name:'Alitas BBQ',category:'Alitas',available:true,primeDeal:true},{id:'3',restaurantId:'b',name:'Alitas Picantes',available:false}];
+test('normalización de tildes',()=>assert.equal(normalize('Pachacámac'),'pachacamac'));
+test('catálogo completo excluye productos agotados',()=>{const r=selectCatalog(restaurants,products,'','');assert.equal(r.stores.length,3);assert.equal(r.products.length,2);});
+test('búsqueda por nombre de comercio',()=>assert.deepEqual(selectCatalog(restaurants,products,'pacha','').products.map(p=>p.id),['1']));
+test('filtro de promociones',()=>assert.deepEqual(selectCatalog(restaurants,products,'','prime').stores.map(r=>r.id),['b']));
+test('combina filtro con búsqueda',()=>assert.equal(selectCatalog(restaurants,products,'chaufa','Alitas').products.length,0));
+test('sin resultados',()=>assert.equal(selectCatalog(restaurants,products,'xyz','').stores.length,0));

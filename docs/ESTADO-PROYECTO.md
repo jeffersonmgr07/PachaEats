@@ -13,3 +13,6 @@ Crítico para producción: login y checkout simulados; backend Apps Script antig
 Cartas HTML independientes y duplicación de imágenes; conservar hasta consolidar. Documentos históricos de Apps Script no son arquitectura vigente.
 ## Validación
 Migración y script smoke escritos, no ejecutados contra PostgreSQL/Supabase; sin pruebas de navegador en este avance.
+
+## Avance 2026-12-03 — Inicio móvil del cliente
+El usuario aportó captura con `foundation smoke: OK` en Supabase: comprobación estructural ejecutada con éxito; pruebas de aislamiento entre cuentas y conexión web pendientes. Home rediseñado con navegación inferior, filtros/búsqueda del catálogo demo, banners manuales y dirección local con GPS bajo permiso explícito. Sin cobertura real, geocodificación, mapa, sesión Supabase ni pedidos reales. No se modifican las otras pantallas. Pruebas de lógica incluidas; validar visualmente y GPS en navegador HTTPS antes de publicar.
