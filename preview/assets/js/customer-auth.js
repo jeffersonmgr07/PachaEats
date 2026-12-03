@@ -1,0 +1,59 @@
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id),page=document.body.dataset.authPage;
+  const status=message=>{$('auth-status').textContent=message;};
+  let db;
+  try{db=window.PEBackend.client();}catch{status('Servicio de autenticación no disponible. Reintenta más tarde.');return;}
+  async function customer(){
+    const {data,error}=await db.auth.getUser();
+    if(error||!data?.user) return null;
+    const role=await db.rpc('pe_my_role');
+    if(role.error||role.data!=='customer') throw new Error('Acceso reservado a clientes');
+    return data.user;
+  }
+  async function withSubmit(form,fn){
+    const button=form.querySelector('button[type=submit]');button.disabled=true;
+    try{await fn();}catch{status('No pudimos completar la operación. Comprueba tus datos y conexión.');}finally{button.disabled=false;}
+  }
+  if(page==='login'){
+    $('login-submit').disabled=false;status('');
+    $('login-form').addEventListener('submit',e=>{e.preventDefault();withSubmit(e.currentTarget,async()=>{
+      status('Iniciando sesión…');
+      const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+      if(error){status('No se pudo iniciar sesión. Revisa correo, contraseña y confirmación del correo.');return;}
+      $('password').value='';
+      try{if(!await customer())throw new Error();}catch{await db.auth.signOut({scope:'local'});status('No se pudo verificar una cuenta de cliente.');return;}
+      location.replace('perfil.html');
+    });});
+    customer().then(u=>{if(u)location.replace('perfil.html');}).catch(()=>status('Esta cuenta no tiene acceso al portal de clientes.'));
+  } else if(page==='register'){
+    $('register-submit').disabled=false;status('');
+    $('register-form').addEventListener('submit',e=>{e.preventDefault();withSubmit(e.currentTarget,async()=>{
+      status('Registrando…');
+      const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{emailRedirectTo:new URL('login.html',location.href).href}});
+      if(error){status('No se pudo registrar. Revisa los datos o inténtalo más tarde.');return;}
+      $('password').value='';
+      if(data?.session){location.replace('perfil.html');return;}
+      status('Si el registro está disponible, recibirás un correo para confirmar tu cuenta. Después inicia sesión.');
+    });});
+  } else if(page==='profile'){
+    let user;
+    async function init(){
+      try{user=await customer();if(!user){location.replace('login.html');return;}
+      const {data,error}=await db.from('pe_profiles').select('display_name').eq('id',user.id).single();
+      if(error||!data)throw new Error();
+      $('profile-email').textContent=user.email||'';
+      $('display-name').value=data.display_name||'';
+      $('profile-data').hidden=false;status('Sesión verificada.');
+      }catch{status('No pudimos verificar el perfil. Vuelve a iniciar sesión.');}
+    }
+    $('profile-form').addEventListener('submit',e=>{e.preventDefault();withSubmit(e.currentTarget,async()=>{
+      const current=await customer();if(!current||current.id!==user?.id)throw new Error();
+      const name=$('display-name').value.trim();if(!name){status('Ingresa un nombre.');return;}
+      const {data,error}=await db.from('pe_profiles').update({display_name:name}).eq('id',current.id).select('display_name').single();
+      if(error||!data)throw new Error();status('Nombre guardado.');
+    });});
+    $('logout').addEventListener('click',async()=>{try{const {error}=await db.auth.signOut({scope:'local'});if(error)throw new Error();location.replace('login.html');}catch{status('No se pudo cerrar la sesión. Reintenta.');}});
+    init();
+  }
+})();

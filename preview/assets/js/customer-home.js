@@ -1,0 +1,212 @@
+/* Home cliente: catálogo demo explícito, navegación y dirección local. */
+(function () {
+  'use strict';
+  const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const matches = (value, term) => normalize(value).includes(normalize(term));
+  function selectCatalog(restaurants, products, term, filter) {
+    const byId = new Map(restaurants.map(r => [r.id, r]));
+    const searchable = p => [p.name,p.category,p.description,byId.get(p.restaurantId)?.name].join(' ');
+    const active = products.filter(p => p.available !== false);
+    const chosen = active.filter(p => matches(searchable(p),term) && (!filter || (filter === 'prime' ? p.primeDeal : matches(searchable(p),filter))));
+    const related = new Set(chosen.map(p=>p.restaurantId));
+    const stores = restaurants.filter(r => related.has(r.id) || (!filter && matches([r.name,r.category,r.address,...(r.tags||[])].join(' '),term)));
+    return {stores,products:chosen};
+  }
+  function resolveMenu(restaurants,products,key){
+    const store=restaurants.find(r=>r.id===key||r.slug===key)||null;
+    const menu=store?products.filter(p=>p.restaurantId===store.id&&p.available!==false):[];
+    return {store,menu,categories:[...new Set(menu.map(p=>p.category).filter(Boolean))]};
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { normalize, selectCatalog, resolveMenu }; return; }
+  const $ = id => document.getElementById(id);
+  const storageKey = 'pe_customer_address_v1';
+  const live=window.PEBackend?.live===true;
+  const params=new URLSearchParams(location.search);
+  const selectedStore=params.get('local');
+  const isMenu=live&&!!selectedStore;
+  if(live)$('nav-offers-label').textContent='Carta';
+  if(isMenu){$('home-hero').hidden=true;$('home-categories').hidden=true;$('restaurants-section').hidden=true;$('home-search').placeholder='Buscar en el menú';$('menu-more').hidden=true;}
+  const state = {term:'',filter:'',slide:0,coordinates:null};
+  $('catalog-mode').textContent=live?'Catálogo Supabase · Pedidos y pagos aún no habilitados.':'Modo demostración · No se procesan pedidos ni pagos reales.';
+  const slides = [
+    {image:'Banner1.png',kicker:'Tu delivery local',title:'¡Pide a lo Pacha!',description:'Descubre los sabores de Pachacámac.',link:'Explorar restaurantes',href:'#restaurants-section'},
+    {image:'Banner2.png',kicker:'Para cada antojo',title:'Tu próxima comida',description:'Explora platos y combos de nuestros locales.',link:'Ver platos',href:'#offers-section'},
+    {image:'Banner3.png',kicker:'Encuentra tus favoritos',title:'Comercio local',description:'Conoce los restaurantes del catálogo.',link:'Ver locales',href:'restaurantes.html'}
+  ];
+  function node(tag,cls,content) {
+    const el = document.createElement(tag);
+    if(cls) el.className=cls;
+    if(content !== undefined) el.textContent=content;
+    return el;
+  }
+  function image(src,cls,alt='') {
+    const el=node('img',cls); el.src=src; el.alt=alt; el.loading='lazy'; el.decoding='async'; return el;
+  }
+  function showSlide(i) {
+    state.slide=i;
+    const s=slides[i];
+    $('home-slide').style.backgroundImage='linear-gradient(90deg,rgba(112,13,4,.96),rgba(158,20,7,.83) 55%,rgba(158,20,7,.18)),url("assets/img/banners/'+s.image+'")';
+    $('slide-kicker').textContent=s.kicker;
+    $('slide-title').textContent=s.title;
+    $('slide-description').textContent=s.description;
+    $('slide-link').textContent=s.link; $('slide-link').href=s.href;
+    Array.from($('slide-controls').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  }
+  slides.forEach((s,i)=>{
+    const b=node('button'); b.type='button'; b.setAttribute('aria-label','Banner '+(i+1)); b.addEventListener('click',()=>showSlide(i)); $('slide-controls').append(b);
+  });
+  showSlide(0);
+  let noticeTimer;
+  function notice(message) {
+    $('home-message').textContent=message;
+    clearTimeout(noticeTimer); noticeTimer=setTimeout(()=>$('home-message').textContent='',4500);
+  }
+  function getAddress() {
+    try { const a=JSON.parse(localStorage.getItem(storageKey)||'null'); return a && typeof a.label==='string'?a:null; } catch {return null;}
+  }
+  function updateAddressLabel() { $('address-label').textContent=getAddress()?.label||'Elige tu dirección'; }
+  updateAddressLabel();
+  const dialog=$('address-dialog');
+  function openAddress() {
+    const old=getAddress(); $('address-input').value=old?.label||''; state.coordinates=old?.coordinates||null;
+    $('gps-status').textContent=state.coordinates?'Coordenadas guardadas localmente.':'';
+    dialog.showModal();
+  }
+  $('address-open').addEventListener('click',openAddress);
+  $('address-close').addEventListener('click',()=>dialog.close());
+  $('address-input').addEventListener('input',()=>{state.coordinates=null;$('gps-status').textContent='';});
+  $('address-gps').addEventListener('click',()=>{
+    const status=$('gps-status'),button=$('address-gps');
+    if(!navigator.geolocation){status.textContent='GPS no disponible. Escribe tu dirección.';return;}
+    if(!window.isSecureContext){status.textContent='El GPS requiere HTTPS o localhost. Escribe tu dirección.';return;}
+    button.disabled=true;status.textContent='Buscando ubicación…';
+    navigator.geolocation.getCurrentPosition(p=>{
+      state.coordinates={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy};
+      if(!$('address-input').value.trim()) $('address-input').value='Mi ubicación actual';
+      status.textContent='Ubicación detectada. Confirma tu referencia; todavía no verificamos cobertura.';button.disabled=false;
+    },()=>{status.textContent='No se pudo obtener el GPS. Escribe tu dirección o vuelve a intentar.';button.disabled=false;},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+  });
+  $('address-form').addEventListener('submit',e=>{
+    e.preventDefault();const label=$('address-input').value.trim();
+    if(!label){$('address-input').focus();return;}
+    try{localStorage.setItem(storageKey,JSON.stringify({label,coordinates:state.coordinates}));updateAddressLabel();dialog.close();}
+    catch{ $('gps-status').textContent='No pudimos guardar tu dirección en este navegador.'; }
+  });
+  $('address-clear').addEventListener('click',()=>{
+    try{localStorage.removeItem(storageKey);state.coordinates=null;updateAddressLabel();dialog.close();}
+    catch{$('gps-status').textContent='No se pudo quitar la dirección.';}
+  });
+  function filterButton(name,value,category) {
+    const b=node('button',category?'pe-category':'pe-filter');b.type='button';
+    b.dataset.filter=value;b.setAttribute('aria-pressed',String(state.filter===value));
+    if(category)b.append(image(category.image,''));
+    b.append(node('span','',name));
+    b.addEventListener('click',()=>{state.filter=state.filter===value?'':value;render();});
+    return b;
+  }
+  function storeCard(r) {
+    const a=node('a','pe-store');a.href=live?'index.html?local='+encodeURIComponent(r.id)+'#store-detail':'restaurante.html?id='+encodeURIComponent(r.id);
+    a.append(image(r.cover,'pe-store-cover'));
+    const info=node('div','pe-store-info'),heading=node('div','pe-store-heading');
+    heading.append(image(r.logo,'pe-store-logo'),node('h3','',r.name));info.append(heading);
+    info.append(node('p','',r.category),node('p','pe-store-meta',(r.isOpen?'Abierto':'Cerrado')+(live?' · Envío por calcular':' · '+r.deliveryTime+' · '+PE.money(r.deliveryFee))));
+    a.append(info);return a;
+  }
+  const productDialog=$('product-dialog');
+  let currentProduct=null,qty=1;
+  function selectedExtras(){return Array.from($('product-extras').querySelectorAll('input:checked'),el=>el.value);}
+  function updateProduct(){
+    const q=window.PEBasket.quote(currentProduct,selectedExtras());
+    $('product-qty').textContent=String(qty);
+    $('qty-minus').disabled=qty<=1;$('qty-plus').disabled=qty>=99;
+    $('product-add').disabled=!q;
+    $('product-add').textContent=q?'Agregar · '+PE.money(q.unitCents*qty/100):'Producto no disponible';
+  }
+  function openProduct(p){
+    currentProduct=p;qty=1;$('product-error').textContent='';
+    $('product-title').textContent=p.name;$('product-image').src=p.image;$('product-image').alt=p.name;
+    $('product-description').textContent=p.description||'';
+    const extras=$('product-extras');extras.replaceChildren();
+    if(p.extras?.length){
+      extras.append(node('h3','','Complementos opcionales'));
+      for(const e of p.extras){const label=node('label','pe-extra-row');const check=node('input');check.type='checkbox';check.value=e.id;check.addEventListener('change',updateProduct);label.append(check,node('span','',e.label),node('strong','',PE.money(e.priceCents/100)));extras.append(label);}
+    }
+    updateProduct();productDialog.showModal();
+  }
+  $('product-close').addEventListener('click',()=>productDialog.close());
+  $('qty-minus').addEventListener('click',()=>{if(qty>1)qty--;updateProduct();});
+  $('qty-plus').addEventListener('click',()=>{if(qty<99)qty++;updateProduct();});
+  $('product-form').addEventListener('submit',e=>{
+    e.preventDefault();
+    if(!currentProduct)return;
+    if(!PE.add(currentProduct.id,qty,selectedExtras())){$('product-error').textContent='Revisa el carrito: solo se permite un local y hasta 99 unidades por configuración.';return;}
+    productDialog.close();notice(currentProduct.name+' agregado al carrito.');
+  });
+  function productCard(p) {
+    const r=PE.data.restaurants.find(x=>x.id===p.restaurantId);
+    const card=node('article','pe-product');card.append(image(p.image,'',p.name));
+    const info=node('div','pe-product-info');
+    const link=node('a');link.href=live?'index.html?local='+encodeURIComponent(p.restaurantId)+'#offers-section':'restaurante.html?id='+encodeURIComponent(p.restaurantId);link.append(node('h3','',p.name));
+    info.append(link,node('p','',isMenu?(p.description||''):r?.name||''));
+    const row=node('div','pe-price-row'),button=node('button','','+');button.type='button';button.setAttribute('aria-label','Agregar '+p.name+' al carrito');button.disabled=!r?.isOpen;
+    button.addEventListener('click',()=>{
+      const other=PE.cart.some(i=>PE.data.products.find(x=>x.id===i.id)?.restaurantId!==p.restaurantId);
+      if(other){notice('Tu carrito contiene platos de otro local. Revísalo antes de agregar.');return;}
+      if(live){openProduct(p);return;}
+      if(PE.add(p.id)!==false)notice(p.name+' agregado al carrito.');else notice('No se pudo agregar el producto.');
+    });
+    row.append(node('strong','',PE.money(p.price)),button);info.append(row);card.append(info);return card;
+  }
+  function fill(id,items,make,empty) {
+    const el=$(id);el.replaceChildren(...(items.length?items.map(make):[node('p','pe-empty',empty)]));
+  }
+  function renderStoreDetail(store) {
+    const el=$('store-detail');el.hidden=false;el.replaceChildren();
+    const back=node('a','pe-store-back','← Todos los locales');back.href='index.html#restaurants-section';el.append(back);
+    if(!store){el.append(node('p','pe-empty','Este local no está disponible.'));return;}
+    el.append(image(store.cover,'pe-detail-cover'));
+    const card=node('div','pe-detail-info');
+    const row=node('div','pe-detail-title');
+    row.append(image(store.logo,'pe-detail-logo'),node('h1','',store.name));card.append(row);
+    card.append(node('p','',store.category),node('p','pe-detail-status',(store.isOpen?'Abierto':'Cerrado')+' · Envío por calcular'));
+    if(store.address)card.append(node('p','',store.address));
+    el.append(card);document.title=store.name+' · Pacha Eats';
+  }
+  function render() {
+    const data=PE.data;
+    if(isMenu){
+      const {store,menu}=resolveMenu(data.restaurants,data.products,selectedStore);
+      const result=selectCatalog(store?[store]:[],menu,state.term,state.filter);
+      $('offers-title').textContent='Menú del local';
+      fill('products',result.products,productCard,store?'No encontramos platos disponibles.':'Este local no está disponible.');
+      document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===state.filter)));
+      return;
+    }
+    const result=selectCatalog(data.restaurants,data.products,state.term,state.filter);
+    fill('restaurants',result.stores,storeCard,'No encontramos locales con esos filtros.');
+    const featured=!live&&!state.term&&!state.filter?result.products.filter(p=>p.primeDeal):result.products;
+    fill('products',featured,productCard,'No encontramos platos disponibles.');
+    document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===state.filter)));
+  }
+  async function load() {
+    $('home-error').hidden=true;
+    try {
+      await PE.load();
+      if(live){$('offers-title').textContent='Platos disponibles';$('catalog-mode').textContent='Catálogo Supabase · '+PE.data.restaurants.length+' locales disponibles. Pedidos y pagos aún no habilitados.';}
+      $('categories').replaceChildren(...PE.data.categories.map(c=>filterButton(c.name,c.filter||c.name,c)));
+      $('home-filters').replaceChildren(...[['Todos',''],['Chifa','Chifa'],['Alitas','Alitas'],['Pollos','Pollos'],...(live?[]:[['Promociones','prime']])].map(([n,v])=>filterButton(n,v)));
+      if(isMenu){
+        const {store,categories}=resolveMenu(PE.data.restaurants,PE.data.products,selectedStore);
+        renderStoreDetail(store);$('menu-filters').hidden=false;
+        $('menu-filters').replaceChildren(...[['Todos',''],...categories.map(c=>[c,c])].map(([n,v])=>filterButton(n,v)));
+      }
+      render();
+    } catch {
+      if(live)$('catalog-mode').textContent='Sin conexión al catálogo Supabase. No se mostrarán datos demo.';
+      ['categories','restaurants','products'].forEach(id=>$(id).replaceChildren());$('home-error').hidden=false;
+    }
+  }
+  $('home-search').addEventListener('input',e=>{state.term=e.target.value;if(PE.data.products&&PE.data.restaurants)render();});
+  $('home-retry').addEventListener('click',load);
+  load();
+})();
