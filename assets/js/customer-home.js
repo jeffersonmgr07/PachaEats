@@ -112,6 +112,36 @@
     info.append(node('p','',r.category),node('p','pe-store-meta',(r.isOpen?'Abierto':'Cerrado')+(live?' · Envío por calcular':' · '+r.deliveryTime+' · '+PE.money(r.deliveryFee))));
     a.append(info);return a;
   }
+  const productDialog=$('product-dialog');
+  let currentProduct=null,qty=1;
+  function selectedExtras(){return Array.from($('product-extras').querySelectorAll('input:checked'),el=>el.value);}
+  function updateProduct(){
+    const q=window.PEBasket.quote(currentProduct,selectedExtras());
+    $('product-qty').textContent=String(qty);
+    $('qty-minus').disabled=qty<=1;$('qty-plus').disabled=qty>=99;
+    $('product-add').disabled=!q;
+    $('product-add').textContent=q?'Agregar · '+PE.money(q.unitCents*qty/100):'Producto no disponible';
+  }
+  function openProduct(p){
+    currentProduct=p;qty=1;$('product-error').textContent='';
+    $('product-title').textContent=p.name;$('product-image').src=p.image;$('product-image').alt=p.name;
+    $('product-description').textContent=p.description||'';
+    const extras=$('product-extras');extras.replaceChildren();
+    if(p.extras?.length){
+      extras.append(node('h3','','Complementos opcionales'));
+      for(const e of p.extras){const label=node('label','pe-extra-row');const check=node('input');check.type='checkbox';check.value=e.id;check.addEventListener('change',updateProduct);label.append(check,node('span','',e.label),node('strong','',PE.money(e.priceCents/100)));extras.append(label);}
+    }
+    updateProduct();productDialog.showModal();
+  }
+  $('product-close').addEventListener('click',()=>productDialog.close());
+  $('qty-minus').addEventListener('click',()=>{if(qty>1)qty--;updateProduct();});
+  $('qty-plus').addEventListener('click',()=>{if(qty<99)qty++;updateProduct();});
+  $('product-form').addEventListener('submit',e=>{
+    e.preventDefault();
+    if(!currentProduct)return;
+    if(!PE.add(currentProduct.id,qty,selectedExtras())){$('product-error').textContent='Revisa el carrito: solo se permite un local y hasta 99 unidades por configuración.';return;}
+    productDialog.close();notice(currentProduct.name+' agregado al carrito.');
+  });
   function productCard(p) {
     const r=PE.data.restaurants.find(x=>x.id===p.restaurantId);
     const card=node('article','pe-product');card.append(image(p.image,'',p.name));
@@ -122,6 +152,7 @@
     button.addEventListener('click',()=>{
       const other=PE.cart.some(i=>PE.data.products.find(x=>x.id===i.id)?.restaurantId!==p.restaurantId);
       if(other){notice('Tu carrito contiene platos de otro local. Revísalo antes de agregar.');return;}
+      if(live){openProduct(p);return;}
       if(PE.add(p.id)!==false)notice(p.name+' agregado al carrito.');else notice('No se pudo agregar el producto.');
     });
     row.append(node('strong','',PE.money(p.price)),button);info.append(row);card.append(info);return card;

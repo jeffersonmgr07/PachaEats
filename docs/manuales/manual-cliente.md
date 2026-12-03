@@ -9,3 +9,5 @@ El inicio muestra los comercios activos de Supabase. Si no hay registros, se mue
 
 ## Carta de un restaurante
 Selecciona un local para ver su portada, logo, estado y carta. Usa el buscador y categorías del propio menú. Pulsa + para añadir un producto de un local abierto; el carrito no mezcla establecimientos. Regresa con Todos los locales. Los restaurantes identificados como prueba y sus precios no son ofertas reales. El checkout sigue bloqueado.
+
+Pulsa + en un producto para abrir su ficha, seleccionar cantidad y complementos opcionales disponibles. El total se actualiza al marcar opciones. El carrito separa las configuraciones y permite quitar cada línea. Los complementos aparecen en ocho productos de prueba; otros solo permiten cantidad. No se confirma pedido ni pago.

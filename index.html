@@ -67,7 +67,15 @@
   <script src="assets/js/pe-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script>
   <script src="assets/js/pe-backend.js"></script>
+  <script src="assets/js/pe-basket.js"></script>
   <script src="assets/js/app.js"></script>
+  <dialog id="product-dialog" class="pe-dialog pe-product-dialog" aria-labelledby="product-title">
+  <form id="product-form"><div class="pe-dialog-heading"><h2 id="product-title">Producto</h2><button type="button" id="product-close" aria-label="Cerrar">×</button></div>
+  <img id="product-image" class="pe-dialog-photo" alt="">
+  <p id="product-description"></p><div id="product-extras"></div>
+  <div class="pe-quantity"><strong>Cantidad</strong><div><button type="button" id="qty-minus" aria-label="Reducir cantidad">−</button><output id="product-qty">1</output><button type="button" id="qty-plus" aria-label="Aumentar cantidad">+</button></div></div>
+  <p id="product-error" role="alert"></p><button type="submit" id="product-add" class="pe-confirm">Agregar al carrito</button></form>
+  </dialog>
   <script src="assets/js/customer-home.js"></script>
 </body>
 </html>

@@ -22,3 +22,6 @@ Configuración pública suministrada por usuario; catálogo y Auth cliente imple
 
 ## 2026-12-03 — Catálogo QA y detalle de comercio
 Se preparó fixture SQL para Jijunas y Pacha Wok (18 productos, 5 categorías), usando precios históricos de las cartas HTML, no confirmados. La importación está pendiente: la integración Supabase no aparece disponible en esta sesión. Se agregó vista de comercio dentro del home conectado, portada, logo, estado, búsqueda y filtros por categorías propias, carrito compartido y estados vacíos. Sin pedidos ni cobros. Main intacta; prueba visual y BD real pendientes.
+
+## 2026-12-03 — Complementos y carrito QA
+Conexión administrativa Supabase verificada. Catálogo cargado: 2 comercios, 18 productos, 5 categorías. Migración pe_product_extras aplicada, 21 complementos de prueba en 8 platos. SQL con rol anon devuelve 2/18/21 y sin privilegio INSERT en extras. Configurador de cantidad y complementos opcionales, carrito con líneas por configuración y subtotal recalculado desde catálogo. Sin variantes obligatorias, cobertura, pedidos ni pagos. Precios de QA no confirmados; vista previa pública solo para revisión, no producción.
