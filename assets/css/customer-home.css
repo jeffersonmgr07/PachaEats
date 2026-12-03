@@ -79,3 +79,16 @@
 @media(max-width:580px){.pe-results{grid-template-columns:1fr}.pe-store{display:grid;grid-template-columns:115px 1fr}.pe-store-cover{height:100%;aspect-ratio:auto}.pe-store-info{padding:10px}.pe-categories{grid-auto-columns:100px}}
 @media(min-width:760px){.pe-head{border-radius:0}.pe-head-row{gap:20px}.pe-address{max-width:520px}.pe-cart-link{margin-left:auto}.pe-slide{min-height:300px}.pe-slide-copy{padding:36px;max-width:58%}.pe-categories{grid-auto-columns:minmax(120px,1fr)}.pe-category img{height:100px}.pe-results,.pe-products{grid-template-columns:repeat(3,minmax(0,1fr))}.pe-bottom{max-width:620px;margin:auto;border:1px solid var(--pe-border);border-radius:22px 22px 0 0}.pe-bottom a{font-size:12px}.pe-dialog{margin:auto;border-radius:24px}}
 @media(prefers-reduced-motion:reduce){.pe-customer-home *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Vista de comercio: misma identidad, navegación y carrito compartidos. */
+.pe-customer-home [hidden]{display:none!important}
+.pe-store-detail{scroll-margin-top:135px;margin:14px 0 24px}
+.pe-store-back{display:inline-flex;color:var(--pe-red);font-weight:700;font-size:14px;margin:0 0 12px}
+.pe-detail-cover{width:100%;height:clamp(135px,35vw,300px);object-fit:cover;border-radius:22px;background:var(--pe-grey)}
+.pe-detail-info{position:relative;background:#fff;border:1px solid var(--pe-border);border-radius:22px;margin:-22px 10px 0;padding:16px}
+.pe-detail-title{display:flex;gap:12px;align-items:center}
+.pe-detail-logo{width:58px;height:58px;flex:none;object-fit:contain;border:1px solid var(--pe-border);border-radius:14px}
+.pe-detail-title h1{font-size:clamp(21px,4vw,32px);line-height:1.14;letter-spacing:-.04em;margin:0}
+.pe-detail-info p{font-size:13px;color:#62626d;margin:8px 0 0}
+.pe-detail-info .pe-detail-status{font-weight:700;color:var(--pe-ink)}
+.pe-product-info p{overflow-wrap:anywhere}

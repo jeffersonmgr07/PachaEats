@@ -17,3 +17,6 @@
 - Auth cliente, registro, validación de rol, perfil editable, cierre de sesión.
 - Rutas anteriores de catálogo redirigen al home conectado; tracking muestra pendiente real. Portales operativos aún demo.
 - Fixture opcional de catálogo y pruebas de mapeo. Verificación real pendiente por DNS del entorno.
+
+## 2026-12-03 — Catálogo QA y detalle de comercio
+Se preparó fixture SQL para Jijunas y Pacha Wok (18 productos, 5 categorías), usando precios históricos de las cartas HTML, no confirmados. La importación está pendiente: la integración Supabase no aparece disponible en esta sesión. Se agregó vista de comercio dentro del home conectado, portada, logo, estado, búsqueda y filtros por categorías propias, carrito compartido y estados vacíos. Sin pedidos ni cobros. Main intacta; prueba visual y BD real pendientes.

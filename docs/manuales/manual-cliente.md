@@ -6,3 +6,6 @@ Abre Inicio, busca un plato o local, toca una categoría para filtrar y usa los 
 
 ## Modo conectado en develop
 El inicio muestra los comercios activos de Supabase. Si no hay registros, se muestra vacío. Inicia sesión o crea cuenta con correo y contraseña; confirma correo si se solicita. Mi perfil permite cambiar el nombre y cerrar sesión. El carrito muestra subtotal de productos; no permite confirmar pedidos ni pagar. No usar datos personales reales hasta validar seguridad.
+
+## Carta de un restaurante
+Selecciona un local para ver su portada, logo, estado y carta. Usa el buscador y categorías del propio menú. Pulsa + para añadir un producto de un local abierto; el carrito no mezcla establecimientos. Regresa con Todos los locales. Los restaurantes identificados como prueba y sus precios no son ofertas reales. El checkout sigue bloqueado.

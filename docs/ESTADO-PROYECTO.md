@@ -19,3 +19,6 @@ El usuario aportó captura con `foundation smoke: OK` en Supabase: comprobación
 
 ## Integración cliente 2026-12-03
 Configuración pública suministrada por usuario; catálogo y Auth cliente implementados en develop, pruebas reales pendientes. Se intentó acceso de lectura REST desde entorno de trabajo y falló resolución DNS; no se confirmó conexión. Checkout y tracking sin simulación de pedidos en vistas nuevas. Los portales de comercio, rider y admin siguen demo. RLS con cuentas independientes pendiente. Direcciones locales no migradas. No hay datos productivos confirmados.
+
+## 2026-12-03 — Catálogo QA y detalle de comercio
+Se preparó fixture SQL para Jijunas y Pacha Wok (18 productos, 5 categorías), usando precios históricos de las cartas HTML, no confirmados. La importación está pendiente: la integración Supabase no aparece disponible en esta sesión. Se agregó vista de comercio dentro del home conectado, portada, logo, estado, búsqueda y filtros por categorías propias, carrito compartido y estados vacíos. Sin pedidos ni cobros. Main intacta; prueba visual y BD real pendientes.

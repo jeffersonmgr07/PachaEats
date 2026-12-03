@@ -12,12 +12,20 @@
     const stores = restaurants.filter(r => related.has(r.id) || (!filter && matches([r.name,r.category,r.address,...(r.tags||[])].join(' '),term)));
     return {stores,products:chosen};
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { normalize, selectCatalog }; return; }
+  function resolveMenu(restaurants,products,key){
+    const store=restaurants.find(r=>r.id===key||r.slug===key)||null;
+    const menu=store?products.filter(p=>p.restaurantId===store.id&&p.available!==false):[];
+    return {store,menu,categories:[...new Set(menu.map(p=>p.category).filter(Boolean))]};
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { normalize, selectCatalog, resolveMenu }; return; }
   const $ = id => document.getElementById(id);
   const storageKey = 'pe_customer_address_v1';
   const live=window.PEBackend?.live===true;
   const params=new URLSearchParams(location.search);
   const selectedStore=params.get('local');
+  const isMenu=live&&!!selectedStore;
+  if(live)$('nav-offers-label').textContent='Carta';
+  if(isMenu){$('home-hero').hidden=true;$('home-categories').hidden=true;$('restaurants-section').hidden=true;$('home-search').placeholder='Buscar en el menú';$('menu-more').hidden=true;}
   const state = {term:'',filter:'',slide:0,coordinates:null};
   $('catalog-mode').textContent=live?'Catálogo Supabase · Pedidos y pagos aún no habilitados.':'Modo demostración · No se procesan pedidos ni pagos reales.';
   const slides = [
@@ -97,7 +105,7 @@
     return b;
   }
   function storeCard(r) {
-    const a=node('a','pe-store');a.href=live?'index.html?local='+encodeURIComponent(r.id)+'#restaurants-section':'restaurante.html?id='+encodeURIComponent(r.id);
+    const a=node('a','pe-store');a.href=live?'index.html?local='+encodeURIComponent(r.id)+'#store-detail':'restaurante.html?id='+encodeURIComponent(r.id);
     a.append(image(r.cover,'pe-store-cover'));
     const info=node('div','pe-store-info'),heading=node('div','pe-store-heading');
     heading.append(image(r.logo,'pe-store-logo'),node('h3','',r.name));info.append(heading);
@@ -109,7 +117,7 @@
     const card=node('article','pe-product');card.append(image(p.image,'',p.name));
     const info=node('div','pe-product-info');
     const link=node('a');link.href=live?'index.html?local='+encodeURIComponent(p.restaurantId)+'#offers-section':'restaurante.html?id='+encodeURIComponent(p.restaurantId);link.append(node('h3','',p.name));
-    info.append(link,node('p','',r?.name||''));
+    info.append(link,node('p','',isMenu?(p.description||''):r?.name||''));
     const row=node('div','pe-price-row'),button=node('button','','+');button.type='button';button.setAttribute('aria-label','Agregar '+p.name+' al carrito');button.disabled=!r?.isOpen;
     button.addEventListener('click',()=>{
       const other=PE.cart.some(i=>PE.data.products.find(x=>x.id===i.id)?.restaurantId!==p.restaurantId);
@@ -121,12 +129,29 @@
   function fill(id,items,make,empty) {
     const el=$(id);el.replaceChildren(...(items.length?items.map(make):[node('p','pe-empty',empty)]));
   }
+  function renderStoreDetail(store) {
+    const el=$('store-detail');el.hidden=false;el.replaceChildren();
+    const back=node('a','pe-store-back','← Todos los locales');back.href='index.html#restaurants-section';el.append(back);
+    if(!store){el.append(node('p','pe-empty','Este local no está disponible.'));return;}
+    el.append(image(store.cover,'pe-detail-cover'));
+    const card=node('div','pe-detail-info');
+    const row=node('div','pe-detail-title');
+    row.append(image(store.logo,'pe-detail-logo'),node('h1','',store.name));card.append(row);
+    card.append(node('p','',store.category),node('p','pe-detail-status',(store.isOpen?'Abierto':'Cerrado')+' · Envío por calcular'));
+    if(store.address)card.append(node('p','',store.address));
+    el.append(card);document.title=store.name+' · Pacha Eats';
+  }
   function render() {
     const data=PE.data;
-    const scoped=live&&selectedStore?data.restaurants.filter(r=>r.id===selectedStore||r.slug===selectedStore):data.restaurants;
-    const ids=new Set(scoped.map(r=>r.id));
-    const result=selectCatalog(scoped,data.products.filter(p=>ids.has(p.restaurantId)),state.term,state.filter);
-    if(live&&selectedStore){$('restaurants-title').textContent=scoped[0]?.name||'Local no disponible';$('offers-title').textContent='Menú del local';}
+    if(isMenu){
+      const {store,menu}=resolveMenu(data.restaurants,data.products,selectedStore);
+      const result=selectCatalog(store?[store]:[],menu,state.term,state.filter);
+      $('offers-title').textContent='Menú del local';
+      fill('products',result.products,productCard,store?'No encontramos platos disponibles.':'Este local no está disponible.');
+      document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===state.filter)));
+      return;
+    }
+    const result=selectCatalog(data.restaurants,data.products,state.term,state.filter);
     fill('restaurants',result.stores,storeCard,'No encontramos locales con esos filtros.');
     const featured=!live&&!state.term&&!state.filter?result.products.filter(p=>p.primeDeal):result.products;
     fill('products',featured,productCard,'No encontramos platos disponibles.');
@@ -139,6 +164,11 @@
       if(live){$('offers-title').textContent='Platos disponibles';$('catalog-mode').textContent='Catálogo Supabase · '+PE.data.restaurants.length+' locales disponibles. Pedidos y pagos aún no habilitados.';}
       $('categories').replaceChildren(...PE.data.categories.map(c=>filterButton(c.name,c.filter||c.name,c)));
       $('home-filters').replaceChildren(...[['Todos',''],['Chifa','Chifa'],['Alitas','Alitas'],['Pollos','Pollos'],...(live?[]:[['Promociones','prime']])].map(([n,v])=>filterButton(n,v)));
+      if(isMenu){
+        const {store,categories}=resolveMenu(PE.data.restaurants,PE.data.products,selectedStore);
+        renderStoreDetail(store);$('menu-filters').hidden=false;
+        $('menu-filters').replaceChildren(...[['Todos',''],...categories.map(c=>[c,c])].map(([n,v])=>filterButton(n,v)));
+      }
       render();
     } catch {
       if(live)$('catalog-mode').textContent='Sin conexión al catálogo Supabase. No se mostrarán datos demo.';

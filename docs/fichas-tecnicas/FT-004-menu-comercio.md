@@ -1,0 +1,2 @@
+# FT-004 — Carta de comercio
+Cliente. Ruta index.html?local=<id o slug>, compatible con redirecciones de cartas anteriores. Usa catálogo pe_businesses, pe_products, pe_categories por RLS. Función resolveMenu aísla productos disponibles; buscador, filtros de categorías, portada/logo, estado abierto/cerrado, carrito compartido. Sin variantes, extras, geocobertura ni pagos. Pruebas: node --test tests/customer-menu.test.js. Validar visualmente en móvil y escritorio y en Supabase QA.
