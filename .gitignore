@@ -1,0 +1,11 @@
+# Secretos y archivos locales
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.playwright/
+playwright-report/
+test-results/
+.DS_Store
+supabase/.temp/
