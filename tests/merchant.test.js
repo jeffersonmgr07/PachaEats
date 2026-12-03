@@ -1,0 +1,1 @@
+const test=require('node:test'),assert=require('node:assert/strict');const {cents}=require('../assets/js/merchant.js');test('precio exacto',()=>{assert.equal(cents('24.90'),2490);assert.equal(cents('0.1'),10);assert.equal(cents('0'),0);});test('rechaza valores inválidos',()=>{for(const x of ['-1','1.234','1e3','NaN','','1,5','9999999'])assert.throws(()=>cents(x));});

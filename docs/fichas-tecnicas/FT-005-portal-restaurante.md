@@ -1,0 +1,2 @@
+# FT-005 — Catálogo restaurante
+Sesión independiente del cliente. RPC pe_my_businesses invoker y helper privado limitado a auth.uid(), rol merchant y membresía owner/manager. RLS limita escrituras a propio negocio. Categorías generales solo lectura; categorías propias editables. Productos/complementos se ocultan sin borrar. Alta por Auth Dashboard y asignación administrativa explícita; no contraseñas en GitHub. Pruebas SQL revertidas, prueba browser pendiente.
