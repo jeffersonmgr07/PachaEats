@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {mapCatalog,safeImage}=require('../assets/js/pe-backend.js');
+const b=[{id:'a',status:'active',name:'A',is_open:true},{id:'b',status:'pending'}],c=[{id:'c',name:'Alitas',active:true}],p=[{id:'x',business_id:'a',category_id:'c',price_cents:1990,available:true},{id:'y',business_id:'b',price_cents:100,available:true},{id:'z',business_id:'a',price_cents:100,available:false}];
+test('precio en centimos y filtro de comercios',()=>{const r=mapCatalog(b,c,p);assert.equal(r.restaurants.length,1);assert.equal(r.products.length,1);assert.equal(r.products[0].price,19.9);assert.equal(r.products[0].category,'Alitas');assert.equal(r.restaurants[0].deliveryFee,null);});
+test('catálogo vacío no inventa datos',()=>assert.deepEqual(mapCatalog([],[],[]),{restaurants:[],categories:[],products:[]}));
+test('URL no confiable se descarta',()=>{assert.equal(safeImage('javascript:alert(1)','fallback'),'fallback');assert.equal(safeImage('assets/img/../private','fallback'),'fallback');assert.equal(safeImage('assets/img/categorias/Alitas.png','fallback'),'assets/img/categorias/Alitas.png');});

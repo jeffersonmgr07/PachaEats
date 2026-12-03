@@ -5,3 +5,6 @@
 4. En Authentication, crear dos usuarios de prueba y comprobar creación de perfiles y rol customer. No usar datos reales. Verificar que una sesión no pueda leer ni modificar direcciones de otra y que anon no lea perfiles.
 5. Conservar URL y clave publishable para la siguiente fase; nunca enviar ni publicar service_role, contraseña de base de datos o claves privadas. pe-config.js todavía no está conectado al sitio.
 6. No publicar ni cambiar main hasta probar Auth y RLS. Para ver demo estático ejecutar python3 -m http.server 8000 desde raíz.
+
+## Configuración ya incorporada en develop (2026-12-03)
+No repetir la migración. En Authentication > URL Configuration, agregar URL exacta de clientes/login.html del entorno de prueba a Redirect URLs; mantener Email habilitado. Clonar develop y servir con python -m http.server 8000; agregar http://localhost:8000/clientes/login.html a redirect URLs. Crear dos cuentas de prueba confirmadas. Probar login, editar perfil, logout y registro. Ejecutar opcionalmente supabase/tests/catalog_fixture.sql solo en entorno de prueba si catálogo vacío. No desplegar main todavía. Si falla la red no habrá catálogo demo automático.

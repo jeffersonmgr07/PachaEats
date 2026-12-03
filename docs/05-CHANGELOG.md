@@ -11,3 +11,9 @@
 - Dirección manual o GPS con confirmación y eliminación local. Sin envío al backend ni validación de cobertura.
 - Carrito existente reutilizado, prevención de mezclar locales en el home; otras páginas pendientes de unificar.
 - Captura del usuario confirma foundation smoke OK; aislamiento RLS entre usuarios pendiente.
+
+## 2026-12-03 — Integración inicial de cliente
+- Configuración pública Supabase, catálogo RLS sin fallback, carrito separado y checkout bloqueado.
+- Auth cliente, registro, validación de rol, perfil editable, cierre de sesión.
+- Rutas anteriores de catálogo redirigen al home conectado; tracking muestra pendiente real. Portales operativos aún demo.
+- Fixture opcional de catálogo y pruebas de mapeo. Verificación real pendiente por DNS del entorno.

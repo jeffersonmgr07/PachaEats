@@ -6,3 +6,6 @@ Fecha: 2026-12-02. Repositorio canónico: PachaEats; rama de trabajo develop, pu
 - Modo demo y modo productivo serán explícitos; ante error productivo no se utilizarán datos demo silenciosamente.
 - Evolución: PWA, luego evaluar Capacitor; seguimiento en segundo plano requiere solución nativa.
 - Componentes compartidos para cliente, comercio, repartidor y administración; sin migración a React.
+
+## Actualización 2026-12-03
+Develop usa configuración pública Supabase y adaptador supabase-js 2.95.0; home lee catálogo real sin fallback. Auth cliente con roles verificados, perfil propio. Checkout bloqueado; resto de portales aún demo. Main intacta.

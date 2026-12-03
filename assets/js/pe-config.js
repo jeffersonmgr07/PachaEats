@@ -1,7 +1,6 @@
-/* Configuración reservada para la integración posterior.
-   No se carga aún en las páginas existentes. Nunca poner service_role ni secretos. */
+/* Configuración pública de desarrollo. Nunca publicar service_role ni sb_secret. */
 window.PE_CONFIG = Object.freeze({
-  mode: 'demo',
-  supabaseUrl: '',
-  supabasePublishableKey: ''
+  mode: 'supabase',
+  supabaseUrl: 'https://wxuovtlutdxudjztxqog.supabase.co',
+  supabasePublishableKey: 'sb_publishable_5tJS_No0035nuLfiCk6itw_YP1YzV_N'
 });

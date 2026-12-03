@@ -16,3 +16,6 @@ Migración y script smoke escritos, no ejecutados contra PostgreSQL/Supabase; si
 
 ## Avance 2026-12-03 — Inicio móvil del cliente
 El usuario aportó captura con `foundation smoke: OK` en Supabase: comprobación estructural ejecutada con éxito; pruebas de aislamiento entre cuentas y conexión web pendientes. Home rediseñado con navegación inferior, filtros/búsqueda del catálogo demo, banners manuales y dirección local con GPS bajo permiso explícito. Sin cobertura real, geocodificación, mapa, sesión Supabase ni pedidos reales. No se modifican las otras pantallas. Pruebas de lógica incluidas; validar visualmente y GPS en navegador HTTPS antes de publicar.
+
+## Integración cliente 2026-12-03
+Configuración pública suministrada por usuario; catálogo y Auth cliente implementados en develop, pruebas reales pendientes. Se intentó acceso de lectura REST desde entorno de trabajo y falló resolución DNS; no se confirmó conexión. Checkout y tracking sin simulación de pedidos en vistas nuevas. Los portales de comercio, rider y admin siguen demo. RLS con cuentas independientes pendiente. Direcciones locales no migradas. No hay datos productivos confirmados.

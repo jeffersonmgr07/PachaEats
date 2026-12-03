@@ -19,7 +19,7 @@
     <div class="pe-wrap pe-search-row"><label class="pe-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="home-search" type="search" placeholder="Restaurantes, platos y productos" aria-label="Buscar restaurantes y platos"></label></div>
   </header>
   <main class="pe-wrap pe-main">
-    <p class="pe-demo" role="status">Modo demostración · No se procesan pedidos ni pagos reales.</p>
+    <p id="catalog-mode" class="pe-demo" role="status">Cargando catálogo… · Pedidos y pagos aún no habilitados.</p>
     <section class="pe-hero" aria-label="Descubre Pacha Eats">
       <div class="pe-slide" id="home-slide">
         <div class="pe-slide-copy"><p id="slide-kicker">Tu delivery local</p><h1 id="slide-title">¡Pide a lo Pacha!</h1><p id="slide-description">Descubre los sabores de Pachacámac.</p><a id="slide-link" href="#restaurants-section">Explorar restaurantes</a></div>
@@ -40,7 +40,7 @@
       <div class="pe-products" id="products" aria-live="polite"><p>Cargando platos…</p></div>
     </section>
     <p id="home-message" class="pe-message" role="status"></p>
-    <div id="home-error" hidden role="alert"><p>No pudimos cargar el catálogo de demostración.</p><button id="home-retry" type="button">Reintentar</button></div>
+    <div id="home-error" hidden role="alert"><p>No pudimos cargar el catálogo. Comprueba tu conexión y reintenta.</p><button id="home-retry" type="button">Reintentar</button></div>
     <footer class="pe-footer"><a href="restaurantes/registro.html">Registra tu negocio</a><a href="repartidores/registro.html">Sé repartidor</a><a href="admin/login.html">Administración</a></footer>
   </main>
   <nav class="pe-bottom" aria-label="Navegación del cliente">
@@ -62,6 +62,9 @@
       <button id="address-clear" class="pe-secondary" type="button">Quitar dirección guardada</button>
     </form>
   </dialog>
+  <script src="assets/js/pe-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script>
+  <script src="assets/js/pe-backend.js"></script>
   <script src="assets/js/app.js"></script>
   <script src="assets/js/customer-home.js"></script>
 </body>

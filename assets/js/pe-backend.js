@@ -1,0 +1,49 @@
+/* Adaptador compartido. No hay fallback automático de Supabase a JSON. */
+(function(root){
+  'use strict';
+  const safeImage = (value, fallback) => {
+    if(typeof value !== 'string') return fallback;
+    if(/^assets\/img\/[\w .%()/\-\u00c0-\u024f]+$/u.test(value) && !value.includes('..')) return value;
+    try { const url=new URL(value); if(url.protocol==='https:') return url.href; } catch {}
+    return fallback;
+  };
+  function mapCatalog(businesses,categories,products){
+    const active=businesses.filter(b=>b.status==='active');
+    const cats=categories.filter(c=>c.active);
+    const catById=new Map(cats.map(c=>[c.id,c.name]));
+    const ids=new Set(active.map(b=>b.id));
+    return {
+      restaurants:active.map(b=>({id:b.id,slug:b.slug,name:b.name,category:b.category||'Comercio',address:b.public_address||'',district:b.district,isOpen:b.is_open===true,cover:safeImage(b.cover_url,'assets/img/banners/Banner1.png'),logo:safeImage(b.logo_url,'assets/img/logos/Logo1.png'),tags:[],deliveryFee:null,deliveryTime:null})),
+      categories:cats.map(c=>({name:c.name,filter:c.name,image:safeImage(c.image_url,'assets/img/logos/Logo1.png')})),
+      products:products.filter(p=>p.available===true&&ids.has(p.business_id)&&(!p.category_id||catById.has(p.category_id))&&Number.isSafeInteger(p.price_cents)&&p.price_cents>=0).map(p=>({id:p.id,restaurantId:p.business_id,name:p.name,category:catById.get(p.category_id)||'',description:p.description||'',price:p.price_cents/100,priceCents:p.price_cents,image:safeImage(p.image_url,'assets/img/logos/Logo1.png'),available:true,primeDeal:false}))
+    };
+  }
+  if(typeof module!=='undefined'&&module.exports){module.exports={mapCatalog,safeImage};return;}
+  const config=root.PE_CONFIG;
+  const live=config?.mode==='supabase';
+  let instance;
+  function client(){
+    if(!live||!root.supabase?.createClient||!config.supabaseUrl||!config.supabasePublishableKey?.startsWith('sb_publishable_'))throw new Error('Conexión no configurada');
+    if(!instance)instance=root.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'pe_supabase_auth_v1'}});
+    return instance;
+  }
+  async function readTable(table,columns,order){
+    const result=[];const size=200;
+    for(let start=0;;start+=size){
+      const {data,error}=await client().from(table).select(columns).order(order,{ascending:true}).range(start,start+size-1);
+      if(error||!Array.isArray(data))throw new Error('No se pudo leer el catálogo');
+      result.push(...data);
+      if(data.length<size) return result;
+    }
+  }
+  async function loadCatalog(){
+    const [b,c,p]=await Promise.all([
+      readTable('pe_businesses','id,slug,name,category,public_address,district,logo_url,cover_url,status,is_open','id'),
+      readTable('pe_categories','id,slug,name,image_url,active,sort_order','id'),
+      readTable('pe_products','id,business_id,category_id,name,description,price_cents,image_url,available','id')
+    ]);
+    c.sort((a,b)=>a.sort_order-b.sort_order);
+    return mapCatalog(b,c,p);
+  }
+  root.PEBackend=Object.freeze({live,client,loadCatalog});
+})(typeof window==='undefined'?globalThis:window);
