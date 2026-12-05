@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   const $=id=>document.getElementById(id),page=document.body.dataset.authPage;
-  const next=new URLSearchParams(location.search).get('next');const afterLogin=next==='addresses-cart'?'direcciones.html?from=cart':next==='addresses'?'direcciones.html':'perfil.html';
+  const next=new URLSearchParams(location.search).get('next');const afterLogin=next==='orders'?'../seguimiento-pedido.html':next==='addresses-cart'?'direcciones.html?from=cart':next==='addresses'?'direcciones.html':'perfil.html';
   const status=message=>{$('auth-status').textContent=message;};
   let db;
   try{db=window.PEBackend.client();}catch{status('Servicio de autenticación no disponible. Reintenta más tarde.');return;}
