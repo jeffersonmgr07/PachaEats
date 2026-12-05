@@ -1,6 +1,7 @@
 (function(){
   'use strict';
   const $=id=>document.getElementById(id),page=document.body.dataset.authPage;
+  const next=new URLSearchParams(location.search).get('next');const afterLogin=next==='addresses-cart'?'direcciones.html?from=cart':next==='addresses'?'direcciones.html':'perfil.html';
   const status=message=>{$('auth-status').textContent=message;};
   let db;
   try{db=window.PEBackend.client();}catch{status('Servicio de autenticación no disponible. Reintenta más tarde.');return;}
@@ -23,9 +24,9 @@
       if(error){status('No se pudo iniciar sesión. Revisa correo, contraseña y confirmación del correo.');return;}
       $('password').value='';
       try{if(!await customer())throw new Error();}catch{await db.auth.signOut({scope:'local'});status('No se pudo verificar una cuenta de cliente.');return;}
-      location.replace('perfil.html');
+      location.replace(afterLogin);
     });});
-    customer().then(u=>{if(u)location.replace('perfil.html');}).catch(()=>status('Esta cuenta no tiene acceso al portal de clientes.'));
+    customer().then(u=>{if(u)location.replace(afterLogin);}).catch(()=>status('Esta cuenta no tiene acceso al portal de clientes.'));
   } else if(page==='register'){
     $('register-submit').disabled=false;status('');
     $('register-form').addEventListener('submit',e=>{e.preventDefault();withSubmit(e.currentTarget,async()=>{
@@ -33,7 +34,7 @@
       const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{emailRedirectTo:new URL('login.html',location.href).href}});
       if(error){status('No se pudo registrar. Revisa los datos o inténtalo más tarde.');return;}
       $('password').value='';
-      if(data?.session){location.replace('perfil.html');return;}
+      if(data?.session){location.replace(afterLogin);return;}
       status('Si el registro está disponible, recibirás un correo para confirmar tu cuenta. Después inicia sesión.');
     });});
   } else if(page==='profile'){

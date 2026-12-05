@@ -60,41 +60,9 @@
     $('home-message').textContent=message;
     clearTimeout(noticeTimer); noticeTimer=setTimeout(()=>$('home-message').textContent='',4500);
   }
-  function getAddress() {
-    try { const a=JSON.parse(localStorage.getItem(storageKey)||'null'); return a && typeof a.label==='string'?a:null; } catch {return null;}
-  }
-  function updateAddressLabel() { $('address-label').textContent=getAddress()?.label||'Elige tu dirección'; }
-  updateAddressLabel();
-  const dialog=$('address-dialog');
-  function openAddress() {
-    const old=getAddress(); $('address-input').value=old?.label||''; state.coordinates=old?.coordinates||null;
-    $('gps-status').textContent=state.coordinates?'Ubicación guardada.':'';
-    dialog.showModal();
-  }
+  function openAddress(){location.href='clientes/direcciones.html';}
   $('address-open').addEventListener('click',openAddress);
-  $('address-close').addEventListener('click',()=>dialog.close());
-  $('address-input').addEventListener('input',()=>{state.coordinates=null;$('gps-status').textContent='';});
-  $('address-gps').addEventListener('click',()=>{
-    const status=$('gps-status'),button=$('address-gps');
-    if(!navigator.geolocation){status.textContent='GPS no disponible. Escribe tu dirección.';return;}
-    if(!window.isSecureContext){status.textContent='No podemos acceder a tu ubicación. Escribe tu dirección.';return;}
-    button.disabled=true;status.textContent='Buscando ubicación…';
-    navigator.geolocation.getCurrentPosition(p=>{
-      state.coordinates={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy};
-      if(!$('address-input').value.trim()) $('address-input').value='Mi ubicación actual';
-      status.textContent='Ubicación detectada. Confirma tu referencia; la cobertura aún no está confirmada.';button.disabled=false;
-    },()=>{status.textContent='No se pudo obtener tu ubicación. Escribe tu dirección o vuelve a intentar.';button.disabled=false;},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
-  });
-  $('address-form').addEventListener('submit',e=>{
-    e.preventDefault();const label=$('address-input').value.trim();
-    if(!label){$('address-input').focus();return;}
-    try{localStorage.setItem(storageKey,JSON.stringify({label,coordinates:state.coordinates}));updateAddressLabel();dialog.close();}
-    catch{ $('gps-status').textContent='No pudimos guardar tu dirección en este navegador.'; }
-  });
-  $('address-clear').addEventListener('click',()=>{
-    try{localStorage.removeItem(storageKey);state.coordinates=null;updateAddressLabel();dialog.close();}
-    catch{$('gps-status').textContent='No se pudo quitar la dirección.';}
-  });
+  if(live&&window.PEAddresses)PEAddresses.selected().then(a=>{$('address-label').textContent=a?.label||'Elige tu dirección';}).catch(()=>{});
   function filterButton(name,value,category) {
     const b=node('button',category?'pe-category':'pe-filter');b.type='button';
     b.dataset.filter=value;b.setAttribute('aria-pressed',String(state.filter===value));
