@@ -113,19 +113,20 @@
   }
   const productDialog=$('product-dialog');
   let currentProduct=null,qty=1;
-  function selectedExtras(){return Array.from($('product-extras').querySelectorAll('input:checked'),el=>el.value);}
+  function selectedExtras(){return Array.from($('product-extras').querySelectorAll('input:checked'),el=>el.value).filter(Boolean);}
   function updateProduct(){
     const q=window.PEBasket.quote(currentProduct,selectedExtras());
     $('product-qty').textContent=String(qty);
     $('qty-minus').disabled=qty<=1;$('qty-plus').disabled=qty>=99;
     $('product-add').disabled=!q;
-    $('product-add').textContent=q?'Agregar · '+PE.money(q.unitCents*qty/100):'Producto no disponible';
+    $('product-add').textContent=q?'Agregar · '+PE.money(q.unitCents*qty/100):'Completa las opciones requeridas';
   }
   function openProduct(p){
     currentProduct=p;qty=1;$('product-error').textContent='';
     $('product-title').textContent=p.name;$('product-image').src=p.image;$('product-image').alt=p.name;
     $('product-description').textContent=p.description||'';
     const extras=$('product-extras');extras.replaceChildren();
+    for(const g of p.optionGroups||[]){const field=node('fieldset','pe-option-group');const legend=node('legend','',g.label);field.append(legend,node('p','pe-option-hint',g.min===g.max?'Elige '+g.min:'Elige de '+g.min+' a '+g.max));for(const [i,o] of g.options.entries()){const label=node('label','pe-extra-row');const check=node('input');check.type=g.max===1?'radio':'checkbox';check.name='group-'+g.id;check.value=o.id;if(g.max===1&&g.min===1&&i===0)check.checked=true;check.addEventListener('change',()=>{if(g.max>1&&Array.from(field.querySelectorAll('input:checked')).length>g.max)check.checked=false;updateProduct();});label.append(check,node('span','',o.label),node('strong','',o.price_cents?'+ '+PE.money(o.price_cents/100):'Incluido'));field.append(label);}if(g.max===1&&g.min===0){const none=node('label','pe-extra-row');const radio=node('input');radio.type='radio';radio.name='group-'+g.id;radio.value='';radio.checked=true;radio.addEventListener('change',updateProduct);none.append(radio,node('span','','Sin selección'));field.append(none);}extras.append(field);} 
     if(p.extras?.length){
       extras.append(node('h3','','Complementos opcionales'));
       for(const e of p.extras){const label=node('label','pe-extra-row');const check=node('input');check.type='checkbox';check.value=e.id;check.addEventListener('change',updateProduct);label.append(check,node('span','',e.label),node('strong','',PE.money(e.priceCents/100)));extras.append(label);}
