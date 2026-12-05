@@ -1,0 +1,12 @@
+(function(root){'use strict';
+const labels={pending_restaurant:'Esperando aceptación',accepted:'Aceptado',preparing:'En preparación',ready:'Listo',on_the_way:'En camino',delivered:'Entregado',rejected:'Rechazado',rider_requested:'Solicitud de repartidor registrada'};
+function actions(o){const a=[];if(o.status==='pending_restaurant')a.push(['accept','Aceptar pedido'],['reject','Rechazar']);if(o.status==='accepted')a.push(['prepare','Iniciar preparación']);if(o.status==='preparing')a.push(['ready','Marcar listo']);if(o.status==='ready'&&o.fulfillment==='own')a.push(['dispatch','Iniciar entrega propia']);if(o.status==='on_the_way'&&o.fulfillment==='own'&&!o.pin_locked)a.push(['deliver','Confirmar entrega con PIN']);if(o.can_request_rider)a.push(['request_rider','Solicitar repartidor por esta vez']);return a;}
+function lines(summary){return summary.lines.map(x=>({id:x.line.id,qty:x.line.qty,extraIds:x.line.extraIds}));}
+function canSubmit(s,q){return !!s.count&&s.cents>=2000&&q?.status==='estimated'&&q.is_open===true&&q.delivery_configured===true&&q.qa_only===true;}
+if(typeof module!=='undefined'&&module.exports){module.exports={labels,actions,lines,canSubmit};return;}
+const db=()=>root.PEBackend.client();async function rpc(n,a){const r=await db().rpc(n,a);if(r.error)throw Error(r.error.message);return r.data;}
+const KEY='pe_order_attempt_v1';
+async function create(s,address,q){if(!canSubmit(s,q))throw Error('Revisa cobertura, compra mínima y modalidad de entrega.');const u=await PEAddresses.user();if(!u)throw Error('Inicia sesión como cliente.');const payload={p_business:s.restaurantId,p_address:address.id,p_lines:lines(s),p_expected:s.cents+q.fee_cents};const signature=JSON.stringify([u.id,payload]);let a;try{a=JSON.parse(sessionStorage.getItem(KEY)||'null');}catch{}if(!a||a.signature!==signature){a={signature,id:crypto.randomUUID()};sessionStorage.setItem(KEY,JSON.stringify(a));}const order=await rpc('pe_create_order_qa',{...payload,p_request:a.id});if(typeof order!=='string')throw Error('No se confirmó el identificador del pedido. Reintenta con el mismo carrito.');return order;}
+function clearAttempt(){try{sessionStorage.removeItem(KEY);}catch{}}
+root.PEOrders=Object.freeze({labels,actions,canSubmit,create,clearAttempt,list:business=>rpc('pe_list_orders_qa',{p_business:business||null}),advance:(id,action,pin=null)=>rpc('pe_advance_order_qa',{p_id:id,p_action:action,p_pin:pin})});
+})(typeof window==='undefined'?globalThis:window);
