@@ -5,7 +5,7 @@
   const key=(id,ids)=>JSON.stringify([id,canonical(ids)]);
   function quote(product,ids){
     if(!product||product.available===false||!Array.isArray(ids)||ids.some(x=>typeof x!=='string')||new Set(ids).size!==ids.length)return null;
-    const selected=canonical(ids).map(id=>(product.extras||[]).find(e=>e.id===id&&e.available!==false));
+    const groups=product.optionGroups||[],choices=[];for(const g of groups){const selectedOptions=(g.options||[]).filter(o=>ids.includes(o.id));if(selectedOptions.length<g.min||selectedOptions.length>g.max)return null;choices.push(...selectedOptions.map(o=>({id:o.id,label:g.label+': '+o.label,priceCents:o.price_cents,available:true})));}const selected=canonical(ids).map(id=>choices.find(e=>e.id===id)||(product.extras||[]).find(e=>e.id===id&&e.available!==false));
     const base=product.priceCents??Math.round(product.price*100);
     if(!Number.isSafeInteger(base)||base<0||selected.some(e=>!e||!Number.isSafeInteger(e.priceCents)||e.priceCents<0))return null;
     return {unitCents:base+selected.reduce((sum,e)=>sum+e.priceCents,0),extras:selected};
