@@ -27,11 +27,10 @@
   if(live)$('nav-offers-label').textContent='Carta';
   if(isMenu){$('home-hero').hidden=true;$('home-categories').hidden=true;$('restaurants-section').hidden=true;$('home-search').placeholder='Buscar en el menú';$('menu-more').hidden=true;}
   const state = {term:'',filter:'',slide:0,coordinates:null};
-  $('catalog-mode').textContent=live?'Catálogo Supabase · Pedidos y pagos aún no habilitados.':'Modo demostración · No se procesan pedidos ni pagos reales.';
   const slides = [
     {image:'Banner1.png',kicker:'Tu delivery local',title:'¡Pide a lo Pacha!',description:'Descubre los sabores de Pachacámac.',link:'Explorar restaurantes',href:'#restaurants-section'},
     {image:'Banner2.png',kicker:'Para cada antojo',title:'Tu próxima comida',description:'Explora platos y combos de nuestros locales.',link:'Ver platos',href:'#offers-section'},
-    {image:'Banner3.png',kicker:'Encuentra tus favoritos',title:'Comercio local',description:'Conoce los restaurantes del catálogo.',link:'Ver locales',href:'restaurantes.html'}
+    {image:'Banner3.png',kicker:'Encuentra tus favoritos',title:'Comercio local',description:'Encuentra tus restaurantes favoritos.',link:'Ver locales',href:'restaurantes.html'}
   ];
   function node(tag,cls,content) {
     const el = document.createElement(tag);
@@ -69,7 +68,7 @@
   const dialog=$('address-dialog');
   function openAddress() {
     const old=getAddress(); $('address-input').value=old?.label||''; state.coordinates=old?.coordinates||null;
-    $('gps-status').textContent=state.coordinates?'Coordenadas guardadas localmente.':'';
+    $('gps-status').textContent=state.coordinates?'Ubicación guardada.':'';
     dialog.showModal();
   }
   $('address-open').addEventListener('click',openAddress);
@@ -78,13 +77,13 @@
   $('address-gps').addEventListener('click',()=>{
     const status=$('gps-status'),button=$('address-gps');
     if(!navigator.geolocation){status.textContent='GPS no disponible. Escribe tu dirección.';return;}
-    if(!window.isSecureContext){status.textContent='El GPS requiere HTTPS o localhost. Escribe tu dirección.';return;}
+    if(!window.isSecureContext){status.textContent='No podemos acceder a tu ubicación. Escribe tu dirección.';return;}
     button.disabled=true;status.textContent='Buscando ubicación…';
     navigator.geolocation.getCurrentPosition(p=>{
       state.coordinates={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy};
       if(!$('address-input').value.trim()) $('address-input').value='Mi ubicación actual';
-      status.textContent='Ubicación detectada. Confirma tu referencia; todavía no verificamos cobertura.';button.disabled=false;
-    },()=>{status.textContent='No se pudo obtener el GPS. Escribe tu dirección o vuelve a intentar.';button.disabled=false;},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+      status.textContent='Ubicación detectada. Confirma tu referencia; la cobertura aún no está confirmada.';button.disabled=false;
+    },()=>{status.textContent='No se pudo obtener tu ubicación. Escribe tu dirección o vuelve a intentar.';button.disabled=false;},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
   });
   $('address-form').addEventListener('submit',e=>{
     e.preventDefault();const label=$('address-input').value.trim();
@@ -192,7 +191,8 @@
     $('home-error').hidden=true;
     try {
       await PE.load();
-      if(live){$('offers-title').textContent='Platos disponibles';$('catalog-mode').textContent='Catálogo Supabase · '+PE.data.restaurants.length+' locales disponibles. Pedidos y pagos aún no habilitados.';}
+      PE.data.restaurants=PE.data.restaurants.map(r=>({...r,name:r.name.replace(/\s*\(prueba\)\s*$/i,'')}));
+      if(live){$('offers-title').textContent='Platos disponibles';}
       $('categories').replaceChildren(...PE.data.categories.map(c=>filterButton(c.name,c.filter||c.name,c)));
       $('home-filters').replaceChildren(...[['Todos',''],['Chifa','Chifa'],['Alitas','Alitas'],['Pollos','Pollos'],...(live?[]:[['Promociones','prime']])].map(([n,v])=>filterButton(n,v)));
       if(isMenu){
@@ -202,7 +202,6 @@
       }
       render();
     } catch {
-      if(live)$('catalog-mode').textContent='Sin conexión al catálogo Supabase. No se mostrarán datos demo.';
       ['categories','restaurants','products'].forEach(id=>$(id).replaceChildren());$('home-error').hidden=false;
     }
   }
