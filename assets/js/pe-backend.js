@@ -7,6 +7,7 @@
     try { const url=new URL(value); if(url.protocol==='https:') return url.href; } catch {}
     return fallback;
   };
+  function extraApplies(e,p){return e.business_id===p.business_id&&(e.scope==='all'||(e.scope==='selected'&&Array.isArray(e.product_ids)&&e.product_ids.includes(p.id)));}
   function mapCatalog(businesses,categories,products,extras=[]){
     const active=businesses.filter(b=>b.status==='active');
     const cats=categories.filter(c=>c.active);
@@ -15,10 +16,10 @@
     return {
       restaurants:active.map(b=>({id:b.id,slug:b.slug,name:b.name,category:b.category||'Comercio',address:b.public_address||'',district:b.district,isOpen:b.is_open===true,cover:safeImage(b.cover_url,'assets/img/banners/Banner1.png'),logo:safeImage(b.logo_url,'assets/img/logos/Logo1.png'),tags:[],deliveryFee:null,deliveryTime:null})),
       categories:cats.map(c=>({name:c.name,filter:c.name,image:safeImage(c.image_url,'assets/img/logos/Logo1.png')})),
-      products:products.filter(p=>p.available===true&&ids.has(p.business_id)&&(!p.category_id||catById.has(p.category_id))&&Number.isSafeInteger(p.price_cents)&&p.price_cents>=0).map(p=>({id:p.id,restaurantId:p.business_id,name:p.name,category:catById.get(p.category_id)||'',description:p.description||'',price:p.price_cents/100,priceCents:p.price_cents,image:safeImage(p.image_url,'assets/img/logos/Logo1.png'),available:true,primeDeal:false,extras:extras.filter(e=>e.product_id===p.id&&e.available===true&&Number.isSafeInteger(e.price_cents)&&e.price_cents>=0).map(e=>({id:e.id,label:e.label,priceCents:e.price_cents,available:true}))}))
+      products:products.filter(p=>p.available===true&&ids.has(p.business_id)&&(!p.category_id||catById.has(p.category_id))&&Number.isSafeInteger(p.price_cents)&&p.price_cents>=0).map(p=>({id:p.id,restaurantId:p.business_id,name:p.name,category:catById.get(p.category_id)||'',description:p.description||'',price:p.price_cents/100,priceCents:p.price_cents,image:safeImage(p.image_url,'assets/img/logos/Logo1.png'),available:true,primeDeal:false,extras:extras.filter(e=>extraApplies(e,p)&&e.available===true&&Number.isSafeInteger(e.price_cents)&&e.price_cents>=0).map(e=>({id:e.id,label:e.label,priceCents:e.price_cents,available:true}))}))
     };
   }
-  if(typeof module!=='undefined'&&module.exports){module.exports={mapCatalog,safeImage};return;}
+  if(typeof module!=='undefined'&&module.exports){module.exports={mapCatalog,safeImage,extraApplies};return;}
   const config=root.PE_CONFIG;
   const live=config?.mode==='supabase';
   let instance;
@@ -41,7 +42,7 @@
       readTable('pe_businesses','id,slug,name,category,public_address,district,logo_url,cover_url,status,is_open','id'),
       readTable('pe_categories','id,slug,name,image_url,active,sort_order','id'),
       readTable('pe_products','id,business_id,category_id,name,description,price_cents,image_url,available','id'),
-      readTable('pe_product_extras','id,product_id,label,price_cents,available','id')
+      readTable('pe_shared_extras','id,business_id,label,price_cents,available,scope,product_ids','id')
     ]);
     c.sort((a,b)=>a.sort_order-b.sort_order);
     return mapCatalog(b,c,p,e);

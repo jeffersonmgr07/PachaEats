@@ -1,0 +1,2 @@
+# FT-006 — Complementos reutilizables
+Una definición por negocio con nombre, precio, disponibilidad y alcance all/selected. all es dinámico e incluye nuevos platos; selected requiere al menos un UUID válido del negocio. RLS protege escrituras; trigger invoker valida selección. Importación agrupada por negocio, nombre, precio y disponibilidad sin ampliar alcance previo. El cliente filtra por negocio y alcance antes de cotizar. La tabla anterior queda histórica y sin permisos de escritura para usuarios. No hay grupos obligatorios ni reglas de pedidos reales todavía.
