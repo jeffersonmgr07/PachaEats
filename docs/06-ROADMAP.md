@@ -6,3 +6,12 @@
 5. Onboarding, aprobaciones y Storage; cobertura, PostGIS y asignación por distancia.
 6. Pagos, webhooks verificados, comisiones configurables y conciliación.
 7. PWA, notificaciones, pruebas y capacitación; piloto antes de producción; evaluar Capacitor.
+
+## Corte de avance 2026-12-05
+1. Fundación: implementada y smoke estructural superado.
+2. Configuración y RLS: conexión operativa; aislamiento de escritura de los dos propietarios QA verificado. Pruebas integrales y revisión de seguridad pendientes.
+3. Auth, catálogo, cliente: parcial; catálogo y complementos reales de QA, home, menú, carrito, portal comercial y cuentas activados. Login en navegador, variantes, fotos desde dispositivo y direcciones persistentes pendientes.
+4. Pedidos transaccionales: pendiente; checkout bloqueado, sin flujo operativo real.
+5. Onboarding, aprobaciones, Storage, cobertura y PostGIS: pendiente salvo GPS local y asignación manual de propietarios QA.
+6. Pagos y liquidaciones: pendiente.
+7. PWA, notificaciones, capacitación y piloto: documentación parcial; ejecución pendiente.
