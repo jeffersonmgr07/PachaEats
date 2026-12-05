@@ -30,6 +30,9 @@
     else lines.push({id:product.id,qty,extraIds:canonical(ids),key:k});
     return lines;
   }
-  const api={canonical,key,quote,reconcile,add};
+  function summary(cart,products){let count=0,cents=0;const lines=[];for(const l of reconcile(cart,products)){const p=products.find(x=>x.id===l.id),q=quote(p,l.extraIds);if(!q)continue;count+=l.qty;cents+=q.unitCents*l.qty;lines.push({line:l,product:p,quote:q});}return {count,cents,lines,restaurantId:lines[0]?.product.restaurantId??null};}
+function changeQuantity(cart,k,delta,products){if(delta!==1&&delta!==-1)return null;const lines=reconcile(cart,products),l=lines.find(x=>x.key===k);if(!l||l.qty+delta>99)return null;l.qty+=delta;return lines.filter(x=>x.qty>0);}
+function replaceLine(cart,k,product,qty,ids,products,stores){const lines=reconcile(cart,products);if(!lines.some(l=>l.key===k&&l.id===product?.id))return null;return add(lines.filter(l=>l.key!==k),product,qty,ids,products,stores);}
+const api={canonical,key,quote,reconcile,add,summary,changeQuantity,replaceLine};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PEBasket=api;
 })(typeof window==='undefined'?globalThis:window);

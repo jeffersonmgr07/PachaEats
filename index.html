@@ -7,7 +7,7 @@
   <title>Pacha Eats · Tu delivery local</title>
   <meta name="description" content="Explora restaurantes y platos de Pachacámac con Pacha Eats.">
   <link rel="stylesheet" href="assets/css/styles.css">
-  <link rel="stylesheet" href="assets/css/customer-home.css?v=20261205e">
+  <link rel="stylesheet" href="assets/css/customer-home.css?v=20261205f">
 </head>
 <body data-base="" class="pe-customer-home">
   <header class="pe-head">
@@ -42,8 +42,9 @@
     </section>
     <p id="home-message" class="pe-message" role="status"></p>
     <div id="home-error" hidden role="alert"><p>No pudimos cargar el catálogo. Comprueba tu conexión y reintenta.</p><button id="home-retry" type="button">Reintentar</button></div>
-    <footer class="pe-footer"><a href="restaurantes/registro.html">Registra tu negocio</a><a href="repartidores/registro.html">Sé repartidor</a><small>Los pedidos todavía no están disponibles.</small></footer>
+    
   </main>
+  <a id="basket-bar" class="pe-basket-bar" href="checkout.html" hidden aria-label="Ver carrito"><span class="pe-basket-info"><strong id="basket-local"></strong><small id="basket-count"></small></span><span class="pe-basket-action">Ver carrito <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span><strong id="basket-subtotal"></strong></a>
   <nav class="pe-bottom" aria-label="Navegación del cliente">
     <a href="index.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg><span>Inicio</span></a>
     <a href="restaurantes.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-2-6H5ZM4 9v12h16V9M9 21v-7h6v7"/></svg><span>Locales</span></a>
@@ -65,8 +66,8 @@
   </dialog>
   <script src="assets/js/pe-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script>
-  <script src="assets/js/pe-backend.js?v=20261205e"></script>
-  <script src="assets/js/pe-basket.js?v=20261205e"></script>
+  <script src="assets/js/pe-backend.js?v=20261205f"></script>
+  <script src="assets/js/pe-basket.js?v=20261205f"></script>
   <script src="assets/js/app.js"></script>
   <dialog id="product-dialog" class="pe-dialog pe-product-dialog" aria-labelledby="product-title">
   <form id="product-form"><div class="pe-dialog-heading"><h2 id="product-title">Producto</h2><button type="button" id="product-close" aria-label="Cerrar">×</button></div>
@@ -75,6 +76,6 @@
   <div class="pe-quantity"><strong>Cantidad</strong><div><button type="button" id="qty-minus" aria-label="Reducir cantidad">−</button><output id="product-qty">1</output><button type="button" id="qty-plus" aria-label="Aumentar cantidad">+</button></div></div>
   <p id="product-error" role="alert"></p><button type="submit" id="product-add" class="pe-confirm">Agregar al carrito</button></form>
   </dialog>
-  <script src="assets/js/customer-home.js?v=20261205e"></script>
+  <script src="assets/js/customer-home.js?v=20261205f"></script>
 </body>
 </html>
