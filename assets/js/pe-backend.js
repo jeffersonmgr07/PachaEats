@@ -38,14 +38,16 @@
     }
   }
   async function loadCatalog(){
-    const [b,c,p,e]=await Promise.all([
+    const [b,c,p,e,h]=await Promise.all([
       readTable('pe_businesses','id,slug,name,category,public_address,district,logo_url,cover_url,status,is_open','id'),
       readTable('pe_categories','id,slug,name,image_url,active,sort_order','id'),
       readTable('pe_products','id,business_id,category_id,name,description,price_cents,image_url,available','id'),
-      readTable('pe_shared_extras','id,business_id,label,price_cents,available,scope,product_ids','id')
+      readTable('pe_shared_extras','id,business_id,label,price_cents,available,scope,product_ids','id'),
+      readTable('pe_business_open_state','id,is_open_now','id')
     ]);
     c.sort((a,b)=>a.sort_order-b.sort_order);
-    return mapCatalog(b,c,p,e);
+    const hours=new Map(h.map(x=>[x.id,x.is_open_now===true]));
+    return mapCatalog(b.map(x=>({...x,is_open:hours.get(x.id)===true})),c,p,e);
   }
   root.PEBackend=Object.freeze({live,client,loadCatalog});
 })(typeof window==='undefined'?globalThis:window);
