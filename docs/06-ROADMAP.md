@@ -15,3 +15,6 @@
 5. Onboarding, aprobaciones, Storage, cobertura y PostGIS: pendiente salvo GPS local y asignación manual de propietarios QA.
 6. Pagos y liquidaciones: pendiente.
 7. PWA, notificaciones, capacitación y piloto: documentación parcial; ejecución pendiente.
+
+## 2026-12-05 — Direcciones y cotización QA
+Direcciones persistentes en pe_addresses con RLS existente: alta, edición, eliminación, selección privada por sesión, mapa Leaflet editable y GPS. RPC invoker pe_quote_delivery_qa exige rol customer, dirección propia, restaurante activo, distrito Pachacámac y radio 3 km Haversine; tarifa plana provisional S/6 y mínimo S/20. No es ruta vial ni perímetro oficial, ni tarifa comercial; falta validar distrito por polígono, rutas, tarifas y modalidad de reparto. Pacha Wok sin coordenadas; ambos locales sin modalidad definida al verificar. Carrito muestra subtotal, envío y total estimados; compra y cobro siguen deshabilitados. Prueba SQL de CRUD, aislamiento, radio y falta de coordenadas revertida; prueba navegador pendiente. No se modificaron cuentas ni ubicaciones reales.
