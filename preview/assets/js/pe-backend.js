@@ -10,7 +10,7 @@
   function extraApplies(e,p){return e.business_id===p.business_id&&(e.scope==='all'||(e.scope==='selected'&&Array.isArray(e.product_ids)&&e.product_ids.includes(p.id)));}
   function mapCatalog(businesses,categories,products,extras=[]){
     const active=businesses.filter(b=>b.status==='active');
-    const cats=categories.filter(c=>c.active);
+    const cats=categories.filter(c=>c.active).sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'}));
     const catById=new Map(cats.map(c=>[c.id,c.name]));
     const ids=new Set(active.map(b=>b.id));
     return {
@@ -45,7 +45,7 @@
       readTable('pe_shared_extras','id,business_id,label,price_cents,available,scope,product_ids','id'),
       readTable('pe_business_open_state','id,is_open_now','id')
     ]);
-    c.sort((a,b)=>a.sort_order-b.sort_order);
+    c.sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'}));
     const hours=new Map(h.map(x=>[x.id,x.is_open_now===true]));
     return mapCatalog(b.map(x=>({...x,is_open:hours.get(x.id)===true})),c,p,e);
   }
