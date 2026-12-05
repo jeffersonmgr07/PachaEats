@@ -15,7 +15,7 @@
   function resolveMenu(restaurants,products,key){
     const store=restaurants.find(r=>r.id===key||r.slug===key)||null;
     const menu=store?products.filter(p=>p.restaurantId===store.id&&p.available!==false):[];
-    return {store,menu,categories:[...new Set(menu.map(p=>p.category).filter(Boolean))]};
+    return {store,menu,categories:[...new Set(menu.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'}))};
   }
   if (typeof module !== 'undefined' && module.exports) { module.exports = { normalize, selectCatalog, resolveMenu }; return; }
   const $ = id => document.getElementById(id);
@@ -193,7 +193,7 @@
       await PE.load();
       PE.data.restaurants=PE.data.restaurants.map(r=>({...r,name:r.name.replace(/\s*\(prueba\)\s*$/i,'')}));
       if(live){$('offers-title').textContent='Platos disponibles';}
-      $('categories').replaceChildren(...PE.data.categories.map(c=>filterButton(c.name,c.filter||c.name,c)));
+      $('categories').replaceChildren(...PE.data.categories.slice().sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'})).map(c=>filterButton(c.name,c.filter||c.name,c)));
       $('home-filters').replaceChildren(...[['Todos',''],['Chifa','Chifa'],['Alitas','Alitas'],['Pollos','Pollos'],...(live?[]:[['Promociones','prime']])].map(([n,v])=>filterButton(n,v)));
       if(isMenu){
         const {store,categories}=resolveMenu(PE.data.restaurants,PE.data.products,selectedStore);
