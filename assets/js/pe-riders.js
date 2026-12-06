@@ -1,5 +1,5 @@
 (function(root){'use strict';
-const vehicles={bike:'Bicicleta',motorcycle:'Motocicleta',car:'Automóvil',walk:'A pie'};
+const vehicles={bike:'Bicicleta',motorcycle:'Motocicleta',car:'Automóvil',walk:'A pie',quad:'Cuatrimoto'};
 function nextAction(o){if(!o)return null;if(o.status==='ready')return ['pickup','Confirmar recojo'];if(o.status==='picked_up')return ['dispatch','Iniciar entrega'];if(o.status==='on_the_way'&&!o.pin_locked)return ['deliver','Confirmar entrega con PIN'];return null;}
 function needsPlate(v){return v==='motorcycle'||v==='car';}
 function normalizePlate(v){return String(v??'').toUpperCase().replace(/[ -]/g,'');}
