@@ -110,9 +110,11 @@
     let ok;if(editingKey){const next=window.PEBasket.replaceLine(PE.cart,editingKey,currentProduct,qty,selectedExtras(),PE.data.products,PE.data.restaurants);ok=!!next;if(next){PE.cart=next;PE.saveCart();window.dispatchEvent(new CustomEvent('pe:cart'));}}else ok=PE.add(currentProduct.id,qty,selectedExtras());if(!ok){$('product-error').textContent='Revisa el carrito: solo se permite un local y hasta 99 unidades por configuración.';return;}
     productDialog.close();if(editingKey){location.href='checkout.html';return;}notice(currentProduct.name+' agregado al carrito.');
   });
+  let favoriteIds=new Set(),favoriteUser=false;
+  async function loadFavorites(){if(!live)return;try{const db=PEBackend.client(),u=await db.auth.getUser();if(u.error||!u.data?.user)return;const r=await db.rpc('pe_product_favorites_qa');if(r.error)return;favoriteUser=true;favoriteIds=new Set(r.data.saved.map(x=>x.id));document.querySelectorAll('[data-favorite]').forEach(b=>{b.textContent=favoriteIds.has(b.dataset.favorite)?'♥':'♡';b.setAttribute('aria-pressed',String(favoriteIds.has(b.dataset.favorite)));});}catch{}}
   function productCard(p) {
     const r=PE.data.restaurants.find(x=>x.id===p.restaurantId);
-    const card=node('article','pe-product');card.append(image(p.image,'',p.name));
+    const card=node('article','pe-product');card.append(image(p.image,'',p.name));if(live){const heart=node('button','pe-product-favorite',favoriteIds.has(p.id)?'♥':'♡');heart.type='button';heart.dataset.favorite=p.id;heart.setAttribute('aria-label','Guardar '+p.name+' en favoritos');heart.setAttribute('aria-pressed',String(favoriteIds.has(p.id)));heart.onclick=async()=>{if(!favoriteUser){location.href='clientes/login.html';return;}heart.disabled=true;try{const r=await PEBackend.client().rpc('pe_product_favorites_qa',{p_product:p.id,p_save:!favoriteIds.has(p.id)});if(r.error)throw Error(r.error.message);favoriteIds=new Set(r.data.saved.map(x=>x.id));heart.textContent=favoriteIds.has(p.id)?'♥':'♡';heart.setAttribute('aria-pressed',String(favoriteIds.has(p.id)));}catch(e){notice(e.message);}finally{heart.disabled=false;}};card.append(heart);}
     const info=node('div','pe-product-info');
     const link=node('a');link.href=live?'index.html?local='+encodeURIComponent(p.restaurantId)+'#offers-section':'restaurante.html?id='+encodeURIComponent(p.restaurantId);link.append(node('h3','',p.name));
     info.append(link,node('p','',isMenu?(p.description||''):r?.name||''));
@@ -171,7 +173,7 @@
         renderStoreDetail(store);$('menu-filters').hidden=false;
         $('menu-filters').replaceChildren(...[['Todos',''],...categories.map(c=>[c,c])].map(([n,v])=>filterButton(n,v)));
       }
-      render();updateBasketBar();const editKey=new URLSearchParams(location.search).get('edit');if(editKey){const line=PE.cart.find(x=>x.key===editKey),product=line&&PE.data.products.find(x=>x.id===line.id),store=product&&PE.data.restaurants.find(x=>x.id===product.restaurantId);if(product&&store?.isOpen)openProduct(product,line);else notice('Esta configuración no está disponible para editar.');}
+      render();updateBasketBar();loadFavorites();const chosen=new URLSearchParams(location.search).get('product');if(chosen){const p=PE.data.products.find(x=>x.id===chosen);if(p&&PE.data.restaurants.find(x=>x.id===p.restaurantId)?.isOpen)openProduct(p);}const editKey=new URLSearchParams(location.search).get('edit');if(editKey){const line=PE.cart.find(x=>x.key===editKey),product=line&&PE.data.products.find(x=>x.id===line.id),store=product&&PE.data.restaurants.find(x=>x.id===product.restaurantId);if(product&&store?.isOpen)openProduct(product,line);else notice('Esta configuración no está disponible para editar.');}
     } catch {
       ['categories','restaurants','products'].forEach(id=>$(id).replaceChildren());$('home-error').hidden=false;
     }

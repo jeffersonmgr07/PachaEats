@@ -110,3 +110,5 @@
 .pe-brand{width:48px;height:48px;flex:0 0 48px;border:0!important;border-radius:0;background:transparent!important;overflow:visible}.pe-brand img{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important;object-fit:contain!important}.pe-choice-description{display:block;color:#666;font-size:11px;font-weight:400;line-height:1.35;margin-top:3px}.pe-choice-name{min-width:0}.pe-option-hint{line-height:1.4}
 
 .pe-bottom{grid-template-columns:repeat(3,minmax(0,1fr))}.pe-bottom a{font-size:12px}
+
+.pe-basket-bar{bottom:calc(75px + env(safe-area-inset-bottom));min-height:40px;padding:7px 13px;border-radius:30px;gap:8px}.pe-basket-bar .pe-basket-info small{font-size:11px}.pe-basket-bar .pe-basket-action{font-size:13px}.pe-product{position:relative}.pe-product-favorite{position:absolute;right:9px;top:9px;z-index:1;border:0;background:#fff;color:#e21f0c;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-size:22px;box-shadow:0 2px 8px #0002}.pe-product-favorite:disabled{opacity:.6}

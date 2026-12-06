@@ -7,14 +7,14 @@
   <title>Pacha Eats · Tu delivery local</title>
   <meta name="description" content="Explora restaurantes y platos de Pachacámac con Pacha Eats.">
   <link rel="stylesheet" href="assets/css/styles.css">
-  <link rel="stylesheet" href="assets/css/customer-home.css?v=20261205m">
+  <link rel="stylesheet" href="assets/css/customer-home.css?v=20261206s">
 </head>
 <body data-base="" class="pe-customer-home">
   <header class="pe-head">
     <div class="pe-wrap pe-head-row">
       <a class="pe-brand" href="index.html" aria-label="Pacha Eats, inicio"><img src="assets/img/logos/Logo1.png" alt="Pacha Eats"></a>
       <button class="pe-address" id="address-open" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><small>Entregar en</small><strong id="address-label">Elige tu dirección</strong></span><svg class="pe-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-      <a class="pe-cart-link" href="checkout.html" aria-label="Ver carrito"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l3 13h11l2-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span data-cart-count>0</span></a>
+      <a class="pe-cart-link" href="clientes/favoritos.html" aria-label="Mis favoritos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6c-2.4-2.4-6.2-1.8-8.8 1-2.6-2.8-6.4-3.4-8.8-1-2.5 2.5-2.2 6.5.4 9.2L12 22l8.4-8.2c2.6-2.7 2.9-6.7.4-9.2Z"/></svg></a>
     </div>
     <div class="pe-wrap pe-search-row"><label class="pe-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="home-search" type="search" placeholder="Restaurantes, platos y productos" aria-label="Buscar restaurantes y platos"></label></div>
   </header>
@@ -44,7 +44,7 @@
     <div id="home-error" hidden role="alert"><p>No pudimos cargar el catálogo. Comprueba tu conexión y reintenta.</p><button id="home-retry" type="button">Reintentar</button></div>
     
   </main>
-  <a id="basket-bar" class="pe-basket-bar" href="checkout.html" hidden aria-label="Ver carrito"><span class="pe-basket-info"><strong id="basket-local"></strong><small id="basket-count"></small></span><span class="pe-basket-action">Ver carrito <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span><strong id="basket-subtotal"></strong></a>
+  <a id="basket-bar" class="pe-basket-bar" href="checkout.html" hidden aria-label="Ver cesta"><span class="pe-basket-info"><strong id="basket-local"></strong><small id="basket-count"></small></span><span class="pe-basket-action">Ver cesta <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span><strong id="basket-subtotal"></strong></a>
   <nav class="pe-bottom" aria-label="Navegación del cliente"><a href="index.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg><span>Inicio</span></a><a href="index.html#restaurants-section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-2-6H5ZM4 9v12h16V9M9 21v-7h6v7"/></svg><span>Locales</span></a><a href="clientes/perfil.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2Z"/></svg><span>Mi cuenta</span></a></nav>
 
   <script src="assets/js/pe-config.js"></script>
@@ -59,6 +59,6 @@
   <div class="pe-quantity"><strong>Cantidad</strong><div><button type="button" id="qty-minus" aria-label="Reducir cantidad">−</button><output id="product-qty">1</output><button type="button" id="qty-plus" aria-label="Aumentar cantidad">+</button></div></div>
   <p id="product-error" role="alert"></p><button type="submit" id="product-add" class="pe-confirm">Agregar al carrito</button></form>
   </dialog>
-  <script src="assets/js/pe-addresses.js?v=20261205k"></script><script src="assets/js/customer-home.js?v=20261205m"></script>
+  <script src="assets/js/pe-addresses.js?v=20261205k"></script><script src="assets/js/customer-home.js?v=20261206s"></script>
 </body>
 </html>

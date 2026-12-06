@@ -38,26 +38,13 @@
       status('Si el registro está disponible, recibirás un correo para confirmar tu cuenta. Después inicia sesión.');
     });});
   } else if(page==='profile'){
-    let user,savedName='';
-    function renderName(name){savedName=name||'';$('profile-name').textContent=savedName||'Cliente';$('display-name').value=savedName;$('avatar').textContent=(savedName||'P').trim().split(/\s+/).slice(0,2).map(s=>s.charAt(0).toUpperCase()).join('');}
-    function edit(){ $('display-name').value=savedName;$('profile-feedback').textContent='';$('profile-dialog').showModal();}
-    $('edit-profile').onclick=edit;$('edit-profile-menu').onclick=edit;$('close-profile').onclick=()=>$('profile-dialog').close();
-    async function init(){
-      try{user=await customer();if(!user){location.replace('login.html');return;}
-      const {data,error}=await db.from('pe_profiles').select('display_name').eq('id',user.id).single();
-      if(error||!data)throw new Error();
-      $('profile-email').textContent=user.email||'';
-      renderName(data.display_name||'');
-      $('profile-data').hidden=false;status('');
-      try{const r=await db.rpc('pe_list_orders_qa',{p_business:null});if(!r.error&&Array.isArray(r.data)){$('active-count').textContent=String(r.data.filter(o=>!['delivered','rejected','cancelled'].includes(o.status)).length);$('order-count').textContent=String(r.data.length);}}catch{}
-      }catch{status('No pudimos verificar el perfil. Vuelve a iniciar sesión.');}
-    }
-    $('profile-form').addEventListener('submit',e=>{e.preventDefault();withSubmit(e.currentTarget,async()=>{
-      const current=await customer();if(!current||current.id!==user?.id)throw new Error();
-      const name=$('display-name').value.trim();if(!name){status('Ingresa un nombre.');return;}
-      const {data,error}=await db.from('pe_profiles').update({display_name:name}).eq('id',current.id).select('display_name').single();
-      if(error||!data){$('profile-feedback').textContent='No se pudo guardar el nombre.';return;}renderName(data.display_name);$('profile-dialog').close();status('Datos actualizados.');
-    });});
+    let user,saved={};const form=$('profile-form'),lib=window.libphonenumber,feedback=t=>$('profile-feedback').textContent=t;
+    function renderName(name){$('profile-name').textContent=name||'Cliente';$('avatar').textContent=(name||'P').trim().split(/\s+/).slice(0,2).map(s=>s.charAt(0).toUpperCase()).join('');}
+    function countries(){const codes=lib?.getCountries?.()||['PE'];const names=new Intl.DisplayNames(['es'],{type:'region'});return codes.map(c=>[c,String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' '+names.of(c)+' (+'+(lib?.getCountryCallingCode(c)||'51')+')']).sort((a,b)=>a[1].localeCompare(b[1],'es'));}
+    function populate(){const n=(saved.display_name||'').trim().split(/\s+/);form.elements.first_names.value=saved.first_names||n[0]||'';form.elements.last_names.value=saved.last_names||n.slice(1).join(' ');form.elements.birth_date.value=saved.birth_date||'';form.elements.birth_date.max=new Date().toISOString().slice(0,10);form.elements.email.value=user.email||'';for(const k of ['phone','whatsapp']){const c=form.elements[k+'_country'];c.replaceChildren(...countries().map(([v,t])=>new Option(t,v)));c.value=saved[k+'_country']||'PE';const code=lib?.getCountryCallingCode(c.value)||'51';form.elements[k].value=(saved[k]||'').replace(new RegExp('^\\+'+code),'');}form.elements.promotions.checked=saved.promotions===true;}
+    $('edit-profile-menu').onclick=()=>{populate();feedback('');$('profile-dialog').showModal();};$('close-profile').onclick=()=>$('profile-dialog').close();
+    async function init(){try{user=await customer();if(!user){location.replace('login.html');return;}const r=await db.rpc('pe_customer_details_qa');if(r.error)throw Error(r.error.message);saved=r.data;$('profile-email').textContent=user.email||'';renderName(saved.display_name);$('profile-data').hidden=false;status('');try{const r=await db.rpc('pe_list_orders_qa',{p_business:null});if(!r.error&&Array.isArray(r.data)){$('active-count').textContent=String(r.data.filter(o=>!['delivered','rejected','cancelled'].includes(o.status)).length);$('order-count').textContent=String(r.data.length);}}catch{}}catch{status('No pudimos verificar el perfil. Vuelve a iniciar sesión.');}}
+    form.addEventListener('submit',e=>{e.preventDefault();withSubmit(form,async()=>{try{const current=await customer();if(!current||current.id!==user?.id)throw Error('La sesión cambió.');const x=Object.fromEntries(new FormData(form));x.promotions=form.elements.promotions.checked;const email=x.email.trim();delete x.email;for(const k of ['phone','whatsapp']){const n=x[k].replace(/[\s()-]/g,'');if(n&&!lib?.getCountries)throw Error('Recarga el selector internacional antes de guardar números.');if(n&&!/^\d{4,15}$/.test(n))throw Error('Ingresa un número nacional válido.');x[k]=n?'+'+lib.getCountryCallingCode(x[k+'_country'])+n:'';}const r=await db.rpc('pe_customer_details_qa',{p_data:x});if(r.error)throw Error(r.error.message);saved=r.data;renderName(saved.display_name);let msg='Datos actualizados.';if(email.toLowerCase()!==(user.email||'').toLowerCase()){const r=await db.auth.updateUser({email},{emailRedirectTo:new URL('login.html',location.href).href});if(r.error){feedback('Perfil guardado; no se pudo solicitar el cambio de correo: '+r.error.message);return;}msg='Datos guardados. Confirma el cambio de correo desde tu bandeja.';}$('profile-dialog').close();status(msg);}catch(e){feedback(e.message);}});});
     $('logout').addEventListener('click',async()=>{try{const {error}=await db.auth.signOut({scope:'local'});if(error)throw new Error();location.replace('login.html');}catch{status('No se pudo cerrar la sesión. Reintenta.');}});
     init();
   }
