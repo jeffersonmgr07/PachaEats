@@ -1,0 +1,1 @@
+(async()=>{const r=await PEBackend.client().rpc('pe_my_role');if(r.error||r.data!=='superadmin')location.replace('login.html');})();
