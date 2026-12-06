@@ -81,3 +81,5 @@ Menú idéntico en portal/pedidos/finanzas restaurante, enlaces a vistas por par
 
 ## 2026-12-06 — Soporte y políticas versionadas QA
 Se confirmó la publicación previa de menú restaurante uniforme, configuración en modales, presencia GPS compartida y perfil/vehículo separados. Cuatrimoto retirada de nuevas selecciones UI por indicación del usuario; se conserva esquema y restricción previa. Soporte cliente: tickets vinculables a pedidos propios, conversación con administración, cierre administrativo, notificación privada y auditoría; máximo 5 nuevos por hora y 100 mensajes por ticket. Políticas: borrador, aprobación explícita, versión vigente única e histórico archivado; no alteran parámetros ni constituyen términos legales definitivos. Pruebas SQL revertidas de creación, respuesta/cierre, autorización y publicación. Sin envío de correos/push ni dinero real. Pendiente pruebas de navegador y flujo de pago.
+
+Bandeja de notificaciones del cliente: lectura y marcado de mensajes propios, actualización cada 20 s con página visible; acceso directo a soporte. No es push del sistema operativo.
