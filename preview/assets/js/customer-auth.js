@@ -21,7 +21,7 @@
     $('login-form').addEventListener('submit',e=>{e.preventDefault();withSubmit(e.currentTarget,async()=>{
       status('Iniciando sesión…');
       const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
-      if(error){status('No se pudo iniciar sesión. Revisa correo, contraseña y confirmación del correo.');return;}
+      if(error){status(window.PEAuthErrors.message(error));return;}
       $('password').value='';
       try{if(!await customer())throw new Error();}catch{await db.auth.signOut({scope:'local'});status('No se pudo verificar una cuenta de cliente.');return;}
       location.replace(afterLogin);
@@ -32,7 +32,7 @@
     $('register-form').addEventListener('submit',e=>{e.preventDefault();withSubmit(e.currentTarget,async()=>{
       status('Registrando…');
       const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{emailRedirectTo:new URL('login.html',location.href).href}});
-      if(error){status('No se pudo registrar. Revisa los datos o inténtalo más tarde.');return;}
+      if(error){status(window.PEAuthErrors.message(error,true));return;}
       $('password').value='';
       if(data?.session){location.replace(afterLogin);return;}
       status('Si el registro está disponible, recibirás un correo para confirmar tu cuenta. Después inicia sesión.');
