@@ -23,9 +23,10 @@
   const config=root.PE_CONFIG;
   const live=config?.mode==='supabase';
   let instance;
+  function sessionKey(){const p=root.location?.pathname||'';if(/\/restaurantes\//.test(p))return 'pe_merchant_auth_v1';if(/\/repartidores\//.test(p))return 'pe_rider_auth_v1';if(/\/admin\//.test(p))return 'pe_admin_auth_v1';return 'pe_supabase_auth_v1';}
   function client(){
     if(!live||!root.supabase?.createClient||!config.supabaseUrl||!config.supabasePublishableKey?.startsWith('sb_publishable_'))throw new Error('Conexión no configurada');
-    if(!instance)instance=root.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'pe_supabase_auth_v1'}});
+    if(!instance)instance=root.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:sessionKey()}});
     return instance;
   }
   async function readTable(table,columns,order){
