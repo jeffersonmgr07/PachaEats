@@ -1,0 +1,4 @@
+# FT-012 — Administración y configuración de pruebas
+
+## 2026-12-05 — Administración QA y sesiones separadas
+Panel general con métricas de pedidos, ventas y delivery brutos simulados, locales activos y repartidores, pedidos recientes, aprobación/activación/suspensión de comercios (bloqueo con pedido activo), solicitudes de repartidores, cancelación y liberación antes de recojo, desbloqueo PIN, motivo obligatorio y auditoría. Configuración: pausa de nuevos pedidos, tarifa S/6–30, radio cliente/repartidor 0.5–10 km, Pachacámac declarado; mínimo fijo S/20. Tarifa guardada por pedido, sin pagos ni comisión. Roles y sesiones aislados por módulo. RPC autorizados y auditoría privada. No se creó superadmin ni nuevas cuentas reales; deben crearse por Auth y vincularse por ID exacto. Validaciones SQL revertidas; navegador pendiente. Faltan alta pública de restaurantes, incidencias posteriores al recojo, liquidaciones, rutas reales, push y seguimiento GPS del cliente.
