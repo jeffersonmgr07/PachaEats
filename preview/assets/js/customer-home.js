@@ -24,7 +24,7 @@
   const params=new URLSearchParams(location.search);
   const selectedStore=params.get('local');
   const isMenu=live&&!!selectedStore;
-  if(live)$('nav-offers-label').textContent='Carta';
+
   if(isMenu){$('home-hero').hidden=true;$('home-categories').hidden=true;$('restaurants-section').hidden=true;$('home-search').placeholder='Buscar en el menú';$('menu-more').hidden=true;}
   const state = {term:'',filter:'',slide:0,coordinates:null};
   const slides = [

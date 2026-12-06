@@ -38,21 +38,25 @@
       status('Si el registro está disponible, recibirás un correo para confirmar tu cuenta. Después inicia sesión.');
     });});
   } else if(page==='profile'){
-    let user;
+    let user,savedName='';
+    function renderName(name){savedName=name||'';$('profile-name').textContent=savedName||'Cliente';$('display-name').value=savedName;$('avatar').textContent=(savedName||'P').trim().split(/\s+/).slice(0,2).map(s=>s.charAt(0).toUpperCase()).join('');}
+    function edit(){ $('display-name').value=savedName;$('profile-feedback').textContent='';$('profile-dialog').showModal();}
+    $('edit-profile').onclick=edit;$('edit-profile-menu').onclick=edit;$('close-profile').onclick=()=>$('profile-dialog').close();
     async function init(){
       try{user=await customer();if(!user){location.replace('login.html');return;}
       const {data,error}=await db.from('pe_profiles').select('display_name').eq('id',user.id).single();
       if(error||!data)throw new Error();
       $('profile-email').textContent=user.email||'';
-      $('display-name').value=data.display_name||'';
-      $('profile-data').hidden=false;status('Sesión verificada.');
+      renderName(data.display_name||'');
+      $('profile-data').hidden=false;status('');
+      try{const r=await db.rpc('pe_list_orders_qa',{p_business:null});if(!r.error&&Array.isArray(r.data)){$('active-count').textContent=String(r.data.filter(o=>!['delivered','rejected','cancelled'].includes(o.status)).length);$('order-count').textContent=String(r.data.length);}}catch{}
       }catch{status('No pudimos verificar el perfil. Vuelve a iniciar sesión.');}
     }
     $('profile-form').addEventListener('submit',e=>{e.preventDefault();withSubmit(e.currentTarget,async()=>{
       const current=await customer();if(!current||current.id!==user?.id)throw new Error();
       const name=$('display-name').value.trim();if(!name){status('Ingresa un nombre.');return;}
       const {data,error}=await db.from('pe_profiles').update({display_name:name}).eq('id',current.id).select('display_name').single();
-      if(error||!data)throw new Error();status('Nombre guardado.');
+      if(error||!data){$('profile-feedback').textContent='No se pudo guardar el nombre.';return;}renderName(data.display_name);$('profile-dialog').close();status('Datos actualizados.');
     });});
     $('logout').addEventListener('click',async()=>{try{const {error}=await db.auth.signOut({scope:'local'});if(error)throw new Error();location.replace('login.html');}catch{status('No se pudo cerrar la sesión. Reintenta.');}});
     init();
