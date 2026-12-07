@@ -83,3 +83,11 @@ Accesos compactos; contraseña visible con fuente serif gris; perfil ampliado y 
 
 ## 2026-12-06 — Fase 7: PWA y preparación móvil QA
 Cuatro manifiestos con id propio, instalación standalone, iconos PNG generados del isotipo oficial, accesos directos y página de instalación. 25 pantallas conectadas. Service worker de ámbito relativo, solo cachea pantalla offline e iconos; nunca almacena sesiones, pedidos, pagos, GPS ni respuestas Supabase. Actualización explícita sin recarga forzada, indicador de desconexión. Receptor push genérico preparado sin suscripciones ni emisor. Capacitor 8.6.0 fijado; paquete cliente QA local, scripts de staging, generación de arte nativo y preparación Android/iOS y APK debug. No se ha ejecutado instalación npm, compilación Gradle, Xcode ni pruebas físicas; no APK todavía. No se modifican las fases 2–6 ni Supabase. Instalar PWA en Chrome/Safari y validar permisos en dispositivo. GPS en segundo plano y notificaciones push reales pendientes; apps de tienda, firma y publicación posteriores.
+
+
+## 2026-12-07 — Portada pública y Android QA
+- Footer público de cliente con portales de restaurantes/repartidores, contacto vía soporte, instalación, políticas y Libro de Reclamaciones informativo (no habilitado).
+- Limpieza parcial de textos internos en 4 pantallas; se mantienen avisos de pruebas sin pagos reales.
+- Publicación de seis archivos en main/preview verificada por SHA. Raíz main preservada.
+- SDK Android preparado explícitamente con setup-android@v4. Run 47940389254 exitoso, artefacto 16112883952; instalación física pendiente. Nuevo bundle incluye la página de reclamaciones.
+- Prueba transaccional de alta: perfil y rol customer correctos, metadata no concede rol privilegiado, rollback sin fila residual. Alta por correo externo y onboarding merchant pendientes.
