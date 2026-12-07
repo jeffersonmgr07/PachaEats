@@ -20,3 +20,6 @@ La vista previa ofrece cuatro instalaciones: instalar.html, instalar-merchant.ht
 6. Push: servidor autenticado, VAPID, suscripciones privadas por usuario/dispositivo, consentimiento, revocación al salir, envío, pruebas físicas. Receptor actual muestra solo mensaje genérico y abre ruta interna; no solicita permiso ni envía notificaciones.
 
 Referencias: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable ; https://capacitorjs.com/docs/v8/getting-started/environment-setup ; https://capacitorjs.com/docs/v8/guides/splash-screens-and-icons
+
+## GitHub Actions
+Flujo Android QA en develop, disparado al modificar su configuración y scripts nativos. Ejecuta pruebas y ensambla APK debug, sin secretos, firma comercial ni publicación. El artefacto, si el job termina correctamente, se conserva siete días. Verificar el resultado en Actions antes de afirmar que hay APK.
