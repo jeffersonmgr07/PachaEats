@@ -6,6 +6,7 @@ const pages=[
   "index.html",
   "checkout.html",
   "legal.html",
+  "libro-reclamaciones.html",
   "seguimiento-pedido.html",
   "clientes/direcciones.html",
   "clientes/favoritos.html",
