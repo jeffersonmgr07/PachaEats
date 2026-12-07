@@ -23,3 +23,7 @@ Pedido persistente exclusivamente de prueba; se crea por RPC con rol cliente, di
 
 ## 2026-12-05 — Mi cuenta y perfil del repartidor
 Dashboard cliente: nombre, correo, métricas de pedidos recientes (hasta 100), acceso a pedidos, direcciones, carrito y edición de nombre en modal. Navegación inferior de tres destinos Inicio, Locales y Mi cuenta; se retiran Carta y Pedidos de la barra, pedidos siguen accesibles desde la cuenta. Dashboard del repartidor visible desde solicitud pendiente, con disponibilidad y ofertas deshabilitadas hasta aprobación. Placa requerida para motos/autos (5–8 caracteres alfanuméricos normalizados), no para bicicletas ni a pie. Solicitud pendiente editable; administrador ve placa y no aprueba sin ella. Cuenta administrativa QA habilitada por autorización previa; cliente y repartidor conservan roles, repartidor pendiente. Prueba SQL revertida, sin alterar vehículo real. Radio de cobertura no modificado. Prueba móvil pendiente.
+
+
+## Accesos desde el pie de página (2026-12-07)
+Desde Inicio puedes abrir Ayuda y soporte (requiere sesión), instalar Pacha Eats, consultar políticas y acceder a los portales de restaurantes y repartidores. La página del Libro de Reclamaciones está identificada como no habilitada durante QA; no sustituye al futuro libro operativo. No se realizan operaciones comerciales reales.
