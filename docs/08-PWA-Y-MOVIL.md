@@ -23,3 +23,7 @@ Referencias: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/G
 
 ## GitHub Actions
 Flujo Android QA en develop, disparado al modificar su configuración y scripts nativos. Ejecuta pruebas y ensambla APK debug, sin secretos, firma comercial ni publicación. El artefacto, si el job termina correctamente, se conserva siete días. Verificar el resultado en Actions antes de afirmar que hay APK.
+
+
+## 2026-12-07 — Corrección SDK y primera compilación exitosa
+El error `sdkmanager: command not found` del run 47742777523 se corrigió en 7866418 mediante `android-actions/setup-android@v4`, verificación del ejecutable y preparación de plataforma 36/build-tools 36.0.0. Run [47940389254](https://github.com/jeffersonmgr07/PachaEats/actions/runs/47940389254) terminó success; PWA, SDK, ensamblado y subida correctos. Artefacto [16112883952](https://github.com/jeffersonmgr07/PachaEats/actions/runs/47940389254/artifacts/16112883952) 31.47 MB comprimido, vence 2026-12-14. Es APK debug, no firma comercial. Validar instalación y Auth/GPS/archivos en dispositivo; no se ha realizado. El bundle posterior incorpora libro-reclamaciones.html; run 47940778921 iniciado, resultado pendiente al registrar.
