@@ -1,0 +1,46 @@
+import {cp,mkdir,rm,readFile,stat} from 'node:fs/promises';
+import {dirname,resolve,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../',import.meta.url)),dest=resolve(root,'dist/mobile');
+const pages=[
+  "index.html",
+  "checkout.html",
+  "legal.html",
+  "seguimiento-pedido.html",
+  "clientes/direcciones.html",
+  "clientes/favoritos.html",
+  "clientes/login.html",
+  "clientes/notificaciones.html",
+  "clientes/perfil.html",
+  "clientes/politicas.html",
+  "clientes/registro.html",
+  "clientes/soporte.html",
+  "restaurantes/portal.html",
+  "restaurantes/pedidos-qa.html",
+  "restaurantes/finanzas.html",
+  "repartidores/login.html",
+  "repartidores/portal.html",
+  "repartidores/finanzas.html",
+  "admin/login.html",
+  "admin/portal.html",
+  "admin/entidades.html",
+  "admin/finanzas.html",
+  "admin/politicas.html",
+  "admin/repartidores-qa.html",
+  "admin/soporte.html",
+  "instalar.html",
+  "instalar-merchant.html",
+  "instalar-rider.html",
+  "instalar-admin.html",
+  "offline.html",
+  "manifest-customer.webmanifest",
+  "manifest-merchant.webmanifest",
+  "manifest-rider.webmanifest",
+  "manifest-admin.webmanifest",
+  "sw.js"
+];
+await rm(dest,{recursive:true,force:true});await mkdir(dest,{recursive:true});
+for(const name of pages){const from=join(root,name),to=join(dest,name);if(!(await stat(from)).isFile())throw Error('Missing '+name);await mkdir(dirname(to),{recursive:true});await cp(from,to);}
+await cp(join(root,'assets'),join(dest,'assets'),{recursive:true,filter:path=>!/(^|[\\/])\.git([\\/]|$)/.test(path)});
+const html=await readFile(join(dest,'index.html'),'utf8');if(!html.includes('manifest-customer.webmanifest'))throw Error('Wrong entry point');
+console.log('QA bundle ready: '+dest+' ('+pages.length+' entry files)');

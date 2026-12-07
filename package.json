@@ -1,0 +1,27 @@
+{
+  "name": "pacha-eats-mobile-qa",
+  "version": "0.7.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:pwa": "node --test tests/pwa.test.js",
+    "native:prepare": "node scripts/prepare-mobile.mjs",
+    "native:art": "node scripts/native-art.mjs",
+    "native:android": "node scripts/native-platform.mjs android",
+    "native:ios": "node scripts/native-platform.mjs ios",
+    "native:apk": "node scripts/native-platform.mjs android --apk"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.0",
+    "@capacitor/android": "8.6.0",
+    "@capacitor/ios": "8.6.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.0",
+    "@capacitor/assets": "3.0.5",
+    "sharp": "0.34.5"
+  }
+}

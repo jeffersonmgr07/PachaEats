@@ -9,3 +9,10 @@ playwright-report/
 test-results/
 .DS_Store
 supabase/.temp/
+
+# Native QA build outputs
+node_modules/
+dist/
+mobile-assets/
+*.jks
+*.keystore

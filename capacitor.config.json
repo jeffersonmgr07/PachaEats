@@ -1,0 +1,11 @@
+{
+  "appId": "pe.pachaeats.cliente.qa",
+  "appName": "Pacha Eats QA",
+  "webDir": "dist/mobile",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "hostname": "localhost",
+    "cleartext": false
+  }
+}
