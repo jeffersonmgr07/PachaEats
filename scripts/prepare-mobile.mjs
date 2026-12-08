@@ -29,6 +29,7 @@ const pages=[
   "admin/politicas.html",
   "admin/repartidores-qa.html",
   "admin/soporte.html",
+  "admin/reclamaciones.html",
   "instalar.html",
   "instalar-merchant.html",
   "instalar-rider.html",
