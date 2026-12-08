@@ -27,3 +27,7 @@ Dashboard cliente: nombre, correo, métricas de pedidos recientes (hasta 100), a
 
 ## Accesos desde el pie de página (2026-12-07)
 Desde Inicio puedes abrir Ayuda y soporte (requiere sesión), instalar Pacha Eats, consultar políticas y acceder a los portales de restaurantes y repartidores. La página del Libro de Reclamaciones está identificada como no habilitada durante QA; no sustituye al futuro libro operativo. No se realizan operaciones comerciales reales.
+
+
+## Favoritos y atención (2026-12-08)
+Pulsa el corazón para guardar un plato; el corazón relleno indica guardado. En Mis favoritos se ven imagen, precio, restaurante y Quitar. En Ayuda y soporte selecciona tipo de comunicación, motivo y pedido si corresponde. Para reclamar formalmente existe un canal independiente en el footer; durante QA usa solo datos ficticios. La hoja de prueba genera constancia imprimible después del registro confirmado; todavía no hay correo automático ni libro comercial habilitado.
