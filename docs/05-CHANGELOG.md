@@ -91,3 +91,9 @@ Cuatro manifiestos con id propio, instalación standalone, iconos PNG generados 
 - Publicación de seis archivos en main/preview verificada por SHA. Raíz main preservada.
 - SDK Android preparado explícitamente con setup-android@v4. Run 47940389254 exitoso, artefacto 16112883952; instalación física pendiente. Nuevo bundle incluye la página de reclamaciones.
 - Prueba transaccional de alta: perfil y rol customer correctos, metadata no concede rol privilegiado, rollback sin fila residual. Alta por correo externo y onboarding merchant pendientes.
+
+
+## 2026-12-08 — UX y atención al cliente
+- Favoritos con fotografías, comercio, precios y corazón SVG.
+- Clasificación de soporte persistente: tipo, motivo y pedido opcional; nuevas categorías en cliente y admin.
+- Libro QA con formulario, folio, constancia imprimible y gestión privada; correo automático y datos legales pendientes. Prueba de envío anónimo no ejecutada por bloqueo del entorno; prueba de clasificación y permisos superada.
