@@ -17,8 +17,15 @@ concurrency:
   cancel-in-progress: true
 jobs:
   android-debug:
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [customer, merchant, rider, admin]
+    name: Android QA (${{ matrix.role }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      PE_MOBILE_ROLE: ${{ matrix.role }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,9 +50,25 @@ jobs:
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Compile QA debug APK
         run: npm run native:apk
+      - name: Verify APK package and signature
+        run: |
+          set -euo pipefail
+          APK="dist/apk/pacha-eats-${PE_MOBILE_ROLE}-qa.apk"
+          case "$PE_MOBILE_ROLE" in
+            customer) EXPECTED=com.pachaits.cliente.qa ;;
+            merchant) EXPECTED=com.pachaits.restaurante.qa ;;
+            rider) EXPECTED=com.pachaits.repartidor.qa ;;
+            admin) EXPECTED=com.pachaits.admin.qa ;;
+          esac
+          TOOLS="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0"
+          "$TOOLS/aapt" dump badging "$APK" > /tmp/pe-package.txt
+          sed -n '1p' /tmp/pe-package.txt
+          grep -F "package: name='$EXPECTED'" /tmp/pe-package.txt
+          "$TOOLS/apksigner" verify "$APK"
+          sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: pacha-eats-qa-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: pacha-eats-${{ matrix.role }}-qa
+          path: dist/apk/pacha-eats-${{ matrix.role }}-qa.apk
           if-no-files-found: error
           retention-days: 7
