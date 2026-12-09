@@ -1,7 +1,22 @@
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-const root=fileURLToPath(new URL('../',import.meta.url)),platform=process.argv[2],apk=process.argv.includes('--apk');if(!['android','ios'].includes(platform)||apk&&platform!=='android')throw Error('Use android or ios');if(platform==='ios'&&process.platform!=='darwin')throw Error('iOS compilation requires macOS and Xcode.');
-function run(cmd,args,cwd=root){const r=spawnSync(cmd,args,{cwd,stdio:'inherit',shell:process.platform==='win32'});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status??1);}
-const npm=process.platform==='win32'?'npx.cmd':'npx';run(process.execPath,['scripts/prepare-mobile.mjs']);if(!existsSync(join(root,platform)))run(npm,['--no-install','cap','add',platform]);run(process.execPath,['scripts/native-art.mjs']);run(npm,['--no-install','capacitor-assets','generate','--'+platform,'--assetPath','mobile-assets']);run(npm,['--no-install','cap','sync',platform]);if(apk)run(process.platform==='win32'?'gradlew.bat':'./gradlew',['assembleDebug'],join(root,'android'));console.log(apk?'APK debug: android/app/build/outputs/apk/debug/app-debug.apk':'Project ready for native IDE: '+platform);
+import {getRole,roleConfig} from './native-roles.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url)),platform=process.argv[2],apk=process.argv.includes('--apk'),role=process.env.PE_MOBILE_ROLE||'customer',app=getRole(role);
+if(!['android','ios'].includes(platform)||apk&&platform!=='android')throw Error('Use android or ios');
+if(platform==='ios'&&process.platform!=='darwin')throw Error('iOS compilation requires macOS and Xcode.');
+const configPath=join(root,'capacitor.config.json'),original=readFileSync(configPath,'utf8'),nativeDir=join(root,platform);
+function run(cmd,args,cwd=root){const r=spawnSync(cmd,args,{cwd,stdio:'inherit',shell:process.platform==='win32'});if(r.error)throw r.error;if(r.status!==0)throw Error(cmd+' failed: '+r.status);}
+const npm=process.platform==='win32'?'npx.cmd':'npx';
+if(existsSync(nativeDir)){const marker=join(nativeDir,'.pe-mobile-role');if(!existsSync(marker)||readFileSync(marker,'utf8').trim()!==role)throw Error('Existing native directory belongs to another build or is unmarked. Use a fresh checkout for '+role+'; do not delete native source.');}
+try{
+writeFileSync(configPath,JSON.stringify(roleConfig(JSON.parse(original),role),null,2)+'\n');
+run(process.execPath,['scripts/prepare-mobile.mjs']);
+if(!existsSync(nativeDir)){run(npm,['--no-install','cap','add',platform]);writeFileSync(join(nativeDir,'.pe-mobile-role'),role+'\n');}
+run(process.execPath,['scripts/native-art.mjs']);
+run(npm,['--no-install','capacitor-assets','generate','--'+platform,'--assetPath','mobile-assets']);
+run(npm,['--no-install','cap','sync',platform]);
+if(apk){run(process.platform==='win32'?'gradlew.bat':'./gradlew',['assembleDebug'],nativeDir);const dest=join(root,'dist','apk');mkdirSync(dest,{recursive:true});const output=join(dest,'pacha-eats-'+role+'-qa.apk');copyFileSync(join(nativeDir,'app/build/outputs/apk/debug/app-debug.apk'),output);console.log('APK debug '+app.appId+': '+output);}
+else console.log('Project ready for native IDE: '+platform+' / '+role);
+}finally{writeFileSync(configPath,original);}
