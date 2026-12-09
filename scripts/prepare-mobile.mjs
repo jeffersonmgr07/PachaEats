@@ -1,9 +1,14 @@
 import {cp,mkdir,rm,readFile,stat} from 'node:fs/promises';
 import {dirname,resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {getRole,includePage} from './native-roles.mjs';
+const role=process.env.PE_MOBILE_ROLE||'customer';const app=getRole(role);
 const root=fileURLToPath(new URL('../',import.meta.url)),dest=resolve(root,'dist/mobile');
 const pages=[
   "index.html",
+  "descargas.html",
+  "productos.html",
+  "restaurantes.html",
   "checkout.html",
   "legal.html",
   "libro-reclamaciones.html",
@@ -42,7 +47,8 @@ const pages=[
   "sw.js"
 ];
 await rm(dest,{recursive:true,force:true});await mkdir(dest,{recursive:true});
-for(const name of pages){const from=join(root,name),to=join(dest,name);if(!(await stat(from)).isFile())throw Error('Missing '+name);await mkdir(dirname(to),{recursive:true});await cp(from,to);}
+for(const name of pages.filter(p=>includePage(p,role))){const from=join(root,name),to=join(dest,name);if(!(await stat(from)).isFile())throw Error('Missing '+name);await mkdir(dirname(to),{recursive:true});await cp(from,to);}
 await cp(join(root,'assets'),join(dest,'assets'),{recursive:true,filter:path=>!/(^|[\\/])\.git([\\/]|$)/.test(path)});
 const html=await readFile(join(dest,'index.html'),'utf8');if(!html.includes('manifest-customer.webmanifest'))throw Error('Wrong entry point');
-console.log('QA bundle ready: '+dest+' ('+pages.length+' entry files)');
+if(!(await stat(join(dest,app.entry.slice(1)))).isFile())throw Error('Missing role entry');
+console.log('QA bundle ready: '+role+' '+dest+' ('+pages.filter(p=>includePage(p,role)).length+' entry files)');
