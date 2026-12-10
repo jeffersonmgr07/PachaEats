@@ -9,6 +9,8 @@ on:
       - 'scripts/native-*.mjs'
       - 'scripts/prepare-mobile.mjs'
       - 'tests/pwa.test.js'
+      - 'checkout.html'
+      - 'assets/js/customer-cart.js'
   workflow_dispatch:
 permissions:
   contents: read
