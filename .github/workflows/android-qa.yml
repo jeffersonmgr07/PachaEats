@@ -7,6 +7,9 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'scripts/native-*.mjs'
+      - 'scripts/firebase-config.mjs'
+      - 'firebase/**'
+      - 'assets/js/native-push-qa.js'
       - 'scripts/prepare-mobile.mjs'
       - 'tests/pwa.test.js'
       - 'checkout.html'
@@ -67,6 +70,9 @@ jobs:
           sed -n '1p' /tmp/pe-package.txt
           grep -F "package: name='$EXPECTED'" /tmp/pe-package.txt
           "$TOOLS/apksigner" verify "$APK"
+          test -f android/app/build/generated/res/google-services/debug/values/values.xml
+          grep -q "1011141839125" android/app/build/generated/res/google-services/debug/values/values.xml
+          test -f dist/mobile/firebase-diagnostico.html
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
