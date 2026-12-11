@@ -57,10 +57,10 @@ jobs:
           set -euo pipefail
           APK="dist/apk/pacha-eats-${PE_MOBILE_ROLE}-qa.apk"
           case "$PE_MOBILE_ROLE" in
-            customer) EXPECTED=com.pachaits.cliente.qa ;;
-            merchant) EXPECTED=com.pachaits.restaurante.qa ;;
-            rider) EXPECTED=com.pachaits.repartidor.qa ;;
-            admin) EXPECTED=com.pachaits.admin.qa ;;
+            customer) EXPECTED=com.pachaeats.cliente.qa ;;
+            merchant) EXPECTED=com.pachaeats.restaurante.qa ;;
+            rider) EXPECTED=com.pachaeats.repartidor.qa ;;
+            admin) EXPECTED=com.pachaeats.admin.qa ;;
           esac
           TOOLS="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0"
           "$TOOLS/aapt" dump badging "$APK" > /tmp/pe-package.txt
