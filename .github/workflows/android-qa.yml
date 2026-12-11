@@ -70,8 +70,14 @@ jobs:
           sed -n '1p' /tmp/pe-package.txt
           grep -F "package: name='$EXPECTED'" /tmp/pe-package.txt
           "$TOOLS/apksigner" verify "$APK"
-          test -f android/app/build/generated/res/google-services/debug/values/values.xml
-          grep -q "1011141839125" android/app/build/generated/res/google-services/debug/values/values.xml
+          # Inspect packaged resources instead of assuming an AGP-specific generated path.
+          "$TOOLS/aapt2" dump resources "$APK" > /tmp/pe-apk-resources.txt
+          EXPECTED_FIREBASE_APP=$(node -e 'const c=require("./firebase/"+process.env.PE_MOBILE_ROLE+"/google-services.json");const x=c.client.find(v=>v.client_info.android_client_info.package_name===process.argv[1]);if(!x)process.exit(1);process.stdout.write(x.client_info.mobilesdk_app_id)' "$EXPECTED")
+          grep -Fq 'string/google_app_id' /tmp/pe-apk-resources.txt
+          grep -Fq 'string/gcm_defaultSenderId' /tmp/pe-apk-resources.txt
+          grep -Fq "$EXPECTED_FIREBASE_APP" /tmp/pe-apk-resources.txt
+          grep -Fq "1011141839125" /tmp/pe-apk-resources.txt
+          echo "Firebase application and sender resources verified in APK."
           test -f dist/mobile/firebase-diagnostico.html
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
