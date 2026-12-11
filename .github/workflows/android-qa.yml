@@ -10,6 +10,7 @@ on:
       - 'scripts/firebase-config.mjs'
       - 'firebase/**'
       - 'assets/js/native-push-qa.js'
+      - 'assets/js/live-order-alert.js'
       - 'scripts/prepare-mobile.mjs'
       - 'tests/pwa.test.js'
       - 'checkout.html'
@@ -79,6 +80,9 @@ jobs:
           grep -Fq "1011141839125" /tmp/pe-apk-resources.txt
           echo "Firebase application and sender resources verified in APK."
           test -f dist/mobile/firebase-diagnostico.html
+          if [[ "$PE_MOBILE_ROLE" == merchant || "$PE_MOBILE_ROLE" == rider ]]; then
+            grep -Fq 'raw/pe_order_ring' /tmp/pe-apk-resources.txt
+          fi
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
