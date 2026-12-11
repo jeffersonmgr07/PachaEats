@@ -1,5 +1,5 @@
 {
-  "appId": "pe.pachaeats.cliente.qa",
+  "appId": "com.pachaeats.cliente.qa",
   "appName": "Pacha Eats QA",
   "webDir": "dist/mobile",
   "server": {
