@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {getRole,roleConfig} from './native-roles.mjs';
+import {readFirebase} from './firebase-config.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),platform=process.argv[2],apk=process.argv.includes('--apk'),role=process.env.PE_MOBILE_ROLE||'customer',app=getRole(role);
 if(!['android','ios'].includes(platform)||apk&&platform!=='android')throw Error('Use android or ios');
 if(platform==='ios'&&process.platform!=='darwin')throw Error('iOS compilation requires macOS and Xcode.');
@@ -12,8 +13,13 @@ const npm=process.platform==='win32'?'npx.cmd':'npx';
 if(existsSync(nativeDir)){const marker=join(nativeDir,'.pe-mobile-role');if(!existsSync(marker)||readFileSync(marker,'utf8').trim()!==role)throw Error('Existing native directory belongs to another build or is unmarked. Use a fresh checkout for '+role+'; do not delete native source.');}
 try{
 writeFileSync(configPath,JSON.stringify(roleConfig(JSON.parse(original),role),null,2)+'\n');
+process.env.PE_NATIVE_PLATFORM=platform;
 run(process.execPath,['scripts/prepare-mobile.mjs']);
 if(!existsSync(nativeDir)){run(npm,['--no-install','cap','add',platform]);writeFileSync(join(nativeDir,'.pe-mobile-role'),role+'\n');}
+if(platform==='android'){
+const gradle=readFileSync(join(nativeDir,'app','build.gradle'),'utf8');if(!gradle.includes(app.appId))throw Error('Native package mismatch; use a fresh checkout');
+writeFileSync(join(nativeDir,'app','google-services.json'),readFirebase(join(root,'firebase',role,'google-services.json'),app.appId));
+}
 run(process.execPath,['scripts/native-art.mjs']);
 run(npm,['--no-install','capacitor-assets','generate','--'+platform,'--assetPath','mobile-assets']);
 run(npm,['--no-install','cap','sync',platform]);
