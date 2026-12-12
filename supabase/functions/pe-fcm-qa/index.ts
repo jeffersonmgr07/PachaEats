@@ -2,7 +2,7 @@
 const PROJECT="pachaeats-bf627";
 const origins=new Set(["https://localhost","http://localhost","capacitor://localhost"]);
 const packages:Record<string,string>={customer:"com.pachaeats.cliente.qa",merchant:"com.pachaeats.restaurante.qa",rider:"com.pachaeats.repartidor.qa",superadmin:"com.pachaeats.admin.qa"};
-const channels:Record<string,string>={customer:"pe_qa_test",merchant:"pe_merchant_orders_v1",rider:"pe_rider_offers_v1",superadmin:"pe_qa_test"};
+const channels:Record<string,string>={customer:"pe_qa_test",merchant:"pe_merchant_orders_v2",rider:"pe_rider_offers_v2",superadmin:"pe_qa_test"};
 const enc=new TextEncoder();
 function b64(b:Uint8Array){return btoa(String.fromCharCode(...b)).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");}
 function part(o:unknown){return b64(enc.encode(JSON.stringify(o)));}
