@@ -42,6 +42,20 @@ async function dispatchMerchant(){
  }));
  return {claimed:results.length,sent:results.filter(x=>x.outcome==="sent").length,failed:results.filter(x=>x.outcome!=="sent").length,acknowledged:results.filter(x=>x.ack).length};
 }
+async function dispatchRider(){
+ const key=env("SUPABASE_SERVICE_ROLE_KEY"), batch=await rpc("pe_push_claim_rider_qa",{},key);
+ if(!batch.r.ok||!Array.isArray(batch.j))throw new SafeError("RIDER_QUEUE_CLAIM_FAILED");
+ const results=await Promise.all(batch.j.map(async(d:any)=>{
+  let outcome="retry";
+  try{
+   await send({token:d.token,notification:{title:"¡Nuevo servicio en Pacha Eats!",body:"Hay un servicio de prueba cerca de ti. Consulta disponibilidad en Mis servicios."},data:{kind:"rider_offer",order_id:String(d.order)},android:{priority:"HIGH",ttl:"30s",restricted_package_name:packages.rider,notification:{channel_id:channels.rider,tag:"pe-offer-"+d.order,sound:"pe_order_ring",visibility:"PRIVATE"}}},false);
+   outcome="sent";
+  }catch(e){if(e instanceof SafeError&&["FCM_NOT_FOUND","FCM_INVALID_ARGUMENT"].includes(e.code))outcome="permanent";}
+  let ack=false;try{const finished=await rpc("pe_push_finish_rider_qa",{p_id:d.id,p_lease:d.lease,p_outcome:outcome},key);ack=finished.r.ok&&finished.j===true;}catch{}
+  return {outcome,ack};
+ }));
+ return {claimed:results.length,sent:results.filter(x=>x.outcome==="sent").length,failed:results.filter(x=>x.outcome!=="sent").length,acknowledged:results.filter(x=>x.ack).length};
+}
 Deno.serve(async(req)=>{
  const origin=req.headers.get("origin")||"",cors:Record<string,string>={"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"};
  if(origins.has(origin))Object.assign(cors,{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS"});
@@ -56,7 +70,7 @@ Deno.serve(async(req)=>{
    if(!internal||Object.keys(internal).length!==1||!["validate_only","dispatch_merchant"].includes(internal.mode))return reply({ok:false,code:"BAD_REQUEST"},400);
    const check=await rpc("pe_fcm_consume_qa",{p_secret:probe,p_mode:internal.mode},env("SUPABASE_SERVICE_ROLE_KEY"));
    if(!check.r.ok||check.j!==true)return reply({ok:false,code:"FORBIDDEN"},403);
-   if(internal.mode==="dispatch_merchant")return reply({ok:true,mode:"dispatch_merchant",...await dispatchMerchant()});
+   if(internal.mode==="dispatch_merchant"){const merchant=await dispatchMerchant();const rider=await dispatchRider();return reply({ok:true,mode:"dispatch_merchant",...merchant,rider});}
    await send({topic:"pe_internal_validation_only_qa",notification:{title:"Pacha Eats QA",body:"Validación sin entrega"}},true);
    return reply({ok:true,project:PROJECT,mode:"validate_only",delivered:false});
   }
