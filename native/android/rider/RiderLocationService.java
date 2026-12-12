@@ -36,7 +36,7 @@ public class RiderLocationService extends Service implements LocationListener {
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         if(intent==null){stopSelf();return START_NOT_STICKY;}
         if("pe.STOP".equals(intent.getAction())){finish(true);return START_NOT_STICKY;}
-        if(!"pe.START".equals(intent.getAction())||running){return START_NOT_STICKY;}
+        if(!"pe.START".equals(intent.getAction())||running||ending){return START_NOT_STICKY;}
         capability=intent.getStringExtra("capability");apiKey=intent.getStringExtra("apiKey");
         if(capability==null||!capability.matches("[a-f0-9]{64}")||apiKey==null||!apiKey.startsWith("sb_publishable_")){stopSelf();return START_NOT_STICKY;}
         try{
@@ -79,7 +79,7 @@ public class RiderLocationService extends Service implements LocationListener {
         }catch(Exception ignored){return -1;}finally{if(c!=null)c.disconnect();}
     }
     private void finish(boolean notify){
-        if(ending)return;ending=true;running=false;handler.removeCallbacks(tick);
+        if(ending)return;ending=true;handler.removeCallbacks(tick);
         if(manager!=null){try{manager.removeUpdates(this);}catch(Exception ignored){}}
         if(notify&&capability!=null){io.execute(()->{report(false,null);handler.post(()->stopSelf());});}
         else stopSelf();
