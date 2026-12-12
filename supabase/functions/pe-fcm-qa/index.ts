@@ -27,6 +27,21 @@ async function send(message:Record<string,unknown>,validate:boolean){
  if(typeof j?.name!=="string")throw new SafeError("FCM_RESPONSE_INVALID");
 }
 async function rpc(name:string,body:unknown,bearer:string){const key=env("SUPABASE_SERVICE_ROLE_KEY");const {r,j}=await jsonFetch(env("SUPABASE_URL")+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:key,Authorization:"Bearer "+bearer,"Content-Type":"application/json"},body:JSON.stringify(body)});return {r,j};}
+async function dispatchMerchant(){
+ const key=env("SUPABASE_SERVICE_ROLE_KEY"), batch=await rpc("pe_push_claim_merchant_qa",{},key);
+ if(!batch.r.ok||!Array.isArray(batch.j))throw new SafeError("QUEUE_CLAIM_FAILED");
+ if(batch.j.length===0)return {claimed:0,sent:0,failed:0,acknowledged:0};
+ const results=await Promise.all(batch.j.map(async(d:any)=>{
+  let outcome="retry";
+  try{
+   await send({token:d.token,notification:{title:"¡Nuevo pedido en Pacha Eats!",body:"Tienes un pedido de prueba pendiente de confirmar. Abre Mis pedidos."},data:{kind:"merchant_order",order_id:String(d.order)},android:{priority:"HIGH",ttl:"45s",restricted_package_name:packages.merchant,notification:{channel_id:channels.merchant,tag:"pe-order-"+d.order,sound:"pe_order_ring",visibility:"PRIVATE"}}},false);
+   outcome="sent";
+  }catch(e){if(e instanceof SafeError&&["FCM_NOT_FOUND","FCM_INVALID_ARGUMENT"].includes(e.code))outcome="permanent";}
+  let ack=false;try{const finished=await rpc("pe_push_finish_merchant_qa",{p_id:d.id,p_lease:d.lease,p_outcome:outcome},key);ack=finished.r.ok&&finished.j===true;}catch{}
+  return {outcome,ack};
+ }));
+ return {claimed:results.length,sent:results.filter(x=>x.outcome==="sent").length,failed:results.filter(x=>x.outcome!=="sent").length,acknowledged:results.filter(x=>x.ack).length};
+}
 Deno.serve(async(req)=>{
  const origin=req.headers.get("origin")||"",cors:Record<string,string>={"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"};
  if(origins.has(origin))Object.assign(cors,{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS"});
@@ -39,6 +54,9 @@ Deno.serve(async(req)=>{
    if(!/^[a-f0-9]{64}$/.test(probe))return reply({ok:false,code:"FORBIDDEN"},403);
    const check=await rpc("pe_fcm_probe_authorize_qa",{p_secret:probe},env("SUPABASE_SERVICE_ROLE_KEY"));
    if(!check.r.ok||check.j!==true)return reply({ok:false,code:"FORBIDDEN"},403);
+   const internal=await req.json().catch(()=>null);
+   if(internal?.mode==="dispatch_merchant"&&Object.keys(internal).length===1)return reply({ok:true,mode:"dispatch_merchant",...await dispatchMerchant()});
+   if(!internal||Object.keys(internal).length!==0)return reply({ok:false,code:"BAD_REQUEST"},400);
    await send({topic:"pe_internal_validation_only_qa",notification:{title:"Pacha Eats QA",body:"Validación sin entrega"}},true);
    return reply({ok:true,project:PROJECT,mode:"validate_only",delivered:false});
   }
