@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {getRole,roleConfig} from './native-roles.mjs';
 import {writeRing} from './native-ring.mjs';
+import {configureAndroidChannel} from './native-channel.mjs';
 import {readFirebase} from './firebase-config.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),platform=process.argv[2],apk=process.argv.includes('--apk'),role=process.env.PE_MOBILE_ROLE||'customer',app=getRole(role);
 if(!['android','ios'].includes(platform)||apk&&platform!=='android')throw Error('Use android or ios');
@@ -20,7 +21,7 @@ if(!existsSync(nativeDir)){run(npm,['--no-install','cap','add',platform]);writeF
 if(platform==='android'){
 const gradle=readFileSync(join(nativeDir,'app','build.gradle'),'utf8');if(!gradle.includes(app.appId))throw Error('Native package mismatch; use a fresh checkout');
 writeFileSync(join(nativeDir,'app','google-services.json'),readFirebase(join(root,'firebase',role,'google-services.json'),app.appId));
-if(['merchant','rider'].includes(role))writeRing(nativeDir);
+if(['merchant','rider'].includes(role)){writeRing(nativeDir);configureAndroidChannel(nativeDir,app.appId,role);}
 }
 run(process.execPath,['scripts/native-art.mjs']);
 run(npm,['--no-install','capacitor-assets','generate','--'+platform,'--assetPath','mobile-assets']);
