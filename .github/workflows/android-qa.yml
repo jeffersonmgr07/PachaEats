@@ -11,6 +11,11 @@ on:
       - 'firebase/**'
       - 'assets/js/native-push-qa.js'
       - 'assets/js/native-order-tap.js'
+      - 'assets/js/rider-presence.js'
+      - 'assets/js/rider-portal.js'
+      - 'repartidores/**'
+      - 'restaurantes/pedidos-qa.html'
+      - 'native/android/rider/**'
       - 'assets/js/live-order-alert.js'
       - 'scripts/prepare-mobile.mjs'
       - 'tests/pwa.test.js'
@@ -28,7 +33,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        role: [customer, merchant, rider, admin]
+        role: [rider, merchant, customer, admin]
     name: Android QA (${{ matrix.role }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -88,6 +93,10 @@ jobs:
             "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml > /tmp/pe-manifest.txt
             grep -Fq 'com.google.firebase.messaging.default_notification_channel_id' /tmp/pe-manifest.txt
             grep -Eq 'pe_(merchant_orders|rider_offers)_v2' /tmp/pe-manifest.txt
+          fi
+          if [[ "$PE_MOBILE_ROLE" == rider ]]; then
+            grep -Fq "RiderLocationService" /tmp/pe-manifest.txt
+            grep -Fq "android.permission.FOREGROUND_SERVICE_LOCATION" /tmp/pe-manifest.txt
           fi
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
