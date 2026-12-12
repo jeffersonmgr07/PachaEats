@@ -52,11 +52,11 @@ Deno.serve(async(req)=>{
   const probe=req.headers.get("x-pe-probe");
   if(probe!==null){
    if(!/^[a-f0-9]{64}$/.test(probe))return reply({ok:false,code:"FORBIDDEN"},403);
-   const check=await rpc("pe_fcm_probe_authorize_qa",{p_secret:probe},env("SUPABASE_SERVICE_ROLE_KEY"));
-   if(!check.r.ok||check.j!==true)return reply({ok:false,code:"FORBIDDEN"},403);
    const internal=await req.json().catch(()=>null);
-   if(internal?.mode==="dispatch_merchant"&&Object.keys(internal).length===1)return reply({ok:true,mode:"dispatch_merchant",...await dispatchMerchant()});
-   if(!internal||Object.keys(internal).length!==0)return reply({ok:false,code:"BAD_REQUEST"},400);
+   if(!internal||Object.keys(internal).length!==1||!["validate_only","dispatch_merchant"].includes(internal.mode))return reply({ok:false,code:"BAD_REQUEST"},400);
+   const check=await rpc("pe_fcm_consume_qa",{p_secret:probe,p_mode:internal.mode},env("SUPABASE_SERVICE_ROLE_KEY"));
+   if(!check.r.ok||check.j!==true)return reply({ok:false,code:"FORBIDDEN"},403);
+   if(internal.mode==="dispatch_merchant")return reply({ok:true,mode:"dispatch_merchant",...await dispatchMerchant()});
    await send({topic:"pe_internal_validation_only_qa",notification:{title:"Pacha Eats QA",body:"Validación sin entrega"}},true);
    return reply({ok:true,project:PROJECT,mode:"validate_only",delivered:false});
   }
