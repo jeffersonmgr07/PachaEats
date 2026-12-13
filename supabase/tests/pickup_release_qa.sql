@@ -1,0 +1,32 @@
+begin;
+do $$
+declare u uuid; merchant uuid; customer uuid; o private.pe_orders_qa%rowtype; oid uuid:=gen_random_uuid(); pin text; result jsonb;
+begin
+ select user_id into u from private.pe_riders_qa where status='approved' limit 1;
+ select * into o from private.pe_orders_qa where business_name='Jijunas (prueba)' limit 1;
+ select user_id into merchant from private.pe_business_members where business_id=o.business_id and role in ('owner','manager') limit 1;
+ customer:=o.customer_id;
+ if u is null or merchant is null or customer is null then raise exception 'Missing QA fixture';end if;
+ insert into private.pe_orders_qa(id,customer_id,business_id,request_id,business_name,address_snapshot,items,subtotal_cents,delivery_cents,status,delivery_mode,fulfillment,delivery_pin,created_at,updated_at,accepted_at,rider_id,rider_assigned_at) values(oid,customer,o.business_id,gen_random_uuid(),o.business_name,o.address_snapshot,o.items,o.subtotal_cents,o.delivery_cents,'ready',o.delivery_mode,'platform','8274',now(),now(),now(),u,now()) returning pickup_pin into pin;
+ if pin is null or pin !~ '^[0-9]{4}$' then raise exception 'Invalid pickup PIN';end if;
+ perform set_config('request.jwt.claim.sub',merchant::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',merchant,'role','authenticated')::text,true);
+ if not exists(select 1 from jsonb_array_elements(private.pe_list_orders_qa(o.business_id)) e where e->>'id'=oid::text and e->>'pickup_pin'=pin) then raise exception 'Merchant cannot see pickup PIN';end if;
+ perform set_config('request.jwt.claim.sub',customer::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',customer,'role','authenticated')::text,true);
+ if exists(select 1 from jsonb_array_elements(private.pe_list_orders_qa(null)) e where e->>'id'=oid::text and e ? 'pickup_pin') then raise exception 'Pickup PIN exposed to customer';end if;
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ result:=private.pe_rider_feed_qa()->'assigned';
+ if result ? 'pickup_pin' or (result->'destination') ? 'address' then raise exception 'Early disclosure';end if;
+ result:=private.pe_rider_action_qa(oid,'pickup',null);
+ if result->>'ok'<>'false' then raise exception 'Missing pickup PIN accepted';end if;
+ if not (private.pe_rider_action_qa(oid,'release',null)->>'ok')::boolean then raise exception 'Release failed';end if;
+ if exists(select 1 from private.pe_orders_qa where id=oid and (rider_id is not null or status<>'ready')) then raise exception 'Release changed order incorrectly';end if;
+ update private.pe_orders_qa set rider_id=u,rider_assigned_at=now() where id=oid returning pickup_pin into pin;
+ if not (private.pe_rider_action_qa(oid,'pickup',pin)->>'ok')::boolean then raise exception 'Valid pickup refused';end if;
+ result:=private.pe_rider_feed_qa()->'assigned';
+ if not ((result->'destination') ? 'address') then raise exception 'Destination still hidden';end if;
+ begin perform private.pe_rider_action_qa(oid,'release',null);raise exception 'Release after pickup accepted' using errcode='XX000';exception when raise_exception then null;end;
+ perform private.pe_rider_action_qa(oid,'dispatch',null);
+ if (private.pe_rider_action_qa(oid,'deliver',null)->>'ok')::boolean then raise exception 'Delivery without PIN accepted';end if;
+ if not (private.pe_rider_action_qa(oid,'deliver','8274')->>'ok')::boolean then raise exception 'Delivery PIN failed';end if;
+end;$$;
+rollback;
