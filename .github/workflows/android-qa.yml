@@ -10,6 +10,7 @@ on:
       - 'scripts/firebase-config.mjs'
       - 'firebase/**'
       - 'assets/js/native-push-qa.js'
+      - 'assets/js/operational-session.js'
       - 'assets/js/native-order-tap.js'
       - 'assets/js/rider-presence.js'
       - 'assets/js/rider-portal.js'
@@ -93,9 +94,14 @@ jobs:
           test -f dist/mobile/firebase-diagnostico.html
           if [[ "$PE_MOBILE_ROLE" == merchant || "$PE_MOBILE_ROLE" == rider ]]; then
             grep -Fq 'raw/pe_order_ring' /tmp/pe-apk-resources.txt
+            grep -Fq 'Configuración de notificaciones' dist/mobile/firebase-diagnostico.html
+            if [[ "$PE_MOBILE_ROLE" == merchant ]]; then PAGE=restaurantes/portal.html; else PAGE=repartidores/portal.html; fi
+            grep -Fq '/assets/js/native-push-qa.js' "dist/mobile/$PAGE"
+            grep -Fq '/assets/js/operational-session.js' "dist/mobile/$PAGE"
+            ! grep -Fq 'Probar notificaciones (QA)' "dist/mobile/$PAGE"
             "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml > /tmp/pe-manifest.txt
             grep -Fq 'com.google.firebase.messaging.default_notification_channel_id' /tmp/pe-manifest.txt
-            grep -Eq 'pe_(merchant_orders|rider_offers)_v2' /tmp/pe-manifest.txt
+            grep -Eq 'pe_(merchant_orders|rider_offers)_v3' /tmp/pe-manifest.txt
           fi
           if [[ "$PE_MOBILE_ROLE" == rider ]]; then
             grep -Fq "RiderLocationService" /tmp/pe-manifest.txt
