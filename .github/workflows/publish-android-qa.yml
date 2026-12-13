@@ -1,0 +1,58 @@
+name: Publish Android QA release
+on:
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/publish-android-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: publish-android-qa-20261213
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_RUN: '49075453239'
+      SOURCE_SHA: 'ca5c4a2fa3f59acdf819ee43c2e0012566d8a6b1'
+      RELEASE_TAG: 'qa-2026.12.13'
+    steps:
+      - name: Verify successful source build
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run view "$SOURCE_RUN" --json status,conclusion,headSha,headBranch |
+            jq -e --arg sha "$SOURCE_SHA" '.status == "completed" and .conclusion == "success" and .headSha == $sha and .headBranch == "develop"'
+      - name: Download previously verified public-facing APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/release
+          for role in merchant rider customer; do
+            gh run download "$SOURCE_RUN" --name "pacha-eats-$role-qa" --dir dist/release
+            test -s "dist/release/pacha-eats-$role-qa.apk"
+          done
+          cd dist/release
+          sha256sum pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk > SHA256SUMS.txt
+      - name: Publish public QA prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite published files."
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" \
+            dist/release/pacha-eats-merchant-qa.apk \
+            dist/release/pacha-eats-rider-qa.apk \
+            dist/release/pacha-eats-customer-qa.apk \
+            dist/release/SHA256SUMS.txt \
+            --target "$SOURCE_SHA" --prerelease --title "Pacha Eats Android QA — 13 diciembre 2026" \
+            --notes "Version de prueba Android, sin pagos ni entregas reales. Incluye ajustes de modales, botones, GPS de restaurantes e iconos. APK debug, no destinada a produccion. El acceso administrativo no se distribuye en esta publicacion."
+          gh release view "$RELEASE_TAG" --json url,isPrerelease,isDraft,assets
