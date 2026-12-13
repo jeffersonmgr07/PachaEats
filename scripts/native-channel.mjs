@@ -1,7 +1,7 @@
 // Install an audible default Android channel for FCM, including Firebase Console messages.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-export const channels=Object.freeze({merchant:'pe_merchant_orders_v2',rider:'pe_rider_offers_v2'});
+export const channels=Object.freeze({merchant:'pe_merchant_orders_v3',rider:'pe_rider_offers_v3'});
 export function configureAndroidChannel(nativeDir,appId,role){
  const id=channels[role];if(!id)return;
  const name=role==='merchant'?'Pedidos de restaurantes':'Servicios de reparto';
@@ -20,10 +20,10 @@ export function configureAndroidChannel(nativeDir,appId,role){
             android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
             if (nm != null && nm.getNotificationChannel("${id}") == null) {
                 android.app.NotificationChannel ch = new android.app.NotificationChannel("${id}", "${name}", android.app.NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("Alertas operativas Pacha Eats");
+                ch.setDescription("Alertas de trabajo Pacha Eats; volumen de alarmas y permisos según Android");
                 ch.enableVibration(true);
                 ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
-                android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+                android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
                 ch.setSound(android.net.Uri.parse("android.resource://" + getPackageName() + "/raw/pe_order_ring"), attrs);
                 nm.createNotificationChannel(ch);
             }
