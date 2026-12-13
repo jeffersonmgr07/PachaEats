@@ -2,7 +2,7 @@
 const PROJECT="pachaeats-bf627";
 const origins=new Set(["https://localhost","http://localhost","capacitor://localhost"]);
 const packages:Record<string,string>={customer:"com.pachaeats.cliente.qa",merchant:"com.pachaeats.restaurante.qa",rider:"com.pachaeats.repartidor.qa",superadmin:"com.pachaeats.admin.qa"};
-const channels:Record<string,string>={customer:"pe_qa_test",merchant:"pe_merchant_orders_v2",rider:"pe_rider_offers_v2",superadmin:"pe_qa_test"};
+const channels:Record<string,string>={customer:"pe_qa_test",merchant:"pe_merchant_orders_v3",rider:"pe_rider_offers_v3",superadmin:"pe_qa_test"};
 const enc=new TextEncoder();
 function b64(b:Uint8Array){return btoa(String.fromCharCode(...b)).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");}
 function part(o:unknown){return b64(enc.encode(JSON.stringify(o)));}
@@ -34,7 +34,7 @@ async function dispatchMerchant(){
  const results=await Promise.all(batch.j.map(async(d:any)=>{
   let outcome="retry";
   try{
-   await send({token:d.token,notification:{title:"¡Nuevo pedido en Pacha Eats!",body:"Tienes un pedido de prueba pendiente de confirmar. Abre Mis pedidos."},data:{kind:"merchant_order",order_id:String(d.order)},android:{priority:"HIGH",ttl:"45s",restricted_package_name:packages.merchant,notification:{channel_id:channels.merchant,tag:"pe-order-"+d.order,sound:"pe_order_ring",visibility:"PRIVATE"}}},false);
+   await send({token:d.token,notification:{title:"¡Nuevo pedido en Pacha Eats!",body:"Tienes un pedido de prueba pendiente de confirmar. Abre Mis pedidos."},data:{kind:"merchant_order",order_id:String(d.order)},android:{priority:"HIGH",ttl:"10s",restricted_package_name:packages.merchant,notification:{channel_id:channels.merchant,tag:"pe-order-"+d.order,sound:"pe_order_ring",visibility:"PRIVATE"}}},false);
    outcome="sent";
   }catch(e){if(e instanceof SafeError&&["FCM_NOT_FOUND","FCM_INVALID_ARGUMENT"].includes(e.code))outcome="permanent";}
   let ack=false;try{const finished=await rpc("pe_push_finish_merchant_qa",{p_id:d.id,p_lease:d.lease,p_outcome:outcome},key);ack=finished.r.ok&&finished.j===true;}catch{}
@@ -48,7 +48,7 @@ async function dispatchRider(){
  const results=await Promise.all(batch.j.map(async(d:any)=>{
   let outcome="retry";
   try{
-   await send({token:d.token,notification:{title:"¡Nuevo servicio en Pacha Eats!",body:"Hay un servicio de prueba cerca de ti. Consulta disponibilidad en Mis servicios."},data:{kind:"rider_offer",order_id:String(d.order)},android:{priority:"HIGH",ttl:"30s",restricted_package_name:packages.rider,notification:{channel_id:channels.rider,tag:"pe-offer-"+d.order,sound:"pe_order_ring",visibility:"PRIVATE"}}},false);
+   await send({token:d.token,notification:{title:"¡Nuevo servicio en Pacha Eats!",body:"Hay un servicio de prueba cerca de ti. Consulta disponibilidad en Mis servicios."},data:{kind:"rider_offer",order_id:String(d.order)},android:{priority:"HIGH",ttl:"10s",restricted_package_name:packages.rider,notification:{channel_id:channels.rider,tag:"pe-offer-"+d.order,sound:"pe_order_ring",visibility:"PRIVATE"}}},false);
    outcome="sent";
   }catch(e){if(e instanceof SafeError&&["FCM_NOT_FOUND","FCM_INVALID_ARGUMENT"].includes(e.code))outcome="permanent";}
   let ack=false;try{const finished=await rpc("pe_push_finish_rider_qa",{p_id:d.id,p_lease:d.lease,p_outcome:outcome},key);ack=finished.r.ok&&finished.j===true;}catch{}
