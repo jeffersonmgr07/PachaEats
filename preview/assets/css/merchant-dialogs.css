@@ -1,0 +1,29 @@
+
+/* Restaurant dialogs: consistent centered surfaces, safe insets and compact controls. */
+dialog:is(#dialog-location,#dialog-hours,#dialog-delivery,#merchant-payout-dialog,#editor,#group-help,#pin-dialog){
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(calc(100% - 28px),520px);max-width:520px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;border-radius:18px;padding:16px;overflow:auto;overscroll-behavior:contain;background:white;color:#20212a;box-shadow:0 12px 48px #0003;
+}
+dialog::backdrop{background:#0008}
+dialog:is(#dialog-location,#dialog-hours,#dialog-delivery,#merchant-payout-dialog,#editor,#group-help,#pin-dialog) .pe-dialog-heading,
+#editor #edit-form>.heading,#group-help .group-help-content>.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #e6e7eb;position:static;background:white}
+dialog .pe-dialog-heading h2,#editor .heading h2,#group-help .heading h2{flex:1;min-width:0;margin:0;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+dialog .pe-dialog-heading button,#close-editor,#close-group-help{display:inline-grid;place-items:center;width:32px!important;height:32px!important;min-width:32px;min-height:32px!important;flex:0 0 32px;padding:0!important;margin:0!important;border-radius:50%;background:#fff0ed;color:#b9210c;font-size:21px;line-height:1;font-weight:600}
+#editor #edit-form,#group-help .group-help-content{padding:0}
+dialog:is(#dialog-location,#dialog-hours,#dialog-delivery,#merchant-payout-dialog) form{margin:0;padding:0;min-width:0}
+dialog:is(#dialog-location,#dialog-hours,#dialog-delivery,#merchant-payout-dialog) form>label{margin:12px 0}
+dialog .two-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+dialog .two-cols>label,dialog .scope-option>span{min-width:0;overflow-wrap:anywhere}
+dialog .scope-option{padding:12px;gap:10px}
+dialog .check-field{gap:8px;padding:10px 12px}
+dialog .week-day{padding:10px 0}
+dialog .day-head{gap:8px}
+dialog .section-hint{margin:8px 0 12px;line-height:1.45}
+dialog:is(#dialog-location,#dialog-hours,#dialog-delivery,#merchant-payout-dialog) form>button.wide:not(#pickup-gps),#save-editor{display:block;width:100%;min-height:44px;padding:10px 14px;margin:14px 0 0;border-radius:11px;font-size:14px;line-height:1.25}
+#editor .editor-footer{padding:10px 0 0}
+dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog textarea{max-width:100%}
+#tab-settings .pe-card-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+#tab-settings .pe-card-heading h3{flex:1;min-width:0;margin:0;line-height:1.3}
+#tab-settings .pe-card-heading button,#edit-merchant-payout{width:auto;min-height:32px;height:auto;padding:6px 12px;font-size:12px;line-height:1.25;border-radius:8px;flex:none}
+#toggle-open{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#toggle-open svg{width:14px;height:14px;flex:none}
+@media(max-width:360px){dialog:is(#dialog-location,#dialog-hours,#dialog-delivery,#merchant-payout-dialog,#editor,#group-help,#pin-dialog){width:calc(100% - 20px);padding:12px}dialog .pe-dialog-heading h2{font-size:17px}}
