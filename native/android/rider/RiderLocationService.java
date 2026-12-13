@@ -29,13 +29,13 @@ public class RiderLocationService extends Service implements LocationListener {
         if(fresh&&!sending){
             final Location l=new Location(latest);sending=true;
             io.execute(()->{int result=report(true,l);handler.post(()->{sending=false;if(result==0&&!ending)finish(false);});});
-        } else if(!fresh && now-started>120000L){finish(true);return;}
+        } // Keep requesting fresh GPS; the backend expires unavailable riders after two minutes.
         handler.postDelayed(this,20000L);
     }};
     @Override public IBinder onBind(Intent i){return null;}
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         if(intent==null){stopSelf();return START_NOT_STICKY;}
-        if("pe.STOP".equals(intent.getAction())){finish(true);return START_NOT_STICKY;}
+        if("pe.STOP".equals(intent.getAction())){getSharedPreferences("pe_rider_availability",0).edit().putBoolean("wanted",false).apply();finish(true);return START_NOT_STICKY;}
         if(!"pe.START".equals(intent.getAction())||running||ending){return START_NOT_STICKY;}
         capability=intent.getStringExtra("capability");apiKey=intent.getStringExtra("apiKey");
         if(capability==null||!capability.matches("[a-f0-9]{64}")||apiKey==null||!apiKey.startsWith("sb_publishable_")){stopSelf();return START_NOT_STICKY;}
