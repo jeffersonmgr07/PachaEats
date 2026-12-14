@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: publish-android-qa-20261213
+  group: publish-android-qa-20261214
   cancel-in-progress: false
 jobs:
   publish:
@@ -19,9 +19,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      SOURCE_RUN: '49075453239'
-      SOURCE_SHA: 'ca5c4a2fa3f59acdf819ee43c2e0012566d8a6b1'
-      RELEASE_TAG: 'qa-2026.12.13'
+      SOURCE_RUN: '49141497944'
+      SOURCE_SHA: 'fceabd9162391f70d13f1e46dccacd72cf573517'
+      RELEASE_TAG: 'qa-2026.12.14'
     steps:
       - name: Verify successful source build
         shell: bash
@@ -53,6 +53,6 @@ jobs:
             dist/release/pacha-eats-rider-qa.apk \
             dist/release/pacha-eats-customer-qa.apk \
             dist/release/SHA256SUMS.txt \
-            --target "$SOURCE_SHA" --prerelease --title "Pacha Eats Android QA — 13 diciembre 2026" \
-            --notes "Version de prueba Android, sin pagos ni entregas reales. Incluye ajustes de modales, botones, GPS de restaurantes e iconos. APK debug, no destinada a produccion. El acceso administrativo no se distribuye en esta publicacion."
+            --target "$SOURCE_SHA" --prerelease --title "Pacha Eats Android QA — 14 diciembre 2026" \
+            --notes "Version de prueba Android, sin pagos ni entregas reales. Incluye preferencias persistentes de notificaciones, GPS nativo de repartidores, sesion operativa exclusiva, canal de alarma y nuevo timbre, y recordatorios de cinco segundos programados. APK debug, no destinada a produccion. El acceso administrativo no se distribuye en esta publicacion."
           gh release view "$RELEASE_TAG" --json url,isPrerelease,isDraft,assets
