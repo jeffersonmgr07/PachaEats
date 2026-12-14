@@ -53,6 +53,6 @@ jobs:
             dist/release/pacha-eats-rider-qa.apk \
             dist/release/pacha-eats-customer-qa.apk \
             dist/release/SHA256SUMS.txt \
-            --target "$SOURCE_SHA" --prerelease --title "Pacha Eats Android QA — 14 diciembre 2026" \
-            --notes "Version de prueba Android, sin pagos ni entregas reales. Incluye preferencias persistentes de notificaciones, GPS nativo de repartidores, sesion operativa exclusiva, canal de alarma y nuevo timbre, y recordatorios de cinco segundos programados. APK debug, no destinada a produccion. El acceso administrativo no se distribuye en esta publicacion."
+            --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 14 diciembre 2026" \
+            --notes "Version de prueba Android, sin pagos ni entregas reales. Incluye preferencias persistentes de notificaciones, GPS nativo de repartidores, sesion operativa exclusiva, canal de alarma y nuevo timbre, y recordatorios de cinco segundos programados. APK debug, no destinada a produccion. El acceso administrativo no se distribuye en esta publicacion. Binarios verificados del commit $SOURCE_SHA (run $SOURCE_RUN). El tag identifica la publicacion, no el commit de compilacion."
           gh release view "$RELEASE_TAG" --json url,isPrerelease,isDraft,assets
