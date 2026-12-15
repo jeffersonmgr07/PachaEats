@@ -30,7 +30,7 @@
       let u;try{u=await customer();if(!u)throw new Error();}catch{await db.auth.signOut({scope:'local'});status('No se pudo verificar una cuenta de cliente.');return;}
       await finish(u);
     });});
-    customer().then(finish).catch(()=>status('Esta cuenta no tiene acceso al portal de clientes.'));
+    (async()=>{await window.PESocialAuth?.complete(db,status);try{await finish(await customer());}catch{await db.auth.signOut({scope:'local'});status('Esta cuenta no tiene acceso al portal de clientes.');}})();
   } else if(page==='register'){
     $('register-submit').disabled=false;status('');
     $('register-form').addEventListener('submit',e=>{e.preventDefault();withSubmit(e.currentTarget,async()=>{
