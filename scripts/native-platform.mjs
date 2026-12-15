@@ -8,6 +8,7 @@ import {configureAndroidChannel} from './native-channel.mjs';
 import {configureRiderLocation} from './native-rider-location.mjs';
 import {configureMerchantLocation} from './native-merchant-location.mjs';
 import {configureSocialAuth} from './native-social-auth.mjs';
+import {androidSafeConfig,configureAndroidSystemBars} from './native-system-bars.mjs';
 import {configureRoleLauncher} from './native-role-launcher.mjs';
 import {readFirebase} from './firebase-config.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),platform=process.argv[2],apk=process.argv.includes('--apk'),role=process.env.PE_MOBILE_ROLE||'customer',app=getRole(role);
@@ -18,7 +19,8 @@ function run(cmd,args,cwd=root){const r=spawnSync(cmd,args,{cwd,stdio:'inherit',
 const npm=process.platform==='win32'?'npx.cmd':'npx';
 if(existsSync(nativeDir)){const marker=join(nativeDir,'.pe-mobile-role');if(!existsSync(marker)||readFileSync(marker,'utf8').trim()!==role)throw Error('Existing native directory belongs to another build or is unmarked. Use a fresh checkout for '+role+'; do not delete native source.');}
 try{
-writeFileSync(configPath,JSON.stringify(roleConfig(JSON.parse(original),role),null,2)+'\n');
+const roleSettings=roleConfig(JSON.parse(original),role);
+writeFileSync(configPath,JSON.stringify(platform==='android'?androidSafeConfig(roleSettings):roleSettings,null,2)+'\n');
 process.env.PE_NATIVE_PLATFORM=platform;
 run(process.execPath,['scripts/prepare-mobile.mjs']);
 if(!existsSync(nativeDir)){run(npm,['--no-install','cap','add',platform]);writeFileSync(join(nativeDir,'.pe-mobile-role'),role+'\n');}
@@ -29,6 +31,7 @@ if(['merchant','rider'].includes(role)){writeRing(nativeDir);configureAndroidCha
 if(role==='merchant')configureMerchantLocation(root,nativeDir,app.appId);
 if(role==='rider')configureRiderLocation(root,nativeDir,app.appId);
 configureSocialAuth(nativeDir,app.appId,role);
+configureAndroidSystemBars(nativeDir);
 }
 run(process.execPath,['scripts/native-art.mjs']);
 run(npm,['--no-install','capacitor-assets','generate','--'+platform,'--assetPath','mobile-assets']);
