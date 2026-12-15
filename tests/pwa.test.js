@@ -21,3 +21,24 @@ test('native Android foreground presentation and versioned channel configuration
 test('rider-only native location service packaging and backward-compatible PIN',async()=>{const {configureRiderLocation}=await import('../scripts/native-rider-location.mjs');const {configureAndroidChannel}=await import('../scripts/native-channel.mjs');const os=require('node:os'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pe-rider-'));try{const id='com.pachaeats.repartidor.qa',main=path.join(dir,'app','src','main'),java=path.join(main,'java',...id.split('.'));fs.mkdirSync(java,{recursive:true});fs.writeFileSync(path.join(java,'MainActivity.java'),'public class MainActivity extends BridgeActivity {}');const xml=path.join(main,'AndroidManifest.xml');fs.writeFileSync(xml,'<manifest><application></application></manifest>');configureAndroidChannel(dir,id,'rider');configureRiderLocation(root,dir,id);configureRiderLocation(root,dir,id);const m=fs.readFileSync(xml,'utf8');assert(m.includes('android:foregroundServiceType="location"'));assert(m.includes('android:exported="false"'));assert(m.includes('FOREGROUND_SERVICE_LOCATION'));assert(!m.includes('ACCESS_BACKGROUND_LOCATION'));assert.equal((m.match(/android:name="\.RiderLocationService"/g)||[]).length,1);assert(fs.existsSync(path.join(java,'RiderLocationService.java')));assert.equal((fs.readFileSync(path.join(java,'MainActivity.java'),'utf8').match(/registerPlugin\(RiderLocationPlugin.class\)/g)||[]).length,1);for(const page of ['repartidores/portal.html','restaurantes/pedidos-qa.html'])assert(fs.readFileSync(path.join(root,page),'utf8').includes('pattern="(?:[0-9]{4}|[0-9]{6})"'));new Function(fs.readFileSync(path.join(root,'assets/js/rider-presence.js'),'utf8'));}finally{fs.rmSync(dir,{recursive:true,force:true});}});
 
 test('persistent native notification settings, exclusive session guard and new alarm ring',async()=>{const js=fs.readFileSync(path.join(root,'assets/js/native-push-qa.js'),'utf8'),guard=fs.readFileSync(path.join(root,'assets/js/operational-session.js'),'utf8'),bundle=fs.readFileSync(path.join(root,'scripts/prepare-mobile.mjs'),'utf8'),gps=fs.readFileSync(path.join(root,'native/android/rider/RiderLocationPlugin.java'),'utf8');new Function(js);new Function(guard);assert(js.includes('localStorage.setItem(pref()'));assert(js.includes('pe_push_status_qa'));assert(guard.includes('pe_operational_session_qa'));assert(bundle.includes('Configuración de notificaciones'));assert(!bundle.includes('Probar notificaciones (QA)'));assert(gps.includes('pe_rider_availability'));const {writeRing}=await import('../scripts/native-ring.mjs');const {channels}=await import('../scripts/native-channel.mjs');assert(channels.merchant.endsWith('_v3'));assert(channels.rider.endsWith('_v3'));const os=require('node:os'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pe-ring-'));try{writeRing(dir);const b=fs.readFileSync(path.join(dir,'app/src/main/res/raw/pe_order_ring.wav'));assert.equal(b.subarray(0,4).toString(),'RIFF');assert.equal(b.readUInt32LE(24),22050);assert(b.readUInt32LE(40)/44100>=4.5);}finally{fs.rmSync(dir,{recursive:true,force:true});}});
+
+
+test('social authentication role matrix and syntax',()=>{
+ const source=fs.readFileSync(path.join(root,'assets/js/pe-social-auth.js'),'utf8');
+ for(const p of ['pe-social-auth.js','native-oauth.js','pe-admin-mfa.js','customer-auth.js','rider-login.js','merchant.js','admin-rider-review.js'])new Function(fs.readFileSync(path.join(root,'assets/js',p),'utf8'));
+ function buttons(role,native=false,tiktok=false){
+  const el=tag=>({tag,children:[],style:{},classList:{contains:()=>false},setAttribute(){},append(...items){this.children.push(...items)},addEventListener(){}});
+  const document={createElement:el,createTextNode:x=>x,getElementById:()=>null,head:el('head')},window={Capacitor:{isNativePlatform:()=>native},PE_CONFIG:{socialTikTokEnabled:tiktok}};
+  let host;const form={before(x){host=x;}};
+  new Function('window','document',source)(window,document);
+  window.PESocialAuth.mount({form,db:{},role,status:()=>{}});
+  return host?.children.filter(x=>x.tag==='button').map(x=>x.children[1])||[];
+ }
+ assert.deepEqual(buttons('customer'),['Continuar con Google','Continuar con Facebook']);
+ assert.deepEqual(buttons('merchant'),['Continuar con Google']);
+ assert.deepEqual(buttons('rider'),['Continuar con Google']);
+ assert.deepEqual(buttons('admin'),[]);
+ assert.deepEqual(buttons('customer',true),[]);
+ assert.deepEqual(buttons('customer',false,true),['Continuar con Google','Continuar con Facebook','Continuar con TikTok']);
+ assert.deepEqual(buttons('merchant',false,true),['Continuar con Google']);
+});

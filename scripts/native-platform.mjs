@@ -7,6 +7,7 @@ import {writeRing} from './native-ring.mjs';
 import {configureAndroidChannel} from './native-channel.mjs';
 import {configureRiderLocation} from './native-rider-location.mjs';
 import {configureMerchantLocation} from './native-merchant-location.mjs';
+import {configureSocialAuth} from './native-social-auth.mjs';
 import {configureRoleLauncher} from './native-role-launcher.mjs';
 import {readFirebase} from './firebase-config.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),platform=process.argv[2],apk=process.argv.includes('--apk'),role=process.env.PE_MOBILE_ROLE||'customer',app=getRole(role);
@@ -27,6 +28,7 @@ writeFileSync(join(nativeDir,'app','google-services.json'),readFirebase(join(roo
 if(['merchant','rider'].includes(role)){writeRing(nativeDir);configureAndroidChannel(nativeDir,app.appId,role);}
 if(role==='merchant')configureMerchantLocation(root,nativeDir,app.appId);
 if(role==='rider')configureRiderLocation(root,nativeDir,app.appId);
+configureSocialAuth(nativeDir,app.appId,role);
 }
 run(process.execPath,['scripts/native-art.mjs']);
 run(npm,['--no-install','capacitor-assets','generate','--'+platform,'--assetPath','mobile-assets']);
