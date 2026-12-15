@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: publish-android-qa-20261214-r2
+  group: publish-android-qa-20261215-social-r1
   cancel-in-progress: false
 jobs:
   publish:
@@ -19,9 +19,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      SOURCE_RUN: '49141497944'
-      SOURCE_SHA: 'fceabd9162391f70d13f1e46dccacd72cf573517'
-      RELEASE_TAG: 'qa-2026.12.14-r2'
+      SOURCE_RUN: '49539271662'
+      SOURCE_SHA: '5b3cbfda560e71c5facde5fb66a259a9d895b1f1'
+      RELEASE_TAG: 'qa-2026.12.15-social-r1'
     steps:
       - name: Verify successful source build
         shell: bash
@@ -54,6 +54,6 @@ jobs:
             dist/release/pacha-eats-customer-qa.apk \
             dist/release/pacha-eats-admin-qa.apk \
             dist/release/SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 14 diciembre 2026 · cuatro aplicaciones" \
-            --notes "Version de prueba Android, sin pagos ni entregas reales. Incluye preferencias persistentes de notificaciones, GPS nativo de repartidores, sesion operativa exclusiva, canal de alarma y nuevo timbre, y recordatorios de cinco segundos programados. APK debug, no destinada a produccion. El APK de administracion requiere una cuenta autorizada por el servidor; la descarga no concede permisos. No contiene credenciales de administrador. Binarios verificados del commit $SOURCE_SHA (run $SOURCE_RUN). El tag identifica la publicacion, no el commit de compilacion."
+            --target "$SOURCE_SHA" --prerelease --title "Pacha Eats Android QA — 15 diciembre 2026 · acceso social" \
+            --notes "APK debug para pruebas: Google y Facebook en clientes, Google en restaurantes y repartidores, logotipos actualizados y preparacion de MFA administrativo. TikTok sigue limitado al Sandbox web. La compilacion exitosa no sustituye las pruebas reales de autenticacion, instalacion y firma permanente. Sin cobros reales. Binarios del commit $SOURCE_SHA (run $SOURCE_RUN)."
           gh release view "$RELEASE_TAG" --json url,isPrerelease,isDraft,assets
