@@ -42,3 +42,4 @@ create or replace function public.pe_tiktok_sandbox_link_op(p_action text,p_proo
 returns text language sql security invoker set search_path to '' as $$select private.pe_tiktok_sandbox_link_op(p_action,p_proof,p_challenge,p_identity,p_user)$$;
 revoke all on function public.pe_tiktok_sandbox_link_op(text,text,text,text,uuid) from public, anon, authenticated;
 grant execute on function public.pe_tiktok_sandbox_link_op(text,text,text,text,uuid) to service_role;
+grant usage on schema private to service_role;
