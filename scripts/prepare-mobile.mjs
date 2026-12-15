@@ -56,6 +56,7 @@ await writeFile(join(dest,'index.html'),'<!doctype html><html lang="es"><head><m
 const file=join(dest,'index.html');let home=await readFile(file,'utf8');home=home.replace(/<section aria-labelledby="footer-partners">[\s\S]*?<\/section>/,'').replace(/<a href="descargas\.html">[\s\S]*?<\/a>/,'');await writeFile(file,home);
 }
 if(process.env.PE_NATIVE_PLATFORM==='android'){
+if(role!=='admin'){for(const p of pages.filter(p=>p.endsWith('.html')&&includePage(p,role))){const file=join(dest,p);const html=await readFile(file,'utf8');const script='<script src="/assets/js/native-oauth.js" data-role="'+role+'"></script>';await writeFile(file,html.replace('</head>',script+'</head>'));}}
 if(role==='merchant'||role==='rider'){for(const p of pages.filter(p=>p.startsWith(role==='merchant'?'restaurantes/':'repartidores/')&&includePage(p,role))){const file=join(dest,p);let html=await readFile(file,'utf8');if(!p.endsWith('/login.html')){html=html.replace(/(<nav aria-label="[^"]+">)/,'$1<a href="/firebase-diagnostico.html">Configuración de notificaciones</a>');}await writeFile(file,html.replace('</body>','<script src="/assets/js/operational-session.js"></script><script src="/assets/js/native-push-qa.js"></script><script src="/assets/js/native-order-tap.js"></script></body>'));}}
 const diagnostic=(await readFile(join(root,'firebase','diagnostico.html'),'utf8')).replace('__PE_ENTRY__',app.entry);
 await writeFile(join(dest,'firebase-diagnostico.html'),diagnostic);
