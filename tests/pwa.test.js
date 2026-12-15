@@ -42,3 +42,15 @@ test('social authentication role matrix and syntax',()=>{
  assert.deepEqual(buttons('customer',false,true),['Continuar con Google','Continuar con Facebook','Continuar con TikTok']);
  assert.deepEqual(buttons('merchant',false,true),['Continuar con Google']);
 });
+
+
+test('Android safe viewport separates system bars without modifying web or iOS sources',async()=>{
+ const {androidSafeConfig,androidSafeViewport,configureAndroidSystemBars}=await import('../scripts/native-system-bars.mjs');
+ const {roleConfig,roles}=await import('../scripts/native-roles.mjs');
+ const base=JSON.parse(fs.readFileSync(path.join(root,'capacitor.config.json'),'utf8'));
+ for(const role of Object.keys(roles)){const cfg=androidSafeConfig(roleConfig(base,role));assert.equal(cfg.plugins.SystemBars.insetsHandling,'native');assert.equal(cfg.plugins.SystemBars.initialViewportFitValueHint,'auto');assert.equal(cfg.plugins.SystemBars.style,'LIGHT');assert.equal(cfg.plugins.SystemBars.hidden,false);assert(cfg.plugins.PushNotifications.presentationOptions.includes('sound'));}
+ const source='<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="viewport-fit=cover">';
+ const result=androidSafeViewport(source);assert(result.includes('width=device-width,initial-scale=1,viewport-fit=auto'));assert(result.includes('name="description" content="viewport-fit=cover"'));assert.equal(androidSafeViewport(result),result);
+ const os=require('node:os'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'pe-bars-'));
+ try{const values=path.join(dir,'app','src','main','res','values');fs.mkdirSync(values,{recursive:true});const file=path.join(values,'styles.xml');fs.writeFileSync(file,'<resources><style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar"><item name="windowNoTitle">true</item></style></resources>');configureAndroidSystemBars(dir);configureAndroidSystemBars(dir);const theme=fs.readFileSync(file,'utf8');assert.equal((theme.match(/name="android:windowBackground"/g)||[]).length,1);assert(theme.includes('name="android:windowBackground">#FFFFFF'));assert(theme.includes('windowNoTitle'));assert(fs.existsSync(path.join(values,'pe_system_bars.xml')));assert(fs.existsSync(path.join(values,'../values-v26/pe_system_bars.xml')));}finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
