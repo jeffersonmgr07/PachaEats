@@ -40,12 +40,13 @@
     }
     const separator=document.createElement('p');separator.className='pe-social-divider';separator.textContent='O continúa con tu correo';host.append(separator);
     form.before(host);
-    if(native)window.PENativeOAuth.complete(db,status);
+    // Callers await the native callback before restoring existing sessions.
     if(!document.getElementById('pe-social-style')){
       const style=document.createElement('style');style.id='pe-social-style';
       style.textContent='.pe-social-auth{display:grid;gap:10px;margin:16px 0 10px}.pe-social-auth .pe-social-button{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#222;border:1px solid #d6d6d6;border-radius:14px;padding:12px;min-height:48px;font:inherit;font-weight:600;box-shadow:none;margin:0}.pe-social-auth .pe-social-button:focus-visible{outline:2px solid #e21f0c;outline-offset:2px}.pe-social-auth .pe-social-button:disabled{opacity:.65}.pe-social-icon{font-size:22px;font-weight:800;line-height:1}.pe-social-divider{text-align:center;color:#666;font-size:13px;margin:6px 0}';
       document.head.append(style);
     }
   }
-  window.PESocialAuth=Object.freeze({mount});
+  async function complete(db,status){if(window.PENativeOAuth)await window.PENativeOAuth.complete(db,status);}
+  window.PESocialAuth=Object.freeze({mount,complete});
 })();
