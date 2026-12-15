@@ -15,7 +15,7 @@
   }
   async function seedName(u){const meta=u.user_metadata||{},n=String(meta.first_names||meta.given_name||'').trim(),a=String(meta.last_names||meta.family_name||'').trim(),full=String(meta.full_name||meta.name||'').trim();const parts=full.split(/\s+/);const first=(n||parts[0]||'').slice(0,60),last=(a||parts.slice(1).join(' ')).slice(0,60);if(!first||!last)return;const existing=await db.rpc('pe_customer_details_qa');if(existing.error||existing.data?.display_name)return;await db.rpc('pe_customer_details_qa',{p_data:{first_names:first,last_names:last}});}
   async function finish(u){if(u){try{await seedName(u);}catch{}location.replace(afterLogin);}}
-  const google=$('google-signin');if(google){if(window.Capacitor?.isNativePlatform?.()){google.hidden=true;}else google.onclick=async()=>{google.disabled=true;try{const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});if(error)status('Google todavía no está disponible. Utiliza tu correo.');}catch{status('No se pudo iniciar sesión con Google.');}finally{google.disabled=false;}};}
+  if(page==='login'||page==='register')window.PESocialAuth?.mount({form:$(page==='login'?'login-form':'register-form'),db,role:'customer',status});
   async function withSubmit(form,fn){
     const button=form.querySelector('button[type=submit]');button.disabled=true;
     try{await fn();}catch{status('No pudimos completar la operación. Comprueba tus datos y conexión.');}finally{button.disabled=false;}
