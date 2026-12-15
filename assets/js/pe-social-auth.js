@@ -6,8 +6,9 @@
   function mount({form,db,role,status}){
     if(!form||!db||!['customer','merchant','rider'].includes(role))return;
     if(form.previousElementSibling?.classList.contains('pe-social-auth'))return;
-    // OAuth providers prohibit embedded WebViews. Do not start an unsafe native flow.
-    if(window.Capacitor?.isNativePlatform?.())return;
+    const native=window.Capacitor?.isNativePlatform?.()===true;
+    // Native Android opens an external browser with PKCE; never authenticate inside a WebView.
+    if(native&&!window.PENativeOAuth)return;
     const host=document.createElement('section');
     host.className='pe-social-auth';
     host.setAttribute('aria-label','Acceso con redes sociales');
@@ -20,6 +21,7 @@
       button.addEventListener('click',async()=>{
         buttons.forEach(b=>b.disabled=true);
         try{
+          if(native){await window.PENativeOAuth.start(provider);buttons.forEach(b=>b.disabled=false);return;}
           const target=new URL(role==='merchant'?'portal.html':'login.html',location.href);
           if(role==='customer'){
             const next=new URLSearchParams(location.search).get('next');
@@ -36,6 +38,7 @@
     }
     const separator=document.createElement('p');separator.className='pe-social-divider';separator.textContent='O continúa con tu correo';host.append(separator);
     form.before(host);
+    if(native)window.PENativeOAuth.complete(db,status);
     if(!document.getElementById('pe-social-style')){
       const style=document.createElement('style');style.id='pe-social-style';
       style.textContent='.pe-social-auth{display:grid;gap:10px;margin:16px 0 10px}.pe-social-auth .pe-social-button{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#222;border:1px solid #d6d6d6;border-radius:14px;padding:12px;min-height:48px;font:inherit;font-weight:600;box-shadow:none;margin:0}.pe-social-auth .pe-social-button:focus-visible{outline:2px solid #e21f0c;outline-offset:2px}.pe-social-auth .pe-social-button:disabled{opacity:.65}.pe-social-icon{font-size:22px;font-weight:800;line-height:1}.pe-social-divider{text-align:center;color:#666;font-size:13px;margin:6px 0}';
