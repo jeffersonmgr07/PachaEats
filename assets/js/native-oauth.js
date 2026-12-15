@@ -26,7 +26,8 @@
   }catch{}finally{consuming=false;}
  }
  async function start(provider){
-  if(!['google','facebook'].includes(provider)||(role!=='customer'&&provider!=='google'))throw Error('Proveedor no permitido');
+  const allowed=role==='customer'?['google','facebook',...(window.PE_CONFIG?.socialTikTokEnabled===true?['custom:tiktok']:[])]:['google'];
+  if(!allowed.includes(provider))throw Error('Proveedor no permitido');
   clear();const next=safeNext(new URLSearchParams(location.search).get('next'));
   localStorage.setItem(key,JSON.stringify({time:Date.now(),next}));
   try{
