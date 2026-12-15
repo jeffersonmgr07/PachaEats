@@ -1,8 +1,8 @@
 (function(){
   'use strict';
-  const labels={google:'Google',facebook:'Facebook'};
-  const icons={google:'G',facebook:'f'};
-  const colors={google:'#4285f4',facebook:'#1877f2'};
+  const labels={google:'Google',facebook:'Facebook','custom:tiktok':'TikTok'};
+  const icons={google:'G',facebook:'f','custom:tiktok':'♪'};
+  const colors={google:'#4285f4',facebook:'#1877f2','custom:tiktok':'#111'};
   function mount({form,db,role,status}){
     if(!form||!db||!['customer','merchant','rider'].includes(role))return;
     if(form.previousElementSibling?.classList.contains('pe-social-auth'))return;
@@ -12,7 +12,7 @@
     const host=document.createElement('section');
     host.className='pe-social-auth';
     host.setAttribute('aria-label','Acceso con redes sociales');
-    const providers=role==='customer'?['google','facebook']:['google'];
+    const providers=role==='customer'?['google','facebook',...(window.PE_CONFIG?.socialTikTokEnabled===true?['custom:tiktok']:[])]:['google'];
     const buttons=[];
     for(const provider of providers){
       const button=document.createElement('button');button.type='button';button.className='pe-social-button';
