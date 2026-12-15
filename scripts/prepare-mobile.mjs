@@ -2,6 +2,7 @@ import {cp,mkdir,rm,readFile,stat,writeFile} from 'node:fs/promises';
 import {dirname,resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {getRole,includePage} from './native-roles.mjs';
+import {androidSafeViewport} from './native-system-bars.mjs';
 const role=process.env.PE_MOBILE_ROLE||'customer';const app=getRole(role);
 const root=fileURLToPath(new URL('../',import.meta.url)),dest=resolve(root,'dist/mobile');
 const pages=[
@@ -62,6 +63,11 @@ const diagnostic=(await readFile(join(root,'firebase','diagnostico.html'),'utf8'
 await writeFile(join(dest,'firebase-diagnostico.html'),diagnostic);
 const own=role==='customer'?['clientes/perfil.html']:role==='admin'?['admin/portal.html']:[];
 for(const p of own){const file=join(dest,p),html=await readFile(file,'utf8'),link='<aside style="position:relative;margin:12px;padding:10px;text-align:center"><a style="color:#b92312;font-weight:600" href="/firebase-diagnostico.html">Configuración de notificaciones</a></aside>';await writeFile(file,html.replace('</body>',link+'</body>'));}
+}
+if(process.env.PE_NATIVE_PLATFORM==='android'){
+ for(const p of [...pages.filter(p=>p.endsWith('.html')&&includePage(p,role)),'firebase-diagnostico.html']){
+  const file=join(dest,p),html=await readFile(file,'utf8');await writeFile(file,androidSafeViewport(html));
+ }
 }
 const html=await readFile(join(dest,'index.html'),'utf8');if(!html.includes(app.manifest))throw Error('Wrong entry point');
 if(!(await stat(join(dest,app.entry.slice(1)))).isFile())throw Error('Missing role entry');
