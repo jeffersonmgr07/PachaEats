@@ -23,6 +23,8 @@
         try{
           if(native){await window.PENativeOAuth.start(provider);buttons.forEach(b=>b.disabled=false);return;}
           const target=new URL(role==='merchant'?'portal.html':'login.html',location.href);
+          // The currently registered allow-list is the canonical Pacha Eats preview domain.
+          if(target.origin==='https://jeffersonmgr07.github.io'&&target.pathname.startsWith('/PachaEats/preview/')){status('Abre pachaeats.com para continuar con tu cuenta social.');location.assign('https://pachaeats.com'+target.pathname.replace('/PachaEats',''));return;}
           if(role==='customer'){
             const next=new URLSearchParams(location.search).get('next');
             if(['orders','addresses','addresses-cart'].includes(next))target.searchParams.set('next',next);
