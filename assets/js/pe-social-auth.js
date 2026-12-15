@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const labels={google:'Google',facebook:'Facebook','custom:tiktok':'TikTok'};
+  const labels={google:'Google',facebook:'Facebook','custom:tiktok':'TikTok','tiktok-sandbox':'TikTok (prueba)'};
   // Brand symbols are presentation only; OAuth continues to be handled by Supabase.
   // Google Identity branding: https://developers.google.com/identity/branding-guidelines
   // Facebook brand guidance: https://www.meta.com/brand/resources/facebook/logo/
@@ -23,6 +23,8 @@
     host.className='pe-social-auth';
     host.setAttribute('aria-label','Acceso con redes sociales');
     const providers=role==='customer'?['google','facebook',...(window.PE_CONFIG?.socialTikTokEnabled===true?['custom:tiktok']:[])]:['google'];
+    // Explicit browser-only QA entry; normal web and installed APKs remain unchanged.
+    if(role==='customer'&&!native&&window.location?.origin==='https://pachaeats.com'&&new URLSearchParams(window.location.search).get('tiktok')==='sandbox')providers.push('tiktok-sandbox');
     const buttons=[];
     for(const provider of providers){
       const button=document.createElement('button');button.type='button';button.className='pe-social-button';
@@ -31,6 +33,7 @@
       button.addEventListener('click',async()=>{
         buttons.forEach(b=>b.disabled=true);
         try{
+          if(provider==='tiktok-sandbox'){window.location.assign('https://pachaeats.com/preview/clientes/tiktok-sandbox.html');return;}
           if(native){await window.PENativeOAuth.start(provider);buttons.forEach(b=>b.disabled=false);return;}
           const target=new URL(role==='merchant'?'portal.html':'login.html',location.href);
           // The currently registered allow-list is the canonical Pacha Eats preview domain.
