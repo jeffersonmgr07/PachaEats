@@ -3,7 +3,7 @@
   const $=id=>document.getElementById(id),page=document.body.dataset.authPage;
   const next=new URLSearchParams(location.search).get('next');const afterLogin=next==='orders'?'../seguimiento-pedido.html':next==='addresses-cart'?'direcciones.html?from=cart':next==='addresses'?'direcciones.html':'perfil.html';
   const status=message=>{$('auth-status').textContent=message;};
-  const redirect='https://jeffersonmgr07.github.io/PachaEats/preview/clientes/login.html';
+  const redirect='https://pachaeats.com/preview/clientes/login.html';
   let db;
   try{db=window.PEBackend.client();}catch{status('Servicio de autenticación no disponible. Reintenta más tarde.');return;}
   async function customer(){
