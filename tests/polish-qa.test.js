@@ -15,3 +15,8 @@ test('los siete periodos se encuentran en ambas pantallas',()=>{
 test('el nuevo portal registra cuentas, importa CSV y permite configurar imágenes',()=>{
  const html=fs.readFileSync('restaurantes/portal.html','utf8');for(const id of ['register-form','intake-form','csv-form','commission-form','brand-form'])assert.ok(html.includes('id="'+id+'"'));assert.ok(!html.includes('Importar fotografías del catálogo'));
 });
+
+test('ambos avisos de pedidos respetan el cierre del mismo pedido',()=>{
+ const native=fs.readFileSync('assets/js/native-order-tap.js','utf8'),poll=fs.readFileSync('assets/js/live-order-alert.js','utf8');
+ assert.ok(native.includes('dismissed(n?.data)'));assert.ok(native.includes('dismiss(n?.data);panel.remove()'));assert.ok(native.includes('pe-dismissed-notice-'));assert.ok(poll.includes('pe-dismissed-notice-'));
+});
