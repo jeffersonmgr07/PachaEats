@@ -48,7 +48,8 @@
     ]);
     c.sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'}));
     const hours=new Map(h.map(x=>[x.id,x.is_open_now===true]));
-    return mapCatalog(b.map(x=>({...x,is_open:hours.get(x.id)===true})),c,p,e);
+    const rank=await client().rpc('pe_ranked_businesses_qa');if(!rank.error&&Array.isArray(rank.data)){const pos=new Map(rank.data.map((id,i)=>[id,i]));b.sort((a,z)=>(pos.get(a.id)??999999)-(pos.get(z.id)??999999));}return mapCatalog(b.map(x=>({...x,is_open:hours.get(x.id)===true})),c,p,e);
   }
   root.PEBackend=Object.freeze({live,client,loadCatalog});
 })(typeof window==='undefined'?globalThis:window);
+

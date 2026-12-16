@@ -129,9 +129,9 @@ jobs:
           retention-days: 7
 
 
-  publish-ui-qa:
+  publish-polish-qa:
     # Publish only this deliberately marked QA revision, after all four APK jobs succeed.
-    if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-ui-qa]') }}
+    if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-polish-qa]') }}
     needs: android-debug
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -147,7 +147,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: qa-2026.12.15-ui-r2
+          RELEASE_TAG: qa-2026.12.16-polish-r1
         shell: bash
         run: |
           set -euo pipefail
@@ -160,4 +160,4 @@ jobs:
             echo "QA release already exists; refusing to overwrite published binaries."
             exit 1
           fi
-          gh release create "$RELEASE_TAG" pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 15/12/2026 · interfaz y navegación" --notes "Cuatro APK de prueba. Incluye áreas seguras del sistema, legibilidad de repartidores/restaurantes, configuración de notificaciones, navegación y categorías del cliente. Pendiente validación en equipos físicos. Sin cobros reales."
+          gh release create "$RELEASE_TAG" pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 16/12/2026 · refinamiento operativo" --notes "Cuatro APK de prueba. Incluye registro de restaurantes, comisiones, importación CSV, imágenes, filtros de ingresos, rechazo de solicitudes, cashback, confirmación de pedido y mejoras de avisos. Pendiente validación en equipos físicos. Sin cobros reales."

@@ -1,0 +1,8 @@
+# Refinamiento operativo — 16 de diciembre de 2026
+- Registro restaurante: correo exclusivo confirmado, formulario con RUC y contacto, estado pendiente y aprobación administrativa antes de uso operativo.
+- Importación CSV: plantilla nombre;descripcion;precio;categoria, hasta 200 platos. Los nuevos platos están ocultos hasta que el restaurante los revise y active. Fotografías manuales.
+- Comisiones: mínimo inicial 10%; administración puede modificarlo por establecimiento. Restaurante puede elegir una tasa entre mínimo y 80%; cada modificación bloqueada 7 días. Se congela por pedido, se conserva el 7.5% de pedidos creados antes de la migración, IGV de comisión separado. Mayor tasa ordena prioridad del catálogo. No hay cobros reales.
+- Repartidores: un vehículo aprobado, solicitudes de cambio con revisión, fotografía privada requerida antes de aprobar nuevas cuentas. Cuentas ya aprobadas no se bloquean por no tener foto. Rechazar oferta solo afecta al propio repartidor. La aceptación usa bloqueo de fila y devuelve mensaje si otro repartidor la tomó.
+- Sesiones: exclusividad para repartidores, no para restaurantes ni clientes. Notificaciones repetidas continúan hasta resolución, pero el aviso de pantalla se puede descartar por pedido.
+- Perfiles: logos y portadas de restaurante, fotos privadas de usuarios. Cashback cliente del 1% del subtotal entregado, acumulación QA sin canje.
+- Pruebas: verificar registro/confirmación/activación, permisos de mínimo de comisión y bloqueo, CSV físico en Android, imágenes, dos repartidores concurrentes, notificación rechazada y pedidos nuevos, sesión en dos equipos, cashback y detalle de pedido; comprobar con cuatro APK actualizadas.
