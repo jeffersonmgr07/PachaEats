@@ -7,6 +7,11 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'scripts/native-*.mjs'
+      - 'native/android/shared/**'
+      - 'assets/js/native-onboarding.js'
+      - 'assets/js/admin-*.js'
+      - 'assets/css/admin-qa.css'
+      - 'tests/admin-onboarding.test.js'
       - 'assets/native-launcher/**'
       - 'tests/native-role-launcher.test.js'
       - 'scripts/firebase-config.mjs'
@@ -44,9 +49,9 @@ jobs:
   android-debug:
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 1
       matrix:
-        role: [rider, merchant, customer, admin]
+        role: [merchant, rider, customer, admin]
     name: Android QA (${{ matrix.role }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -74,9 +79,34 @@ jobs:
           command -v sdkmanager
           sdkmanager --version
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Restore Gradle dependencies
+        id: gradle-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-qa-v2-${{ runner.os }}-${{ hashFiles('package.json', 'scripts/native-platform.mjs') }}-${{ matrix.role }}
+          restore-keys: |
+            gradle-qa-v2-${{ runner.os }}-${{ hashFiles('package.json', 'scripts/native-platform.mjs') }}-
       - name: Compile QA debug APK
+        env:
+          CACHE_MATCHED: ${{ steps.gradle-cache.outputs.cache-matched-key }}
         run: |
-          npm run native:apk || (sleep 30 && PE_GRADLE_REFRESH=1 npm run native:apk)
+          set -euo pipefail
+          if [[ -n "$CACHE_MATCHED" ]] && PE_GRADLE_OFFLINE=1 npm run native:apk; then
+            echo "Compiled using cached Gradle dependencies."
+          else
+            npm run native:apk || (sleep 45 && npm run native:apk)
+          fi
+      - name: Save Gradle dependencies for the following role
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
       - name: Verify APK package and signature
         run: |
           set -euo pipefail
@@ -113,6 +143,8 @@ jobs:
             if [[ "$PE_MOBILE_ROLE" == merchant ]]; then PAGE=restaurantes/portal.html; else PAGE=repartidores/portal.html; fi
             grep -Fq '/assets/js/native-push-qa.js' "dist/mobile/$PAGE"
             grep -Fq '/assets/js/operational-session.js' "dist/mobile/$PAGE"
+            grep -Fq '/assets/js/native-onboarding.js' "dist/mobile/$PAGE"
+            grep -Fq 'InstallPreferencesPlugin' android/app/src/main/java/com/pachaeats/*/qa/MainActivity.java
             ! grep -Fq 'Probar notificaciones (QA)' "dist/mobile/$PAGE"
             "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml > /tmp/pe-manifest.txt
             grep -Fq 'com.google.firebase.messaging.default_notification_channel_id' /tmp/pe-manifest.txt
@@ -149,7 +181,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: qa-2026.12.16-icons-r1
+          RELEASE_TAG: qa-2026.12.16-admin-onboarding-r1
         shell: bash
         run: |
           set -euo pipefail
@@ -162,4 +194,4 @@ jobs:
             echo "QA release already exists; refusing to overwrite published binaries."
             exit 1
           fi
-          gh release create "$RELEASE_TAG" pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 16/12/2026 · iconos diferenciados" --notes "Cuatro APK de prueba con las mejoras operativas anteriores. Nuevos iconos originales para restaurantes, repartidores y administración; clientes conserva su icono. Pendiente validación en equipos físicos. Sin cobros reales."
+          gh release create "$RELEASE_TAG" pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 16/12/2026 · iconos, permisos y administración" --notes "Cuatro APK de prueba con iconos diferenciados, configuración inicial de permisos por instalación, panel administrativo con tarjetas navegables, fichas, filtros y solicitudes de alta. Pendiente validación en equipos físicos. Sin cobros reales."

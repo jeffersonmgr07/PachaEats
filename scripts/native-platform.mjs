@@ -9,6 +9,7 @@ import {configureRiderLocation} from './native-rider-location.mjs';
 import {configureMerchantLocation} from './native-merchant-location.mjs';
 import {configureSocialAuth} from './native-social-auth.mjs';
 import {androidSafeConfig,configureAndroidSystemBars} from './native-system-bars.mjs';
+import {configureInstallPreferences} from './native-install-preferences.mjs';
 import {configureRoleLauncher} from './native-role-launcher.mjs';
 import {readFirebase} from './firebase-config.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),platform=process.argv[2],apk=process.argv.includes('--apk'),role=process.env.PE_MOBILE_ROLE||'customer',app=getRole(role);
@@ -30,6 +31,7 @@ writeFileSync(join(nativeDir,'app','google-services.json'),readFirebase(join(roo
 if(['merchant','rider'].includes(role)){writeRing(nativeDir);configureAndroidChannel(nativeDir,app.appId,role);}
 if(role==='merchant')configureMerchantLocation(root,nativeDir,app.appId);
 if(role==='rider')configureRiderLocation(root,nativeDir,app.appId);
+if(['rider','merchant'].includes(role))configureInstallPreferences(root,nativeDir,app.appId);
 configureSocialAuth(nativeDir,app.appId,role);
 configureAndroidSystemBars(nativeDir);
 }
@@ -44,7 +46,7 @@ if(apk){
   const f=join(nativeDir,name);if(!existsSync(f))continue;let content=readFileSync(f,'utf8');
   if(!content.includes('https://repo1.maven.org/maven2')){content=content.replace(/mavenCentral\(\)/g,"mavenCentral()\n        maven { url 'https://repo1.maven.org/maven2' }");writeFileSync(f,content);}
  }
- const args=['assembleDebug'];if(process.env.PE_GRADLE_REFRESH==='1')args.push('--refresh-dependencies');
+ const args=['assembleDebug'];if(process.env.PE_GRADLE_OFFLINE==='1')args.push('--offline');else if(process.env.PE_GRADLE_REFRESH==='1')args.push('--refresh-dependencies');
  run(process.platform==='win32'?'gradlew.bat':'./gradlew',args,nativeDir);const dest=join(root,'dist','apk');mkdirSync(dest,{recursive:true});const output=join(dest,'pacha-eats-'+role+'-qa.apk');copyFileSync(join(nativeDir,'app/build/outputs/apk/debug/app-debug.apk'),output);console.log('APK debug '+app.appId+': '+output);}
 else console.log('Project ready for native IDE: '+platform+' / '+role);
 }finally{writeFileSync(configPath,original);}

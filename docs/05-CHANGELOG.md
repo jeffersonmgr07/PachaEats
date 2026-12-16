@@ -130,3 +130,10 @@ Migraciones rider_progressive_radius_qa, rider_push_outbox_qa, enable_rider_disp
 - Navegación interna de repartidores sin recargar páginas del mismo portal; la restauración de sesión mantiene un estado de carga y no muestra login por un error transitorio. El back de configuración apunta al portal, no al login.
 - Cliente: categorías Alitas, Chifa, Pizzas, Hamburguesas, Combos, Mercado en ese orden, filtrado por catálogo existente. Pizzas y Mercado presentan iconos de respaldo mientras no exista fotografía de categoría.
 - Pruebas de regresión y publicación controlada de los cuatro APK como QA; no se habilitan cobros ni se cambian reglas de despacho. Pendiente la validación en Redmi, Galaxy y Honor, permisos GPS, registro FCM y conexión lenta.
+
+## 2026-12-16 — QA iconos, permisos y administración
+- Conserva las cuatro identidades Android, incluidos los iconos diferenciados de restaurantes, repartidores y administración.
+- Configuración de permisos única por instalación mediante marcador Android no respaldado; permisos de ubicación sin activar disponibilidad ni rastreo. Permite omitir con confirmación y configurar después.
+- Resumen administrativo con saludo de Lima y accesos a pedidos, restaurantes, repartidores y solicitudes; filtros propios, detalle paginado de pedidos y puntuaciones, logotipo de restaurante, solicitudes de alta unificadas y filtros de liquidaciones. Se conserva la indicación de que no se transfieren fondos en QA.
+- Migración administrativa aplicada en Supabase: consultas paginadas con MFA y revisión de solicitudes de restaurantes auditada. No altera importes históricos.
+- CI Android secuencial y caché Gradle entre roles; build offline cuando la caché lo permite. La nueva publicación solo se genera con las cuatro APK verificadas. Validación física pendiente.

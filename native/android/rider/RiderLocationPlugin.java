@@ -49,6 +49,19 @@ public class RiderLocationPlugin extends Plugin {
     }
     @PluginMethod public void status(PluginCall call){JSObject out=new JSObject();out.put("running",RiderLocationService.running);android.content.SharedPreferences prefs=getContext().getSharedPreferences("pe_rider_availability",0);String owner=call.getString("owner");out.put("wanted",owner!=null && owner.equals(prefs.getString("owner","")) && prefs.getBoolean("wanted",false));call.resolve(out);}
 
+    // Permission setup only. Never obtains coordinates or starts the delivery service.
+    @PluginMethod public void checkLocationAccess(PluginCall call){resolveLocationAccess(call);}
+    @PluginMethod public void requestLocationAccess(PluginCall call){
+        if(granted(Manifest.permission.ACCESS_FINE_LOCATION)){resolveLocationAccess(call);return;}
+        requestPermissionForAlias("location",call,"locationAccessResult");
+    }
+    @PermissionCallback private void locationAccessResult(PluginCall call){resolveLocationAccess(call);}
+    private void resolveLocationAccess(PluginCall call){
+        JSObject result=new JSObject();
+        result.put("granted",granted(Manifest.permission.ACCESS_FINE_LOCATION));
+        call.resolve(result);
+    }
+
     // One-shot map location only; does not change delivery availability.
  private boolean granted(String p){return getContext().checkSelfPermission(p)==PackageManager.PERMISSION_GRANTED;}
  @PluginMethod public void getCurrentPosition(PluginCall call){

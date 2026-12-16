@@ -63,7 +63,7 @@ if(role!=='admin'){for(const p of pages.filter(p=>p.endsWith('.html')&&includePa
 for(const p of pages.filter(p=>p.endsWith('.html')&&includePage(p,role))){
  const file=join(dest,p);let html=addNativeSettings(await readFile(file,'utf8'),role,p);
  if((role==='merchant'||role==='rider')&&p.startsWith(role==='merchant'?'restaurantes/':'repartidores/')){
-  html=html.replace('</body>','<script src="/assets/js/operational-session.js"></script><script src="/assets/js/native-push-qa.js"></script><script src="/assets/js/native-order-tap.js"></script></body>');
+  html=html.replace('</body>','<script src="/assets/js/operational-session.js"></script><script src="/assets/js/native-onboarding.js"></script><script src="/assets/js/native-push-qa.js"></script><script src="/assets/js/native-order-tap.js"></script></body>');
  }
  await writeFile(file,html);
 }
