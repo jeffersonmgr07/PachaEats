@@ -63,8 +63,8 @@ jobs:
           java-version: '21'
       - name: Install QA dependencies
         run: npm install --no-audit --no-fund
-      - name: PWA checks
-        run: npm run test:pwa
+      - name: UI and regression checks
+        run: npm test
       - name: Set up Android command-line tools
         uses: android-actions/setup-android@v4
       - name: Prepare Android SDK
@@ -127,3 +127,37 @@ jobs:
           path: dist/apk/pacha-eats-${{ matrix.role }}-qa.apk
           if-no-files-found: error
           retention-days: 7
+
+
+  publish-ui-qa:
+    # Publish only this deliberately marked QA revision, after all four APK jobs succeed.
+    if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-ui-qa]') }}
+    needs: android-debug
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pacha-eats-*-qa
+          merge-multiple: true
+          path: dist/release
+      - name: Publish verified QA release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: qa-2026.12.15-ui-r2
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist/release
+          for role in merchant rider customer admin; do
+            test -s "pacha-eats-$role-qa.apk"
+          done
+          sha256sum pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk > SHA256SUMS.txt
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "QA release already exists; refusing to overwrite published binaries."
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 15/12/2026 · interfaz y navegación" --notes "Cuatro APK de prueba. Incluye áreas seguras del sistema, legibilidad de repartidores/restaurantes, configuración de notificaciones, navegación y categorías del cliente. Pendiente validación en equipos físicos. Sin cobros reales."

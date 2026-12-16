@@ -3,6 +3,7 @@ import {dirname,resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {getRole,includePage} from './native-roles.mjs';
 import {androidSafeViewport} from './native-system-bars.mjs';
+import {addNativeSettings,settingsHome,settingsMenu,increaseOperationalFonts} from './native-ui.mjs';
 const role=process.env.PE_MOBILE_ROLE||'customer';const app=getRole(role);
 const root=fileURLToPath(new URL('../',import.meta.url)),dest=resolve(root,'dist/mobile');
 const pages=[
@@ -58,11 +59,24 @@ const file=join(dest,'index.html');let home=await readFile(file,'utf8');home=hom
 }
 if(process.env.PE_NATIVE_PLATFORM==='android'){
 if(role!=='admin'){for(const p of pages.filter(p=>p.endsWith('.html')&&includePage(p,role))){const file=join(dest,p);const html=await readFile(file,'utf8');const script='<script src="/assets/js/native-oauth.js" data-role="'+role+'"></script>';await writeFile(file,html.replace('</head>',script+'</head>'));}}
-if(role==='merchant'||role==='rider'){for(const p of pages.filter(p=>p.startsWith(role==='merchant'?'restaurantes/':'repartidores/')&&includePage(p,role))){const file=join(dest,p);let html=await readFile(file,'utf8');if(!p.endsWith('/login.html')){html=html.replace(/(<nav aria-label="[^"]+">)/,'$1<a href="/firebase-diagnostico.html">Configuración de notificaciones</a>');}await writeFile(file,html.replace('</body>','<script src="/assets/js/operational-session.js"></script><script src="/assets/js/native-push-qa.js"></script><script src="/assets/js/native-order-tap.js"></script></body>'));}}
-const diagnostic=(await readFile(join(root,'firebase','diagnostico.html'),'utf8')).replace('__PE_ENTRY__',app.entry);
+// Remove in-app installer links and move Configuración de notificaciones into the role menu/settings.
+for(const p of pages.filter(p=>p.endsWith('.html')&&includePage(p,role))){
+ const file=join(dest,p);let html=addNativeSettings(await readFile(file,'utf8'),role,p);
+ if((role==='merchant'||role==='rider')&&p.startsWith(role==='merchant'?'restaurantes/':'repartidores/')){
+  html=html.replace('</body>','<script src="/assets/js/operational-session.js"></script><script src="/assets/js/native-push-qa.js"></script><script src="/assets/js/native-order-tap.js"></script></body>');
+ }
+ await writeFile(file,html);
+}
+const menuSources={customer:'clientes/perfil.html',merchant:'restaurantes/portal.html',rider:'repartidores/portal.html',admin:'admin/portal.html'};
+const source=menuSources[role],menu=settingsMenu(await readFile(join(dest,source),'utf8'),source,role);
+const diagnostic=(await readFile(join(root,'firebase','diagnostico.html'),'utf8')).replaceAll('__PE_ENTRY__',settingsHome[role]).replace('__PE_ROLE__',role==='admin'?'superadmin':role).replace('__PE_MENU__',menu);
 await writeFile(join(dest,'firebase-diagnostico.html'),diagnostic);
-const own=role==='customer'?['clientes/perfil.html']:role==='admin'?['admin/portal.html']:[];
-for(const p of own){const file=join(dest,p),html=await readFile(file,'utf8'),link='<aside style="position:relative;margin:12px;padding:10px;text-align:center"><a style="color:#b92312;font-weight:600" href="/firebase-diagnostico.html">Configuración de notificaciones</a></aside>';await writeFile(file,html.replace('</body>',link+'</body>'));}
+if(role==='merchant'||role==='rider'){
+ for(const name of ['orders.css','rider.css','merchant.css','merchant-dialogs.css','module-nav.css','login-refined.css']){
+  const file=join(dest,'assets','css',name);await writeFile(file,increaseOperationalFonts(await readFile(file,'utf8')));
+ }
+}
+
 }
 if(process.env.PE_NATIVE_PLATFORM==='android'){
  for(const p of [...pages.filter(p=>p.endsWith('.html')&&includePage(p,role)),'firebase-diagnostico.html']){
@@ -72,3 +86,4 @@ if(process.env.PE_NATIVE_PLATFORM==='android'){
 const html=await readFile(join(dest,'index.html'),'utf8');if(!html.includes(app.manifest))throw Error('Wrong entry point');
 if(!(await stat(join(dest,app.entry.slice(1)))).isFile())throw Error('Missing role entry');
 console.log('QA bundle ready: '+role+' '+dest+' ('+pages.filter(p=>includePage(p,role)).length+' entry files)');
+
