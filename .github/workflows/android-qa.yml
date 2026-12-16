@@ -74,7 +74,7 @@ jobs:
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Compile QA debug APK
         run: |
-          npm run native:apk || (sleep 25 && npm run native:apk)
+          npm run native:apk || (sleep 30 && PE_GRADLE_REFRESH=1 npm run native:apk)
       - name: Verify APK package and signature
         run: |
           set -euo pipefail

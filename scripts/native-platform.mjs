@@ -37,6 +37,15 @@ run(process.execPath,['scripts/native-art.mjs']);
 run(npm,['--no-install','capacitor-assets','generate','--'+platform,'--assetPath','mobile-assets']);
 run(npm,['--no-install','cap','sync',platform]);
 if(platform==='android')await configureRoleLauncher(root,nativeDir,role);
-if(apk){run(process.platform==='win32'?'gradlew.bat':'./gradlew',['assembleDebug'],nativeDir);const dest=join(root,'dist','apk');mkdirSync(dest,{recursive:true});const output=join(dest,'pacha-eats-'+role+'-qa.apk');copyFileSync(join(nativeDir,'app/build/outputs/apk/debug/app-debug.apk'),output);console.log('APK debug '+app.appId+': '+output);}
+if(apk){
+ // Both HTTPS hosts are official Maven Central endpoints. Keep the standard
+ // repository and allow the canonical alternate when the CDN returns misses.
+ for(const name of ['build.gradle','settings.gradle','app/build.gradle']){
+  const f=join(nativeDir,name);if(!existsSync(f))continue;let content=readFileSync(f,'utf8');
+  if(!content.includes('https://repo1.maven.org/maven2')){content=content.replace(/mavenCentral\(\)/g,"mavenCentral()\n        maven { url 'https://repo1.maven.org/maven2' }");writeFileSync(f,content);}
+ }
+ const args=['assembleDebug'];if(process.env.PE_GRADLE_REFRESH==='1')args.push('--refresh-dependencies');
+ run(process.platform==='win32'?'gradlew.bat':'./gradlew',args,nativeDir);const dest=join(root,'dist','apk');mkdirSync(dest,{recursive:true});const output=join(dest,'pacha-eats-'+role+'-qa.apk');copyFileSync(join(nativeDir,'app/build/outputs/apk/debug/app-debug.apk'),output);console.log('APK debug '+app.appId+': '+output);}
 else console.log('Project ready for native IDE: '+platform+' / '+role);
 }finally{writeFileSync(configPath,original);}
+
