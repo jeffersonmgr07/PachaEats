@@ -43,7 +43,7 @@ function mount(form){
     updateDocNumber(selected);
   }
   function updateDocNumber(selected){
-    const n=selected==='DNI'?8:11;f.document_number.maxLength=n;f.document_number.minLength=n;f.document_number.pattern='[0-9]{'+n+'}';f.document_number.placeholder=n+' dígitos';docLabel.textContent='Número de '+selected;
+    const n=selected==='DNI'?8:11;f.document_number.removeAttribute('minlength');f.document_number.maxLength=n;f.document_number.minLength=n;f.document_number.pattern='[0-9]{'+n+'}';f.document_number.placeholder=n+' dígitos';docLabel.textContent='Número de '+selected;
   }
   function country(){
     const peru=f.fiscal_country.value==='PE';fiscal.hidden=!peru;foreign.hidden=peru;
