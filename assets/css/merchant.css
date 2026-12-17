@@ -84,3 +84,19 @@ dialog{padding:0;max-height:90dvh;width:min(100%,520px);border-radius:22px;overf
 #merchant-preview-content article h3{margin:8px 0}
 #csv-download{display:block;text-align:center;font-weight:700;color:#b9210c;padding:10px}
 .pe-product-actions{display:flex;align-items:stretch;gap:8px}.pe-product-actions>button{flex:1;min-height:42px;white-space:nowrap;font-size:13px;padding:9px 10px}.heading:has(.pe-product-actions){flex-wrap:wrap}.settings-card dialog{width:min(92vw,480px);max-height:85dvh;overflow:auto;border:0;border-radius:18px;padding:20px}.settings-card dialog::backdrop{background:#0008}
+
+/* Registration: separate legal information from the customer-facing pickup address. */
+.pe-registration-panel{max-width:580px;margin:18px auto;padding:22px}
+.pe-registration-panel h1{font-size:24px;margin:0 0 8px}
+#intake-form{gap:16px}#intake-form fieldset{min-width:0;margin:0;padding:14px;border:1px solid var(--border);border-radius:14px}
+#intake-form legend{font-weight:760;font-size:15px;padding:0 5px;color:#292932}
+#intake-form label{margin:8px 0 12px;font-size:14px}
+#intake-form select,#intake-form input{min-height:44px;width:100%;font-size:16px}
+.pe-intake-grid,.pe-intake-phone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px}
+.pe-intake-phone{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pe-intake-caption{font-size:12px;color:#666;font-weight:600}
+.pe-intake-hint{font-size:13px;margin:0 0 10px;color:#646470}
+#intake-form>button,#intake-refresh{min-height:46px;width:100%;font-size:16px}
+.pe-intake-reminder{border:1px solid #eed5bd;background:#fff8ef;padding:14px;border-radius:14px;margin:12px 0}
+.pe-intake-reminder p{margin:6px 0 10px}
+@media(max-width:360px){.pe-registration-panel{padding:14px}.pe-intake-grid,.pe-intake-phone{grid-template-columns:1fr;gap:0}}

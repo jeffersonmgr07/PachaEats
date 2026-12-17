@@ -25,6 +25,9 @@ on:
       - 'restaurantes/**'
       - 'assets/css/merchant*.css'
       - 'assets/js/merchant.js'
+      - 'assets/js/merchant-registration*.js'
+      - 'scripts/merchant-registration-smoke.cjs'
+      - 'tests/merchant-registration.test.js'
       - 'native/android/merchant/**'
       - 'native/android/rider/**'
       - 'assets/js/live-order-alert.js'
@@ -46,6 +49,19 @@ concurrency:
   group: android-qa-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  merchant-registration-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test responsive registration and dependent selectors
+        run: |
+          npm install --prefix /tmp/pe-playwright playwright-core@1.56.1 --no-audit --no-fund
+          node /tmp/pe-playwright/node_modules/playwright-core/cli.js install chromium --with-deps
+          PE_PLAYWRIGHT_CORE=/tmp/pe-playwright/node_modules/playwright-core node scripts/merchant-registration-smoke.cjs
   android-debug:
     strategy:
       fail-fast: false
@@ -166,7 +182,7 @@ jobs:
   publish-polish-qa:
     # Publish only this deliberately marked QA revision, after all four APK jobs succeed.
     if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-polish-qa]') }}
-    needs: android-debug
+    needs: [android-debug, merchant-registration-web]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -181,7 +197,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: qa-2026.12.17-delivery-tracking-r3
+          RELEASE_TAG: qa-2026.12.17-merchant-registration-r1
         shell: bash
         run: |
           set -euo pipefail
@@ -194,4 +210,4 @@ jobs:
             echo "QA release already exists; refusing to overwrite published binaries."
             exit 1
           fi
-          gh release create "$RELEASE_TAG" pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 17/12/2026 · seguimiento, recojo y valoraciones" --notes "Cuatro APK de prueba con seguimiento GPS, nuevo PIN de recojo, valoraciones y mejoras visuales. Pendiente validación en equipos físicos. Sin cobros reales."
+          gh release create "$RELEASE_TAG" pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 17/12/2026 · registro fiscal de restaurantes" --notes "Cuatro APK de prueba con registro fiscal separado del recojo, UBIGEO nacional, WhatsApp internacional y revisión administrativa. Pendiente validación en equipos físicos. Sin cobros reales."

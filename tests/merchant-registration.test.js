@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const data=require('../assets/js/merchant-registration-data.js'),R=require('../assets/js/merchant-registration.js');
+test('national catalog: 25 departments, 196 provinces, 1893 districts, cascading hierarchy',()=>{
+ assert.equal(R.choices(2).length,25);assert.equal(R.choices(4).length,196);assert.equal(R.choices(6).length,1893);
+ assert.equal(R.findCode(2,'','Lima'),'15');assert.equal(R.findCode(6,'1501','Pachacámac'),'150123');assert.equal(R.findCode(6,'0801','Cusco'),'080101');
+ const codes=new Set(data.locations.map(x=>x[0]));for(const [code] of data.locations)if(code.length>2)assert(codes.has(code.slice(0,-2)));
+});
+test('natural person may register DNI or RUC; company only RUC',()=>{assert(R.validDocument('natural','DNI','00000001'));assert(R.validDocument('natural','RUC','10000000001'));assert(R.validDocument('company','RUC','20000000001'));assert(!R.validDocument('company','DNI','00000001'));assert(!R.validDocument('company','RUC','123'));});
+test('global WhatsApp prefixes and validation',()=>{assert(R.countries.length>=249);assert.equal(R.internationalPhone('PE','987 654 321'),'+51987654321');assert.equal(R.internationalPhone('VE','412 0000000'),'+584120000000');assert.equal(R.internationalPhone('PE','+51 987654321'),null);});
+test('fiscal and pickup addresses remain separate and selection has consistent hierarchy',()=>{const v={registration_type:'natural',document_type:'DNI',document_number:'00000001',phone_country:'VE',phone:'4120000000',fiscal_country:'PE',fiscal_department_code:'08',fiscal_province_code:'0801',fiscal_ubigeo:'080101',fiscal_address:'Dirección ficticia'};assert.equal(R.payload(v).fiscal_ubigeo,'080101');assert.throws(()=>R.payload({...v,fiscal_ubigeo:'150123'}));const s=fs.readFileSync('supabase/migrations/20261217075952_merchant_registration_geo_and_fiscal_qa.sql','utf8');assert.match(s,/insert into public\.pe_businesses\(slug,name,business_type,category,status,is_open\)/);assert.match(s,/foreign key\(department,province,district\)/);});
