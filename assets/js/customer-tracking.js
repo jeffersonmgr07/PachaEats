@@ -16,8 +16,8 @@ function leaflet(target,dest){
  return {set(pos){if(!marker)marker=L.marker([pos.lat,pos.lng],{icon,title:'Repartidor'}).addTo(map);else if(current&&distance(current,pos)>2&&!matchMedia('(prefers-reduced-motion: reduce)').matches){cancelAnimationFrame(frame);const start=current,at=performance.now();const animate=t=>{const k=Math.min(1,(t-at)/550);current={lat:start.lat+(pos.lat-start.lat)*k,lng:start.lng+(pos.lng-start.lng)*k};marker?.setLatLng([current.lat,current.lng]);if(k<1)frame=requestAnimationFrame(animate);};frame=requestAnimationFrame(animate);}else{marker.setLatLng([pos.lat,pos.lng]);current=pos;}if(!current)current=pos;if(first){map.fitBounds([[pos.lat,pos.lng],[dest.lat,dest.lng]],{padding:[35,35],maxZoom:17});first=false;}},hide(){if(marker){marker.remove();marker=null;first=true;}},resize(){map.invalidateSize({pan:false});},dispose(){cancelAnimationFrame(frame);map.remove();}};
 }
 function hostedGoogle(target,dest,onETA,onFailure){
- const url=new URL(root.PE_CONFIG.googleMapsFrameUrl||'https://descargas.pachaeats.com/tracking-map.html');
- if(url.protocol!=='https:'||url.origin!=='https://descargas.pachaeats.com')return Promise.reject(Error('Mapa Google no configurado'));
+ const url=new URL(root.PE_CONFIG.googleMapsFrameUrl||'https://pachaeats.com/tracking-map.html');
+ if(url.protocol!=='https:'||url.origin!=='https://pachaeats.com')return Promise.reject(Error('Mapa Google no configurado'));
  return new Promise((resolve,reject)=>{
   const iframe=node('iframe','pe-google-map-frame');iframe.title='Google Maps · Seguimiento';iframe.referrerPolicy='strict-origin-when-cross-origin';iframe.src=url.href;iframe.style.cssText='width:100%;height:100%;border:0;display:block';const token=crypto.randomUUID();let ready=false,disposed=false,timer;
   const send=(type,extra={})=>{if(!disposed)iframe.contentWindow?.postMessage({type,token,...extra},url.origin);};

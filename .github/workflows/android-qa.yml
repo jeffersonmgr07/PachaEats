@@ -181,7 +181,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: qa-2026.12.17-delivery-tracking-r2
+          RELEASE_TAG: qa-2026.12.17-delivery-tracking-r3
         shell: bash
         run: |
           set -euo pipefail
