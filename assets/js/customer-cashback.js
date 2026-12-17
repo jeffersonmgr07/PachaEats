@@ -1,0 +1,9 @@
+(function(root){'use strict';
+const $=id=>document.getElementById(id),money=n=>'S/ '+(Number(n)/100).toFixed(2);
+let db,offset=0,busy=false;
+async function load(client){db=client;try{const r=await db.rpc('pe_customer_cashback_qa');if(r.error)throw r.error;$('profile-cashback').textContent=money(r.data.earned_cents);$('cashback-balance').textContent=money(r.data.earned_cents);}catch{$('profile-cashback').textContent='No disponible';$('cashback-balance').textContent='No disponible';}}
+async function history(reset){if(busy||!db)return;busy=true;const host=$('cashback-history');if(reset){offset=0;host.textContent='Cargando movimientos…';}
+try{const r=await db.rpc('pe_customer_cashback_history_qa',{p_offset:offset});if(r.error)throw r.error;if(reset)host.replaceChildren();host.querySelector('button')?.remove();for(const row of r.data.rows){const a=document.createElement('article');a.className='pe-cashback-row';const title=document.createElement('strong'),amount=document.createElement('strong'),date=document.createElement('small');title.textContent=row.business_name+' · '+row.code;amount.textContent='+ '+money(row.amount_cents);date.textContent=new Date(row.at).toLocaleString('es-PE',{timeZone:'America/Lima'});a.append(title,amount,date);host.append(a);}offset+=r.data.rows.length;if(!offset)host.textContent='Aún no tienes movimientos de cashback.';if(offset<r.data.total){const b=document.createElement('button');b.type='button';b.textContent='Ver más movimientos';b.onclick=()=>history(false);host.append(b);}}catch{host.textContent='No se pudieron consultar los movimientos. Cierra y vuelve a abrir.';}finally{busy=false;}}
+$('open-cashback').onclick=()=>{$('cashback-dialog').showModal();history(true);};$('close-cashback').onclick=()=>$('cashback-dialog').close();
+root.PECashback={load};
+})(window);

@@ -69,7 +69,7 @@ for(const p of pages.filter(p=>p.endsWith('.html')&&includePage(p,role))){
 }
 const menuSources={customer:'clientes/perfil.html',merchant:'restaurantes/portal.html',rider:'repartidores/portal.html',admin:'admin/portal.html'};
 const source=menuSources[role],menu=settingsMenu(await readFile(join(dest,source),'utf8'),source,role);
-const diagnostic=(await readFile(join(root,'firebase','diagnostico.html'),'utf8')).replaceAll('__PE_ENTRY__',settingsHome[role]).replace('__PE_ROLE__',role==='admin'?'superadmin':role).replace('__PE_MENU__',menu).replace('__PE_PROFILE_SETTINGS__',role==='rider'?'<article><h2>Foto de perfil</h2><a href="/repartidores/portal.html?view=account#profile-photo">Gestionar foto de perfil</a></article>':'');
+const diagnostic=(await readFile(join(root,'firebase','diagnostico.html'),'utf8')).replaceAll('__PE_ENTRY__',settingsHome[role]).replace('__PE_ROLE__',role==='admin'?'superadmin':role).replace('__PE_MENU__',menu).replace('__PE_PROFILE_SETTINGS__',role==='customer'?'<article><h2>Datos de perfil</h2><a href="/clientes/perfil.html?edit=profile">Editar datos personales</a><br><a href="/clientes/perfil.html?edit=photo">Cambiar foto de perfil</a></article>':'');
 await writeFile(join(dest,'firebase-diagnostico.html'),diagnostic);
 if(role==='merchant'||role==='rider'){
  for(const name of ['orders.css','rider.css','merchant.css','merchant-dialogs.css','module-nav.css','login-refined.css']){

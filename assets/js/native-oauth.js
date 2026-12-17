@@ -26,12 +26,12 @@
   }catch{}finally{consuming=false;}
  }
  async function start(provider){
-  const allowed=role==='customer'?['google','facebook',...(window.PE_CONFIG?.socialTikTokEnabled===true?['custom:tiktok']:[])]:['google'];
+  const allowed=role==='customer'?['google','facebook',...(window.PE_CONFIG?.socialTikTokEnabled===true?['custom:tiktok']:[])]:['google',...(role==='merchant'&&window.PE_CONFIG?.socialMicrosoftEnabled===true?['azure']:[])];
   if(!allowed.includes(provider))throw Error('Proveedor no permitido');
   clear();const next=safeNext(new URLSearchParams(location.search).get('next'));
   localStorage.setItem(key,JSON.stringify({time:Date.now(),next}));
   try{
-   const db=client(),r=await db.auth.signInWithOAuth({provider,options:{redirectTo:redirect,skipBrowserRedirect:true}});
+   const db=client(),r=await db.auth.signInWithOAuth({provider,options:{redirectTo:redirect,skipBrowserRedirect:true,...(provider==='azure'?{scopes:'email'}:{})}});
    if(r.error||!r.data?.url)throw Error('OAuth no disponible');
    const url=new URL(r.data.url);
    if(url.protocol!=='https:'||url.origin!==new URL(window.PE_CONFIG.supabaseUrl).origin||url.pathname!=='/auth/v1/authorize')throw Error('Destino OAuth no válido');
@@ -56,3 +56,4 @@
  window.PENativeOAuth=Object.freeze({start,complete});
  bridge.addListener('callback',consume).then(consume).catch(()=>{});
 })();
+

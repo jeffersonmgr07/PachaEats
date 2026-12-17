@@ -11,10 +11,12 @@ export function configureMerchantLocation(root,nativeDir,appId){
  writeFileSync(manifest,xml);
  const java=join(main,'java',...appId.split('.'));
  copyFileSync(join(root,'native','android','merchant','MerchantLocationPlugin.java'),join(java,'MerchantLocationPlugin.java'));
+ copyFileSync(join(root,'native','android','merchant','TemplateDownloadPlugin.java'),join(java,'TemplateDownloadPlugin.java'));
  const file=join(java,'MainActivity.java');let code=readFileSync(file,'utf8');
  if(!code.includes('registerPlugin(MerchantLocationPlugin.class);')){
   if(!code.includes('super.onCreate(state);'))throw Error('Missing native onCreate');
-  code=code.replace('super.onCreate(state);','registerPlugin(MerchantLocationPlugin.class);\n        super.onCreate(state);');
+  code=code.replace('super.onCreate(state);','registerPlugin(MerchantLocationPlugin.class);\n        registerPlugin(TemplateDownloadPlugin.class);\n        super.onCreate(state);');
   writeFileSync(file,code);
  }
 }
+

@@ -18,3 +18,20 @@
 .pe-order-amounts>div:last-child{font-weight:750;color:#176b40}
 .pe-history-event{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pe-finance-card>.pe-finance-money{font-size:21px;color:#176b40;font-weight:750}
+/* Refined profile and edit surfaces */
+.pe-photo-inline{position:relative;display:flex;align-items:center;justify-content:center;min-width:54px;width:76px;height:76px;border-radius:50%;margin:8px 0;background:#f6e6e3;color:#b92312;flex:none}
+.pe-photo-inline:not(.has-photo)::before{content:'P';font-weight:800;font-size:28px}
+.account-identity .pe-photo-inline{width:68px;height:68px;margin:0}
+.account-identity #avatar{display:none}
+.pe-photo-inline img{width:100%;height:100%;margin:0;object-fit:cover;border-radius:50%}
+.pe-pencil{width:34px;height:34px;display:inline-grid;place-items:center;flex:none;padding:0!important;border:1px solid #e21f0c!important;border-radius:50%!important;color:#b92312!important;background:#fff!important;font-size:19px!important;line-height:1;cursor:pointer}
+.pe-photo-inline>.pe-pencil{position:absolute;right:-6px;bottom:-4px}
+.pe-photo-inline dialog,.pe-merchant-register{width:min(92vw,440px);max-height:85dvh;overflow:auto;border:0;border-radius:18px;padding:20px;color:#26252b;background:#fff;box-shadow:0 12px 45px #0003}
+.pe-photo-inline dialog::backdrop,.pe-merchant-register::backdrop{background:#0008}
+.pe-photo-inline dialog form{display:grid;gap:10px}
+.pe-photo-inline dialog button{padding:12px;border-radius:10px;border:1px solid #e21f0c;background:#fff;color:#a82011;font-weight:700}
+.pe-photo-inline dialog button[type=submit]{background:#e21f0c;color:white}
+.pe-cashback-row{padding:13px 0;border-bottom:1px solid #eee;display:grid;grid-template-columns:1fr auto;gap:5px}.pe-cashback-row small{grid-column:1/-1;color:#666}.pe-cashback-row strong:nth-child(2){color:#187a45}
+.pe-card-heading .pe-fav-photo{width:52px;height:52px;object-fit:contain;border-radius:10px}.pe-card-heading small{display:block;font-size:12px;color:#666}
+
+.pe-photo-inline>.pe-pencil{width:34px;height:34px}.account-identity .pe-pencil{color:#b92312!important}.pe-photo-inline:not(.has-photo)::before{content:attr(data-initials)}

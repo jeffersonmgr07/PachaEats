@@ -83,3 +83,4 @@ dialog{padding:0;max-height:90dvh;width:min(100%,520px);border-radius:22px;overf
 #merchant-preview-content article{margin:10px 0}
 #merchant-preview-content article h3{margin:8px 0}
 #csv-download{display:block;text-align:center;font-weight:700;color:#b9210c;padding:10px}
+.pe-product-actions{display:flex;align-items:stretch;gap:8px}.pe-product-actions>button{flex:1;min-height:42px;white-space:nowrap;font-size:13px;padding:9px 10px}.heading:has(.pe-product-actions){flex-wrap:wrap}.settings-card dialog{width:min(92vw,480px);max-height:85dvh;overflow:auto;border:0;border-radius:18px;padding:20px}.settings-card dialog::backdrop{background:#0008}

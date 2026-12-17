@@ -50,6 +50,9 @@ public class RiderLocationPlugin extends Plugin {
     @PluginMethod public void status(PluginCall call){JSObject out=new JSObject();out.put("running",RiderLocationService.running);android.content.SharedPreferences prefs=getContext().getSharedPreferences("pe_rider_availability",0);String owner=call.getString("owner");out.put("wanted",owner!=null && owner.equals(prefs.getString("owner","")) && prefs.getBoolean("wanted",false));call.resolve(out);}
 
     // Permission setup only. Never obtains coordinates or starts the delivery service.
+    @PluginMethod public void openLocationSettings(PluginCall call){
+        try{Intent i=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getContext().getPackageName()));getActivity().startActivity(i);call.resolve();}catch(Exception e){call.reject("Abre los ajustes de Android manualmente.");}
+    }
     @PluginMethod public void checkLocationAccess(PluginCall call){resolveLocationAccess(call);}
     @PluginMethod public void requestLocationAccess(PluginCall call){
         if(granted(Manifest.permission.ACCESS_FINE_LOCATION)){resolveLocationAccess(call);return;}

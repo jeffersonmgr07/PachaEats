@@ -1,7 +1,7 @@
 // Install an audible default Android channel for FCM, including Firebase Console messages.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-export const channels=Object.freeze({merchant:'pe_merchant_orders_v3',rider:'pe_rider_offers_v3'});
+export const channels=Object.freeze({merchant:'pe_merchant_orders_v4',rider:'pe_rider_offers_v4'});
 export function configureAndroidChannel(nativeDir,appId,role){
  const id=channels[role];if(!id)return;
  const name=role==='merchant'?'Pedidos de restaurantes':'Servicios de reparto';
@@ -19,12 +19,15 @@ export function configureAndroidChannel(nativeDir,appId,role){
         if (android.os.Build.VERSION.SDK_INT >= 26) {
             android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
             if (nm != null && nm.getNotificationChannel("${id}") == null) {
-                android.app.NotificationChannel ch = new android.app.NotificationChannel("${id}", "${name}", android.app.NotificationManager.IMPORTANCE_HIGH);
+                android.app.NotificationChannel old = nm.getNotificationChannel("${id.replace('_v4','_v3')}");
+                int importance=old==null?android.app.NotificationManager.IMPORTANCE_HIGH:old.getImportance();
+                android.app.NotificationChannel ch = new android.app.NotificationChannel("${id}", "${name}", importance);
                 ch.setDescription("Alertas de trabajo Pacha Eats; volumen de alarmas y permisos según Android");
-                ch.enableVibration(true);
+                if(old==null||old.shouldVibrate()){ch.setVibrationPattern(new long[]{0,650,180,650,180,650,300,900});ch.enableVibration(true);}else ch.enableVibration(false);
                 ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
                 android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-                ch.setSound(android.net.Uri.parse("android.resource://" + getPackageName() + "/raw/pe_order_ring"), attrs);
+                android.net.Uri standard=android.net.Uri.parse("android.resource://" + getPackageName() + "/raw/pe_order_ring");
+                ch.setSound(old==null?standard:old.getSound(),old==null?attrs:old.getAudioAttributes());
                 nm.createNotificationChannel(ch);
             }
         }
@@ -35,3 +38,4 @@ export function configureAndroidChannel(nativeDir,appId,role){
  else {if(/\bonCreate\s*\(/.test(java))throw Error('Existing MainActivity onCreate: integrate channel manually');const start=/class\s+MainActivity\s+extends\s+BridgeActivity\s*\{/;if(!start.test(java))throw Error('Unexpected MainActivity');java=java.replace(start,m=>m+'\n    '+method+'\n');}
  writeFileSync(file,java);
 }
+
