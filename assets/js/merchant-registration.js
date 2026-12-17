@@ -41,6 +41,9 @@ function mount(form){
     if(company)f.document_type.value='RUC';
     f.document_type.querySelector('option[value=""]').disabled=true;
     legal.hidden=!company;f.legal_name.disabled=!company;f.legal_name.required=company;
+    updateDocNumber();
+  }
+  function updateDocNumber(){
     const n=f.document_type.value==='DNI'?8:11;f.document_number.maxLength=n;f.document_number.minLength=n;f.document_number.pattern='[0-9]{'+n+'}';f.document_number.placeholder=n+' dígitos';docLabel.textContent='Número de '+f.document_type.value;
   }
   function country(){
@@ -48,8 +51,8 @@ function mount(form){
     for(const name of ['fiscal_department_code','fiscal_province_code','fiscal_ubigeo']){const field=f[name];field.required=peru;field.disabled=!peru||(name==='fiscal_province_code'&&!f.fiscal_department_code.value)||(name==='fiscal_ubigeo'&&!f.fiscal_province_code.value);}
     for(const name of ['foreign_region','foreign_city','foreign_district']){f[name].disabled=peru;f[name].required=!peru&&name!=='foreign_district';}
   }
-  f.registration_type.onchange=()=>{f.document_number.value='';doc();};
-  f.document_type.onchange=()=>{f.document_number.value='';doc();};
+  f.registration_type.onchange=()=>{f.document_number.value='';f.document_type.value='';doc();};
+  f.document_type.onchange=()=>{f.document_number.value='';updateDocNumber();};
   f.fiscal_country.onchange=country;doc();country();
   return {reset(){form.reset();f.registration_type.value='natural';f.document_type.value='';f.document_number.value='';f.category.value='';f.fiscal_country.value='PE';f.phone_country.value='PE';geo.set('15','1501','');doc();country();}};
 }
