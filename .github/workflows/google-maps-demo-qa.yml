@@ -1,0 +1,38 @@
+name: Google Maps Demo QA
+on:
+  push:
+    branches: [qa/google-maps-demo]
+    paths:
+      - '.github/workflows/google-maps-demo-qa.yml'
+      - 'scripts/google-maps-demo-smoke.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pe-maps-demo-qa
+  cancel-in-progress: true
+jobs:
+  demo:
+    if: github.ref == 'refs/heads/qa/google-maps-demo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser test dependency
+        run: npm install --prefix "$RUNNER_TEMP/pe-maps-qa" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.57.0
+      - name: Verify existing delivery logic
+        run: node --test tests/delivery-tracking.test.js
+      - name: Verify demo key, map and route in temporary browser
+        env:
+          GOOGLE_MAPS_DEMO_KEY: ${{ secrets.GOOGLE_MAPS_DEMO_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PE_PLAYWRIGHT_CORE="$RUNNER_TEMP/pe-maps-qa/node_modules/playwright-core"
+          export PE_CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          node scripts/google-maps-demo-smoke.mjs
