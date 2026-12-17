@@ -3,7 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const style=async(page,...files)=>{for(const file of files)await page.addStyleTag({path:file})};
 const js=async(page,...files)=>{for(const file of files)await page.addScriptTag({path:file})};
 const html=file=>fs.readFileSync(file,'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link\b[^>]*>/g,'');
-(async()=>{const browser=await chromium.launch({headless:true,args:['--no-sandbox']});try{
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.PE_CHROMIUM?{executablePath:process.env.PE_CHROMIUM}:{}),args:['--no-sandbox']});try{
 const p=await browser.newPage({viewport:{width:390,height:844}}); await p.setContent(html('restaurantes/portal.html'));await style(p,'assets/css/merchant.css','assets/css/pacha-select.css');
 await js(p,'assets/js/merchant-registration-data.js','assets/js/merchant-registration.js');await p.evaluate(()=>{document.body.classList.remove('merchant-login','merchant-restoring');document.querySelector('#merchant-intake').hidden=false;window.intake=PEMerchantRegistration.mount(document.querySelector('#intake-form'));});await js(p,'assets/js/pacha-select.js');
 const form=p.locator('#intake-form');await form.locator('[name=registration_type]+.pe-pacha-select button').click();await p.getByRole('option',{name:'Empresa (RUC)',exact:true}).click();assert.equal(await form.locator('[name=document_type]').inputValue(),'RUC');assert(await form.locator('[name=document_type]+.pe-pacha-select button').innerText()==='RUC');
