@@ -36,15 +36,14 @@ function mount(form){
   setOptions(f.phone_country,countries.filter(c=>c[2]).map(c=>[c[0],'+'+c[2]+' · '+c[1]]),'PE','Código de país');
   setOptions(f.category,categories.map(c=>[c,c]),'','Selecciona el rubro');
   function doc(){
-    const company=f.registration_type.value==='company',types=documentTypes(f.registration_type.value);
-    setOptions(f.document_type,types.map(x=>[x,x]),types.includes(f.document_type.value)?f.document_type.value:types[0]);
-    if(company)f.document_type.value='RUC';
+    const company=f.registration_type.value==='company',types=documentTypes(f.registration_type.value),selected=types[0];
+    setOptions(f.document_type,types.map(x=>[x,x]),selected);
     f.document_type.querySelector('option[value=""]').disabled=true;
     legal.hidden=!company;f.legal_name.disabled=!company;f.legal_name.required=company;
-    updateDocNumber();
+    updateDocNumber(selected);
   }
-  function updateDocNumber(){
-    const n=f.document_type.value==='DNI'?8:11;f.document_number.maxLength=n;f.document_number.minLength=n;f.document_number.pattern='[0-9]{'+n+'}';f.document_number.placeholder=n+' dígitos';docLabel.textContent='Número de '+f.document_type.value;
+  function updateDocNumber(selected){
+    const n=selected==='DNI'?8:11;f.document_number.maxLength=n;f.document_number.minLength=n;f.document_number.pattern='[0-9]{'+n+'}';f.document_number.placeholder=n+' dígitos';docLabel.textContent='Número de '+selected;
   }
   function country(){
     const peru=f.fiscal_country.value==='PE';fiscal.hidden=!peru;foreign.hidden=peru;
@@ -52,7 +51,7 @@ function mount(form){
     for(const name of ['foreign_region','foreign_city','foreign_district']){f[name].disabled=peru;f[name].required=!peru&&name!=='foreign_district';}
   }
   f.registration_type.onchange=()=>{f.document_number.value='';f.document_type.value='';doc();};
-  f.document_type.onchange=()=>{f.document_number.value='';updateDocNumber();};
+  f.document_type.onchange=e=>{f.document_number.value='';updateDocNumber(e.target.value);};
   f.fiscal_country.onchange=country;doc();country();
   return {reset(){form.reset();f.registration_type.value='natural';f.document_type.value='';f.document_number.value='';f.category.value='';f.fiscal_country.value='PE';f.phone_country.value='PE';geo.set('15','1501','');doc();country();}};
 }
