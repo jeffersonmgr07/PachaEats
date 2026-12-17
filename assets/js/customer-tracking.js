@@ -11,9 +11,9 @@ function leaflet(target,dest){
  if(!root.L)throw Error('Mapa no disponible');
  const map=L.map(target,{scrollWheelZoom:false,attributionControl:true}).setView([dest.lat,dest.lng],15);
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
- L.marker([dest.lat,dest.lng],{title:'Destino'}).addTo(map);
+ L.marker([dest.lat,dest.lng],{title:'Tu dirección',icon:L.divIcon({className:'pe-map-home',html:'⌂',iconSize:[34,34],iconAnchor:[17,17]})}).addTo(map);
  const icon=L.divIcon({className:'pe-tracking-marker',html:'🛵',iconSize:[36,36],iconAnchor:[18,18]});let marker=null,first=true,frame=0,current=null;
- return {set(pos){if(!marker)marker=L.marker([pos.lat,pos.lng],{icon,title:'Repartidor'}).addTo(map);else if(current&&distance(current,pos)>2&&!matchMedia('(prefers-reduced-motion: reduce)').matches){cancelAnimationFrame(frame);const start=current,at=performance.now();const animate=t=>{const k=Math.min(1,(t-at)/550);current={lat:start.lat+(pos.lat-start.lat)*k,lng:start.lng+(pos.lng-start.lng)*k};marker?.setLatLng([current.lat,current.lng]);if(k<1)frame=requestAnimationFrame(animate);};frame=requestAnimationFrame(animate);}else{marker.setLatLng([pos.lat,pos.lng]);current=pos;}if(!current)current=pos;if(first){map.fitBounds([[pos.lat,pos.lng],[dest.lat,dest.lng]],{padding:[35,35],maxZoom:17});first=false;}},hide(){if(marker){marker.remove();marker=null;first=true;}},resize(){map.invalidateSize({pan:false});},dispose(){cancelAnimationFrame(frame);map.remove();}};
+ return {set(pos,isFresh=true){if(!marker)marker=L.marker([pos.lat,pos.lng],{icon,title:'Repartidor'}).addTo(map);else if(current&&distance(current,pos)>2&&!matchMedia('(prefers-reduced-motion: reduce)').matches){cancelAnimationFrame(frame);const start=current,at=performance.now();const animate=t=>{const k=Math.min(1,(t-at)/550);current={lat:start.lat+(pos.lat-start.lat)*k,lng:start.lng+(pos.lng-start.lng)*k};marker?.setLatLng([current.lat,current.lng]);if(k<1)frame=requestAnimationFrame(animate);};frame=requestAnimationFrame(animate);}else{marker.setLatLng([pos.lat,pos.lng]);current=pos;}if(!current)current=pos;marker.setOpacity(isFresh?1:.5);if(first){map.fitBounds([[pos.lat,pos.lng],[dest.lat,dest.lng]],{padding:[35,35],maxZoom:17});first=false;}},markFresh(isFresh){marker?.setOpacity(isFresh?1:.5);},hide(){cancelAnimationFrame(frame);if(marker){marker.remove();marker=null;current=null;first=true;}},resize(){map.invalidateSize({pan:false});},dispose(){cancelAnimationFrame(frame);map.remove();}};
 }
 function hostedGoogle(target,dest,onETA,onFailure){
  const url=new URL(root.PE_CONFIG.googleMapsFrameUrl||'https://pachaeats.com/tracking-map.html');
@@ -27,7 +27,7 @@ function hostedGoogle(target,dest,onETA,onFailure){
  });
 }
 function create(o){
- const outer=node('section','pe-delivery-map-card'),title=node('h3','','Tu repartidor está en camino'),hint=node('p','pe-tracking-status','Buscando la última ubicación…'),map=node('div','pe-delivery-map'),eta=node('p','pe-tracking-eta');map.setAttribute('aria-label','Mapa de seguimiento de tu pedido');outer.append(title,hint,map,eta);
+ const outer=node('section','pe-delivery-map-card'),title=node('h3','','Ubicación de tu pedido'),hint=node('p','pe-tracking-status','Buscando la última ubicación…'),map=node('div','pe-delivery-map'),eta=node('p','pe-tracking-eta');map.setAttribute('aria-label','Mapa de seguimiento de tu pedido');const legend=node('div','pe-rider-map-legend');legend.append(node('span','pe-map-destination','Repartidor'),node('span','pe-map-rider','Tu dirección'));outer.append(title,hint,map,legend,eta);
  const dest={lat:Number(o.address?.latitude),lng:Number(o.address?.longitude)};
  let adapter=null,alive=true,latest=null,channel=null,initializing=false,poll=null,clock=null;
  const validDest=point(o.address?.latitude,o.address?.longitude);
@@ -35,7 +35,7 @@ function create(o){
   if(!alive)return;
   if(!latest){hint.textContent='Esperando ubicación del repartidor.';return;}
   const timestamp=new Date(latest.last_seen);
-  if(!fresh(latest)){hint.textContent='Ubicación sin actualizar · Último registro: '+timestamp.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit',timeZone:'America/Lima'});eta.textContent='';return;}
+  adapter?.markFresh?.(fresh(latest));if(!fresh(latest)){hint.textContent='Ubicación sin actualizar · Último registro: '+timestamp.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit',timeZone:'America/Lima'});eta.textContent='';return;}
   const seconds=Math.max(0,Math.round((Date.now()-timestamp.getTime())/1000));hint.textContent=seconds<25?'Ubicación actualizada':'Última actualización hace '+seconds+' s';
  }
  function accept(p){
@@ -44,10 +44,10 @@ function create(o){
   latest=p;paint();if(adapter)adapter.set({lat:p.latitude,lng:p.longitude},fresh(p));
  }
  async function init(){
-  if(!validDest){map.hidden=true;hint.textContent='La dirección de entrega no tiene un punto en el mapa.';return;}
+  if(!validDest){map.hidden=true;legend.hidden=true;hint.textContent='La dirección de entrega no tiene un punto en el mapa.';return;}
   if(initializing||adapter)return;initializing=true;
-  function fallback(){if(!alive)return;map.replaceChildren();try{adapter=leaflet(map,dest);if(latest)adapter.set({lat:latest.latitude,lng:latest.longitude});}catch{map.hidden=true;hint.textContent='Mapa no disponible. Revisa tu conexión.';}}
-  try{adapter=await hostedGoogle(map,dest,t=>{if(alive)eta.textContent=t;},fallback);}catch{fallback();}
+  function fallback(){if(!alive)return;map.replaceChildren();try{adapter=leaflet(map,dest);if(latest)adapter.set({lat:latest.latitude,lng:latest.longitude},fresh(latest));}catch{map.hidden=true;legend.hidden=true;hint.textContent='Mapa no disponible. Revisa tu conexión.';}}
+  if(root.PE_CONFIG?.googleMapsEnabled===true){try{adapter=await hostedGoogle(map,dest,t=>{if(alive)eta.textContent=t;},fallback);}catch{fallback();}}else fallback();
   if(!alive){adapter?.dispose();return;}
   if(adapter&&latest)adapter.set({lat:latest.latitude,lng:latest.longitude},fresh(latest));adapter?.resize();initializing=false;
  }
@@ -62,7 +62,7 @@ function create(o){
 }
 function sync(rows,list){
  const active=new Set();
- if(!document.hidden)for(const o of rows){if(!shouldTrack(o))continue;const card=Array.from(list.children).find(n=>n.dataset.orderId===o.id);if(!card)continue;active.add(o.id);let state=nodes.get(o.id);if(!state){state=create(o);nodes.set(o.id,state);card.append(state.outer);state.start();}else{card.append(state.outer);state.resize();}}
+ if(!document.hidden)for(const o of rows){if(!shouldTrack(o))continue;const card=Array.from(list.children).find(n=>n.dataset.orderId===o.id);if(!card)continue;active.add(o.id);let state=nodes.get(o.id);if(!state){state=create(o);nodes.set(o.id,state);(card.querySelector('.pe-tracking-slot')||card).append(state.outer);state.start();}else{(card.querySelector('.pe-tracking-slot')||card).append(state.outer);state.resize();}}
  for(const [id,state] of nodes)if(!active.has(id)){state.dispose();nodes.delete(id);}
 }
 function stop(){for(const s of nodes.values())s.dispose();nodes.clear();}

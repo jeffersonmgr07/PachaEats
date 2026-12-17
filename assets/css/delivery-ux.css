@@ -1,0 +1,65 @@
+/* Pacha Eats journeys: compact red progress, clear status and card-based workflow. */
+.pe-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pe-customer-journey{padding:0;overflow:hidden;border-radius:19px;border-color:#e6e4e4;box-shadow:0 5px 18px #38281909}
+.pe-customer-journey.focus-order{border:1px solid #e21f0c}
+.pe-journey-heading{padding:17px 16px 10px;background:linear-gradient(145deg,#fff 64%,#fff5f2)}
+.pe-journey-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pe-journey-reference{color:#665b59;font-size:11px;font-weight:650;overflow-wrap:anywhere}
+.pe-journey-status{display:inline-block;padding:5px 9px;background:#fff0e9;color:#a72515;border:1px solid #f9ded6;border-radius:6px;font-size:11px;font-weight:750;white-space:nowrap}
+.pe-journey-status.delivered{background:#e8f7ed;border-color:#d8f0df;color:#17683a}
+.pe-journey-title{font-size:clamp(21px,5.6vw,27px);letter-spacing:-.6px;line-height:1.15;margin:13px 0 5px;color:#241b1a}
+.pe-journey-description{font-size:13px;color:#665d5a;margin:4px 0 14px;line-height:1.45}
+.pe-journey-progress,.pe-rider-steps{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0;margin:17px 0 9px;gap:0;isolation:isolate}
+.pe-journey-progress li,.pe-rider-steps li{position:relative;display:flex;align-items:center;flex-direction:column;gap:7px;min-width:0;color:#77706f;font-size:11px;text-align:center;line-height:1.15}
+.pe-journey-progress li:not(:last-child):after,.pe-rider-steps li:not(:last-child):after{content:'';position:absolute;height:3px;top:15px;left:50%;width:100%;background:#e9e5e2;z-index:-1}
+.pe-journey-progress li.is-done:after,.pe-rider-steps li.is-done:after{background:#e21f0c}
+.pe-progress-mark{display:grid;place-items:center;width:32px;height:32px;border:2px solid #e5e1de;border-radius:50%;background:#f7f6f5;color:#777;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.is-done>.pe-progress-mark{background:#e21f0c;color:#fff;border-color:#e21f0c}.is-current>.pe-progress-mark{background:#fff;color:#c32313;border-color:#e21f0c;box-shadow:0 0 0 4px #ffe1d8}.is-current>.pe-progress-label,.pe-rider-steps .is-current{color:#b92312;font-weight:800}
+.pe-progress-label{max-width:100%;overflow-wrap:normal}
+.pe-customer-journey .pe-tracking-slot:empty{display:none}
+.pe-customer-journey .pe-delivery-map-card{margin:0;padding:0;border:0;border-radius:0;background:#fff;position:relative}
+.pe-customer-journey .pe-delivery-map-card h3{font-size:14px;padding:12px 16px 0;margin:0}
+.pe-customer-journey .pe-tracking-status{font-size:12px;padding:0 16px 9px;margin:5px 0 0;color:#655c59}
+.pe-customer-journey .pe-delivery-map{border-radius:0;height:clamp(245px,72vw,360px);border-block:1px solid #eee}
+.pe-customer-journey .pe-tracking-eta{padding:0 16px}
+.pe-map-home,.pe-job-marker{display:grid;place-items:center;width:34px;height:34px;border:3px solid #fff;border-radius:12px;background:#302b2a;color:white;font:bold 20px system-ui;box-shadow:0 2px 8px #0005}
+.pe-map-home{background:#303034}.pe-tracking-marker{border-radius:12px}
+.pe-customer-detail{padding:14px 16px;border-top:1px solid #f0ece9}
+.pe-customer-detail h3{font-size:15px;margin:0 0 6px}
+.pe-customer-detail .order-address{font-size:14px;color:#514b48;margin:0;overflow-wrap:anywhere}
+.pe-customer-detail .order-total{border:0;padding:0;font-size:14px}
+.pe-customer-detail .order-total strong{font-size:18px;color:#202024}
+.pe-customer-journey .order-pin{margin:12px 16px;background:#fff7f2;border-color:#f5dfd5}
+.pe-customer-journey .order-pin strong{font-size:29px}
+.pe-customer-journey .order-info{margin:8px 16px;background:#f6f5f3}
+.pe-customer-journey>details{margin:0;padding:14px 16px;border-top:1px solid #f0ece9}
+.pe-customer-journey>details summary{font-size:14px;color:#3a312e}
+.pe-customer-journey .pe-customer-detail details{margin:0}.pe-customer-journey .pe-customer-detail .order-line{margin-top:8px;padding:8px 0 0}.pe-customer-journey .pe-customer-detail .order-line p{margin:0}
+.pe-rider-job{overflow:hidden;padding:0;border-radius:19px;box-shadow:0 5px 18px #38281909}
+.pe-rider-job-body{padding:16px}
+.pe-job-kicker{color:#b92312;font-size:12px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
+.pe-job-title{font-size:21px;font-weight:800;letter-spacing:-.35px;margin:5px 0 6px;line-height:1.2}
+.pe-job-code{color:#6a635f;font-size:12px}
+.pe-job-amount{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:13px 0;margin-top:10px;border-block:1px solid #eae6e3}
+.pe-job-amount>div{min-width:0}.pe-job-amount>div+div{padding-left:12px;border-left:1px solid #eae6e3}
+.pe-job-amount small{display:block;color:#615e5a;font-size:12px}.pe-job-amount strong{font-size:clamp(20px,6vw,29px);font-weight:850;display:block;letter-spacing:-.5px;color:#282323;line-height:1.2}
+.pe-job-amount>div:first-child strong{color:#17683a}
+.pe-job-amount .pe-job-zone{font-size:17px;line-height:1.4;overflow-wrap:anywhere}
+.pe-job-route{display:grid;grid-template-columns:32px 1fr;gap:6px 12px;margin:16px 0}
+.pe-job-route .pe-job-dot{display:grid;place-items:center;width:30px;height:30px;background:#fff1ec;border:1px solid #f1cfc7;border-radius:9px;color:#b92312;font-weight:800;font-size:14px}
+.pe-job-route .pe-job-dot.end{background:#f5f3f1;color:#4e4541;border-color:#e4dfdc}
+.pe-job-route p{margin:2px 0 11px;font-size:13px;color:#5a534f;overflow-wrap:anywhere}.pe-job-route strong{display:block;font-size:15px;overflow-wrap:anywhere}
+.pe-job-map-slot:empty{display:none}.pe-rider-map-canvas{height:205px;z-index:0;background:#f4f2ef;overflow:hidden}
+.pe-rider-map-legend{display:flex;gap:15px;padding:8px 16px;flex-wrap:wrap;font-size:11px;color:#625a56;border-bottom:1px solid #eee}.pe-rider-map-legend span:before{content:'';display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:#e21f0c}.pe-rider-map-legend .pe-map-rider:before{background:#333}.pe-job-marker.pe-map-rider{background:#333}.pe-job-marker.pe-map-destination{background:#e21f0c}
+.pe-rider-job .pe-job-map-toggle{background:#fff;color:#af2314;border:1px solid #e8d3ce;padding:9px 12px;border-radius:10px;margin-top:5px;font-size:13px}
+.pe-rider-steps{grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0 15px}.pe-rider-steps li{font-size:12px}
+.pe-rider-job .pe-service-items{border:0;border-top:1px solid #eee;padding:12px 0 0;border-radius:0;margin:10px 0;overflow-wrap:anywhere}
+.pe-rider-job .pickup-block{border:1px solid #ebe6e3;margin:12px 0;padding:13px;background:#faf9f8;border-radius:12px;overflow-wrap:anywhere}
+.pe-rider-job .pickup-block.pe-pickup-stage{border-left:3px solid #e21f0c}.pe-rider-job .pickup-block.pe-delivery-stage{border-left:3px solid #64534e}
+.pe-rider-job .pickup-block .pe-google-nav{color:#b92312;font-size:14px;min-height:44px}
+.pe-rider-job .pe-rider-pickup-pin{margin:14px 0;padding:14px;background:#fff4ed;border-color:#f1d9ca}.pe-rider-job .pe-rider-pin-value{font-size:clamp(31px,10vw,42px);letter-spacing:.16em}
+.pe-rider-job .primary.wide{min-height:51px;font-size:15px;margin-top:12px}.pe-rider-job .pe-release-service{min-height:44px}
+.pe-rider-confirmation{width:min(92vw,400px);padding:24px;border-radius:20px;text-align:center;color:#2b2422}
+.pe-rider-confirmation .pe-confirm-icon{display:grid;place-items:center;background:#e6f5e9;color:#187743;width:58px;height:58px;font-size:34px;border-radius:18px;margin:0 auto 13px}
+.pe-rider-confirmation h2{font-size:23px;line-height:1.2}.pe-rider-confirmation .pe-confirm-code{display:block;margin:13px 0;background:#f7f4f2;color:#302824;font-size:clamp(20px,6vw,29px);padding:15px;border-radius:11px;letter-spacing:.03em;overflow-wrap:anywhere}
+@media(max-width:355px){.pe-journey-heading,.pe-rider-job-body{padding-inline:11px}.pe-journey-progress li{font-size:10px}.pe-progress-mark{width:28px;height:28px}.pe-journey-progress li:after{top:13px!important}.pe-job-amount strong{font-size:19px}}
