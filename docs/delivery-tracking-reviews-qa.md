@@ -1,0 +1,18 @@
+# Pacha Eats · Recojo, seguimiento y valoraciones (Android QA)
+## Operación
+- Los pedidos nuevos de entrega por plataforma tienen PIN de recojo presentado por el repartidor, validado por el restaurante. El PIN cambia al asignar o renovar el repartidor, es único entre pedidos activos del establecimiento y se bloquea tras cinco intentos incorrectos. Los pedidos creados antes de esta migración siguen el flujo anterior.
+- El PIN de entrega permanece a cargo del cliente. El repartidor inicia la entrega solo después de confirmar el recojo.
+- Solo el comprador autenticado puede leer la última ubicación del repartidor asignado, desde recogido hasta entrega, cancelación o rechazo. No se expone la ubicación de repartidores sin un pedido en tránsito. Realtime acelera las actualizaciones; un sondeo cada 20 s recupera cambios al reconectar. Ubicación sin actualización superior a dos minutos se identifica como antigua. No se promete ubicación exacta en zonas sin GPS/conexión.
+- La celebración de entrega se reproduce una vez por pedido observado. La reseña se puede enviar desde el historial. El recordatorio de experiencia se abre en el inicio del cliente o al regresar a la app; se puede cerrar. Por defecto se pospone 6 h si se cierra y 15 min después de celebrar. El cliente puede enviar restaurante y repartidor juntos o de forma independiente. Solo valoraciones de 1–3 estrellas muestran comentario opcional. Las reseñas son de un solo envío por rol y pedido.
+## Google Maps
+La pantalla de seguimiento usa un iframe HTTPS servido en `https://descargas.pachaeats.com/tracking-map.html` para que la clave web de Google se pueda limitar al dominio real, en lugar de permitir WebViews localhost. El enlace no lleva coordenadas en la URL: las coordenadas se transmiten al marco cuando este confirma la disponibilidad de Google Maps, con origen y token comprobados. No se envía información de cliente, identificador de pedido, PIN o token de Supabase al marco.
+Para activar:
+1. En Google Cloud, habilitar facturación y **Maps JavaScript API** y **Routes API**.
+2. Crear una clave de navegador restringida a `https://descargas.pachaeats.com/*`, limitada a esas APIs; configurar cuotas y alertas. Nunca usar una credencial de servidor o service account.
+3. Crear ID de mapa JavaScript y configurar `assets/js/google-tracking-config.js` en main (y preview si se usa); mantener develop alineado. Esta clave web es pública por diseño y debe estar restringida. La clave e ID actualmente están vacíos.
+4. Publicar GitHub Pages. La APK consulta el marco remoto, por lo que la activación no requiere recompilar APK.
+5. Verificar mapa, marcador, ruta y tiempo de viaje. Google Routes consulta al comenzar y después como máximo cada dos minutos si el repartidor se desplazó 250 m, o cada cinco minutos; no se solicita una ruta por cada punto GPS. Si la API no está activada o falla, el mapa operativo usa OpenStreetMap/Leaflet, sin ETA de ruta inventada.
+## Pruebas
+- `npm test` y generación de los cuatro paquetes con `PE_NATIVE_PLATFORM=android`.
+- `supabase/tests/delivery_tracking_reviews_qa.sql`: prueba integrada con rollback, PIN directo bloqueado e incorrecto/correcto, localización con permiso del comprador, privacidad entre usuarios, cierre de seguimiento y reseñas/comentarios sin duplicados. Requiere un pedido QA entregado y repartidor libre con sesiones de prueba.
+- En Android real: comprobar que el botón Agregar no se desplaza, el resumen no pierde espacio, el PIN aparece solo al repartidor nuevo, el restaurante lo valida, Google Maps externo abre el destino correcto, GPS actualiza con pantalla bloqueada, celebrar una vez y mostrar reseña diferida, revisar el historial. Las APK son QA, no ventas reales.

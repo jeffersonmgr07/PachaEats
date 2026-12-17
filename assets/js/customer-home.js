@@ -102,7 +102,7 @@
       extras.append(node('h3','','Complementos opcionales'));
       for(const e of p.extras){const label=node('label','pe-extra-row');const check=node('input');check.type='checkbox';check.value=e.id;check.checked=!!line?.extraIds?.includes(e.id);check.addEventListener('change',updateProduct);label.append(check,node('span','',e.label),node('strong','',PE.money(e.priceCents/100)));extras.append(label);}
     }
-    updateProduct();productDialog.showModal();
+    updateProduct();productDialog.showModal();productDialog.querySelector(".pe-product-scroll").scrollTop=0;
   }
   $('product-close').addEventListener('click',()=>productDialog.close());
   $('qty-minus').addEventListener('click',()=>{if(qty>1)qty--;updateProduct();});

@@ -181,7 +181,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: qa-2026.12.17-profile-alerts-r1
+          RELEASE_TAG: qa-2026.12.17-delivery-tracking-r1
         shell: bash
         run: |
           set -euo pipefail
@@ -194,4 +194,4 @@ jobs:
             echo "QA release already exists; refusing to overwrite published binaries."
             exit 1
           fi
-          gh release create "$RELEASE_TAG" pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 16/12/2026 · perfiles, alertas y catálogo" --notes "Cuatro APK de prueba con nuevas alertas, perfiles, registro social, cashback consultable, CSV y ajustes del comercio. Pendiente validación en equipos físicos. Sin cobros reales."
+          gh release create "$RELEASE_TAG" pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 17/12/2026 · seguimiento, recojo y valoraciones" --notes "Cuatro APK de prueba con seguimiento GPS, nuevo PIN de recojo, valoraciones y mejoras visuales. Pendiente validación en equipos físicos. Sin cobros reales."
