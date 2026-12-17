@@ -1,0 +1,8 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const {reviewDate}=require('../assets/js/customer-reviews.js');
+const read=p=>fs.readFileSync(p,'utf8');
+test('fecha de reseña en Lima sin año',()=>assert.match(reviewDate('2026-12-17T16:34:00Z').replace(/\s+/g,' '),/^17 dic · 11:34 a\. ?m\.$/));
+test('admin tiene enlace separado por tipo y sin instalar aplicación',()=>{for(const f of ['portal','finanzas','politicas','entidades','repartidores-qa','soporte']){const s=read('admin/'+f+'.html');assert(s.includes('kind=merchant&amp;state=open'));assert(s.includes('kind=rider&amp;state=open'));assert(!s.includes('pe-install-menu'));assert(s.includes('Términos y políticas'));}});
+test('aprobación oculta registro y se consulta automáticamente mientras espera',()=>{const s=read('assets/js/merchant.js');assert(s.includes("$('merchant-intake').hidden=true;store=stores[0]"));assert(s.includes('setInterval(checkApproval,5000)'));assert(s.includes("data.available??true"));assert(s.includes("pe-availability-badge"));});
+test('selectores compartidos en los portales de los cuatro roles',()=>{for(const f of ['index.html','clientes/perfil.html','restaurantes/portal.html','repartidores/portal.html','admin/portal.html','admin/politicas.html','restaurantes/finanzas.html','repartidores/finanzas.html'])assert(read(f).includes('pacha-select.js'));assert(read('assets/js/pacha-select.js').includes("new Event('change'"));});
+test('manifest admin usa iconos negros independientes',()=>{const m=JSON.parse(read('manifest-admin.webmanifest'));for(const i of m.icons){assert(i.src.includes('admin-'));assert(fs.existsSync(i.src));}});

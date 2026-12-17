@@ -100,3 +100,13 @@ dialog{padding:0;max-height:90dvh;width:min(100%,520px);border-radius:22px;overf
 .pe-intake-reminder{border:1px solid #eed5bd;background:#fff8ef;padding:14px;border-radius:14px;margin:12px 0}
 .pe-intake-reminder p{margin:6px 0 10px}
 @media(max-width:360px){.pe-registration-panel{padding:14px}.pe-intake-grid,.pe-intake-phone{grid-template-columns:1fr;gap:0}}
+
+.pe-intake-grid label{display:grid;align-content:start;gap:4px;line-height:1.3}
+.pe-intake-grid label>span[data-doc-label]{white-space:nowrap}
+.pe-intake-grid .pe-pacha-select,#intake-form .pe-intake-grid input{margin-top:0}
+.pe-availability-row{display:flex;align-items:center;gap:8px;margin:15px 0 7px}
+#fields .pe-availability-badge{display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:8px;max-width:100%;padding:8px 12px;margin:0;border:1px solid #ddd;border-radius:999px;background:#f2f3f5;font-weight:700;font-size:13px;cursor:pointer}
+#fields .pe-availability-badge:has(input:checked){background:#e6f6eb;border-color:#b2dfc0;color:#167442}
+#fields .pe-availability-badge input{width:17px;height:17px;accent-color:#167442;margin:0}
+#fields .pe-availability-help,.group-editor .group-help-button{display:inline-grid;place-items:center;width:23px!important;height:23px!important;min-width:23px!important;min-height:23px!important;padding:0!important;border:1px solid #d4d4d8;border-radius:50%;background:#fff;color:#555;font:700 14px Georgia,serif;flex:0 0 23px}
+#availability-help{font-size:13px;color:#666;line-height:1.4}

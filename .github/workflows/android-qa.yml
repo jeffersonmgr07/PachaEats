@@ -28,6 +28,11 @@ on:
       - 'seguimiento-pedido.html'
       - 'scripts/delivery-ux-smoke.cjs'
       - 'tests/delivery-ux.test.js'
+      - 'assets/js/pacha-select.js'
+      - 'assets/css/pacha-select.css'
+      - 'assets/js/customer-reviews.js'
+      - 'scripts/pacha-polish-smoke.cjs'
+      - 'tests/pacha-polish.test.js'
       - 'repartidores/**'
       - 'restaurantes/**'
       - 'assets/css/merchant*.css'
@@ -70,6 +75,7 @@ jobs:
           node /tmp/pe-playwright/node_modules/playwright-core/cli.js install chromium --with-deps
           PE_PLAYWRIGHT_CORE=/tmp/pe-playwright/node_modules/playwright-core node scripts/merchant-registration-smoke.cjs
           PE_PLAYWRIGHT_CORE=/tmp/pe-playwright/node_modules/playwright-core PE_LEAFLET_ROOT=/tmp/pe-playwright/node_modules/leaflet node scripts/delivery-ux-smoke.cjs
+          PE_PLAYWRIGHT_CORE=/tmp/pe-playwright/node_modules/playwright-core node scripts/pacha-polish-smoke.cjs
   android-debug:
     strategy:
       fail-fast: false
@@ -205,7 +211,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: qa-2026.12.17-delivery-ux-r1
+          RELEASE_TAG: qa-2026.12.17-polish-r2
         shell: bash
         run: |
           set -euo pipefail
@@ -218,4 +224,4 @@ jobs:
             echo "QA release already exists; refusing to overwrite published binaries."
             exit 1
           fi
-          gh release create "$RELEASE_TAG" pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 17/12/2026 · seguimiento y experiencia de reparto" --notes "Cuatro APK QA con seguimiento visual, OpenStreetMap, ofertas y servicios de reparto, PIN y confirmación de recojo. Conserva el registro de restaurantes y el flujo previo. Pendiente validación en equipos físicos. Sin cobros reales."
+          gh release create "$RELEASE_TAG" pacha-eats-merchant-qa.apk pacha-eats-rider-qa.apk pacha-eats-customer-qa.apk pacha-eats-admin-qa.apk SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "Pacha Eats Android QA — 17/12/2026 · administración, registro y valoraciones" --notes "Cuatro APK QA con seguimiento y reparto previos, administración compacta, registro y aprobación automática, selectores Pacha Eats, valoraciones, cashback y documentos legales en borrador. Pendiente validación en equipos físicos. Sin cobros reales."

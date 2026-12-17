@@ -1,9 +1,11 @@
 (function(root){
 'use strict';
+const reviewDate=value=>{const d=new Date(value);if(Number.isNaN(+d))return '';const date=new Intl.DateTimeFormat('es-PE',{day:'numeric',month:'short',timeZone:'America/Lima'}).format(d).replace(/\./g,'');const time=new Intl.DateTimeFormat('es-PE',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'America/Lima'}).format(d);return date+' · '+time;};
 const canReview=o=>o?.status==='delivered'&&(!o.restaurant_rating||(o.rider_assigned&&!o.rating));
 const completedAt=o=>[...(o.history||[])].reverse().find(e=>e.status==='delivered')?.at||o.updated_at||o.created_at;
 const nextReview=(rows,now,snoozed)=>rows.filter(o=>canReview(o)&&(!snoozed(o.id)||snoozed(o.id)<=now)).sort((a,b)=>new Date(completedAt(b))-new Date(completedAt(a)))[0];
-if(typeof module!=='undefined'&&module.exports){module.exports={canReview,completedAt,nextReview};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={canReview,completedAt,nextReview,reviewDate};return;}
+const assetRoot=document.currentScript?.src?new URL('../../',document.currentScript.src):new URL('https://pachaeats.com/preview/');
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const key=id=>'pe_review_later_v1:'+id;
 function snooze(id,ms=6*3600000){try{localStorage.setItem(key(id),String(Date.now()+ms));}catch{}}
@@ -13,14 +15,17 @@ function open(order,onSaved=()=>{}){
  if(!canReview(order)||dialog?.open||document.querySelector('dialog[open]'))return false;
  const d=node('dialog','pe-review-sheet');dialog=d;d.setAttribute('aria-labelledby','pe-review-title');
  const form=node('form','pe-review-form'),head=node('div','pe-review-head'),title=node('h2','','¿Cómo fue tu experiencia?');title.id='pe-review-title';
- const close=node('button','pe-review-close','×');close.type='button';close.setAttribute('aria-label','Cerrar');head.append(title,close);form.append(head,node('p','pe-review-date',order.business_name.replace(/\s*\(prueba\)\s*$/i,'')+' · '+new Date(completedAt(order)).toLocaleDateString('es-PE',{dateStyle:'long',timeZone:'America/Lima'})));
+ const close=node('button','pe-review-close','×');close.type='button';close.setAttribute('aria-label','Cerrar');head.append(title,close);form.append(head);
+ const brand=node('div','pe-review-brand'),logo=node('span','pe-review-logo',String(order.business_name||'Pacha Eats').trim().slice(0,1).toUpperCase());logo.setAttribute('aria-label',order.business_name||'Restaurante');const url=String(order.business_logo||'');
+ if(url.startsWith('https://')||(/^assets\/img\//.test(url)&&!url.includes('..'))){const image=node('img','pe-review-logo-img');image.src=url.startsWith('https://')?url:new URL(url,assetRoot).href;image.alt=order.business_name||'Restaurante';image.onerror=()=>image.remove();image.onload=()=>{logo.textContent='';logo.append(image);};}
+ brand.append(logo,node('span','pe-review-date',reviewDate(completedAt(order))));form.append(brand);
  const values={restaurant:null,rider:null},comments={};
  function group(role,label,existing){
   const field=node('fieldset','pe-review-group');field.append(node('legend','',label));
   if(existing){field.append(node('p','pe-review-rated','★ '+existing+' / 5 · Valoración enviada'));form.append(field);return;}
   const stars=node('div','pe-review-stars');stars.setAttribute('role','group');stars.setAttribute('aria-label',label);
   const comment=node('textarea','pe-review-comment');comment.placeholder='Déjanos tus comentarios (opcional)';comment.maxLength=500;comment.setAttribute('aria-label','Comentarios: '+label);comment.hidden=true;comments[role]=comment;
-  for(let i=1;i<=5;i++){const b=node('button','pe-review-star','☆');b.type='button';b.setAttribute('aria-label',i+(i===1?' estrella':' estrellas'));b.setAttribute('aria-pressed','false');b.onclick=()=>{values[role]=i;Array.from(stars.children).forEach((s,j)=>{s.textContent=j<i?'★':'☆';s.setAttribute('aria-pressed',String(j===i-1));});comment.hidden=i>3;if(i>3)comment.value='';save.disabled=false;};stars.append(b);}
+  for(let i=1;i<=5;i++){const b=node('button','pe-review-star');b.append(node('span','pe-star-shape'));b.type='button';b.setAttribute('aria-label',i+(i===1?' estrella':' estrellas'));b.setAttribute('aria-pressed','false');b.onclick=()=>{values[role]=i;Array.from(stars.children).forEach((s,j)=>{s.classList.toggle('is-filled',j<i);s.setAttribute('aria-pressed',String(j===i-1));});comment.hidden=i>3;if(i>3)comment.value='';save.disabled=false;};stars.append(b);}
   field.append(stars,comment);form.append(field);
  }
  group('restaurant','Restaurante',order.restaurant_rating);if(order.rider_assigned)group('rider','Repartidor',order.rating);

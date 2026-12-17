@@ -11,19 +11,19 @@
   "theme_color": "#e21f0c",
   "icons": [
     {
-      "src": "assets/pwa/icon-192.png",
+      "src": "assets/pwa/admin-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/pwa/icon-512.png",
+      "src": "assets/pwa/admin-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/pwa/icon-512-maskable.png",
+      "src": "assets/pwa/admin-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -35,7 +35,7 @@
       "url": "./admin/portal.html",
       "icons": [
         {
-          "src": "assets/pwa/icon-192.png",
+          "src": "assets/pwa/admin-192.png",
           "sizes": "192x192",
           "type": "image/png",
           "purpose": "any"
@@ -47,7 +47,7 @@
       "url": "./admin/portal.html?view=orders",
       "icons": [
         {
-          "src": "assets/pwa/icon-192.png",
+          "src": "assets/pwa/admin-192.png",
           "sizes": "192x192",
           "type": "image/png",
           "purpose": "any"
