@@ -3,11 +3,14 @@
   'use strict';
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const matches = (value, term) => normalize(value).includes(normalize(term));
+  const homeCategories=Object.freeze([{name:'Alitas',image:'assets/img/categorias/Alitas.png'},{name:'Chifa',image:'assets/img/productos/pacha-wok/arroz-chaufa.webp'},{name:'Pizzas',icon:'🍕'},{name:'Hamburguesas',image:'assets/img/categorias/Hamburguesas.png'},{name:'Combos',image:'assets/img/categorias/Familiares.png'},{name:'Mercado',icon:'🛒'}]);
+  const categoryAliases={Alitas:['alita'],Chifa:['chifa','chaufa','wok','aeropuerto','wantan','wanton','chijaukay','tipakay','tallarin saltado'],Pizzas:['pizza'],Hamburguesas:['hamburguesa','burger'],Combos:['combo','banquete','familiar','duo'],Mercado:['mercado','market','abarrote','supermercado']};
+  function categoryMatch(value,filter){return (categoryAliases[filter]||[filter]).some(x=>matches(value,x));}
   function selectCatalog(restaurants, products, term, filter) {
     const byId = new Map(restaurants.map(r => [r.id, r]));
     const searchable = p => [p.name,p.category,p.description,byId.get(p.restaurantId)?.name].join(' ');
     const active = products.filter(p => p.available !== false);
-    const chosen = active.filter(p => matches(searchable(p),term) && (!filter || (filter === 'prime' ? p.primeDeal : matches(searchable(p),filter))));
+    const chosen = active.filter(p => matches(searchable(p),term) && (!filter || (filter === 'prime' ? p.primeDeal : categoryMatch([searchable(p),['Mercado','Chifa'].includes(filter)?byId.get(p.restaurantId)?.category:''].join(' '),filter))));
     const related = new Set(chosen.map(p=>p.restaurantId));
     const stores = restaurants.filter(r => related.has(r.id) || (!filter && matches([r.name,r.category,r.address,...(r.tags||[])].join(' '),term)));
     return {stores,products:chosen};
@@ -17,7 +20,7 @@
     const menu=store?products.filter(p=>p.restaurantId===store.id&&p.available!==false):[];
     return {store,menu,categories:[...new Set(menu.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'}))};
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { normalize, selectCatalog, resolveMenu }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { normalize, selectCatalog, resolveMenu, homeCategories }; return; }
   const $ = id => document.getElementById(id);
   const storageKey = 'pe_customer_address_v1';
   const live=window.PEBackend?.live===true;
@@ -66,7 +69,7 @@
   function filterButton(name,value,category) {
     const b=node('button',category?'pe-category':'pe-filter');b.type='button';
     b.dataset.filter=value;b.setAttribute('aria-pressed',String(state.filter===value));
-    if(category)b.append(image(category.image,''));
+    if(category){if(category.image)b.append(image(category.image,''));else {const symbol=node('span','pe-category-symbol',category.icon);symbol.setAttribute('aria-hidden','true');b.append(symbol);}}
     b.append(node('span','',name));
     b.addEventListener('click',()=>{state.filter=state.filter===value?'':value;render();});
     return b;
@@ -99,7 +102,7 @@
       extras.append(node('h3','','Complementos opcionales'));
       for(const e of p.extras){const label=node('label','pe-extra-row');const check=node('input');check.type='checkbox';check.value=e.id;check.checked=!!line?.extraIds?.includes(e.id);check.addEventListener('change',updateProduct);label.append(check,node('span','',e.label),node('strong','',PE.money(e.priceCents/100)));extras.append(label);}
     }
-    updateProduct();productDialog.showModal();
+    updateProduct();productDialog.showModal();productDialog.querySelector(".pe-product-scroll").scrollTop=0;
   }
   $('product-close').addEventListener('click',()=>productDialog.close());
   $('qty-minus').addEventListener('click',()=>{if(qty>1)qty--;updateProduct();});
@@ -166,8 +169,8 @@
       await PE.load();
       PE.data.restaurants=PE.data.restaurants.map(r=>({...r,name:r.name.replace(/\s*\(prueba\)\s*$/i,'')}));
       if(live){$('offers-title').textContent='Platos disponibles';}
-      $('categories').replaceChildren(...PE.data.categories.slice().sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'})).map(c=>filterButton(c.name,c.filter||c.name,c)));
-      $('home-filters').replaceChildren(...[['Todos',''],['Chifa','Chifa'],['Alitas','Alitas'],['Pollos','Pollos'],...(live?[]:[['Promociones','prime']])].map(([n,v])=>filterButton(n,v)));
+      $('categories').replaceChildren(...homeCategories.map(c=>{const real=PE.data.categories.find(x=>normalize(x.name)===normalize(c.name)&&x.image&&!x.image.includes('Logo1.png'));return filterButton(c.name,c.name,real?{...c,image:real.image}:c);}));
+      $('home-filters').replaceChildren(...[['Todos',''],...homeCategories.map(c=>[c.name,c.name]),...(live?[]:[['Promociones','prime']])].map(([n,v])=>filterButton(n,v)));
       if(isMenu){
         const {store,categories}=resolveMenu(PE.data.restaurants,PE.data.products,selectedStore);
         renderStoreDetail(store);$('menu-filters').hidden=false;
@@ -182,3 +185,4 @@
   $('home-retry').addEventListener('click',load);
   load();
 })();
+
