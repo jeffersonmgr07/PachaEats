@@ -1,7 +1,7 @@
 -- Run only against QA. All changes are rolled back.
 begin;
 do $$
-declare o private.pe_orders_qa%rowtype; merchant uuid; merchant_session uuid; rider_session uuid; answer jsonb; exposed int; wrong_customer uuid;
+declare o private.pe_orders_qa%rowtype; merchant uuid; merchant_session uuid; rider_session uuid; answer jsonb; exposed int; wrong_customer uuid; administrator uuid;
 begin
  select x.* into o from private.pe_orders_qa x join private.pe_riders_qa r on r.user_id=x.rider_id where x.fulfillment='platform' and x.status='delivered' and r.status='approved' and not exists(select 1 from private.pe_orders_qa a where a.rider_id=x.rider_id and a.status not in ('delivered','rejected','cancelled')) and exists(select 1 from private.pe_business_members m join private.pe_user_roles ur on ur.user_id=m.user_id join auth.sessions ses on ses.user_id=m.user_id where m.business_id=x.business_id and ur.role='merchant' and m.role in ('owner','manager') and (ses.not_after is null or ses.not_after>now())) limit 1;
  if not found then raise exception 'QA fixture unavailable: requires completed platform order and free rider';end if;
@@ -30,6 +30,12 @@ begin
  answer=private.pe_customer_review_qa(o.id,3,5,'Comentario de prueba','No guardar');if answer->>'ok'<>'true' then raise exception 'Rating failed';end if;
  perform private.pe_customer_review_qa(o.id,5,1,null,'No duplicar');
  if not exists(select 1 from private.pe_restaurant_ratings_qa where order_id=o.id and stars=3 and comment='Comentario de prueba') or not exists(select 1 from private.pe_rider_ratings_qa where order_id=o.id and stars=5 and comment is null) then raise exception 'Rating comment/duplicate rules failed';end if;
+ select user_id into administrator from private.pe_user_roles where role='superadmin' limit 1;
+ if administrator is not null then
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',administrator,'role','authenticated','aal','aal2')::text,true);
+ answer=private.pe_admin_insights_qa('ratings',o.business_id,'all','merchant',0,100);
+ if not exists(select 1 from jsonb_array_elements(answer->'rows') j where j->>'order_id'=o.id::text and j->>'comment'='Comentario de prueba') then raise exception 'Admin feedback unavailable';end if;
+ end if;
 end $$;
-select 'PIN, GPS, RLS, entrega, valoración comprobados (rollback)' as result;
+select 'PIN, GPS, RLS, entrega, valoración y consulta administrativa comprobados (rollback)' as result;
 rollback;

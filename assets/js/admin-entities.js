@@ -5,7 +5,7 @@ function openDetail(label,mode){
  async function load(offset=0){const seq=++drillSeq;$('drill-status').textContent='Cargando…';$('drill-rows').replaceChildren();$('drill-pager').replaceChildren();try{
  const section=mode==='rating'?'ratings':mode==='audit'?'audit':'orders',filter=mode==='orders'?'all':mode==='closed'?'closed':'delivered';
  const data=await PEAdminUI.insight(db,section,{id,kind,filter,offset});if(seq!==drillSeq||!dialog.open)return;
- $('drill-rows').replaceChildren(...data.rows.map(x=>{if(section==='orders')return PEAdminUI.orderCard(x,kind,mode);const a=el('article');if(section==='ratings'){a.append(el('h2',x.customer_name),el('p',x.stars+' / 5 · '+x.code),el('small',PEAdminUI.date(x.created_at)));}else a.append(el('h2',x.action),el('p',x.reason),el('small',PEAdminUI.date(x.created_at)));return a;}));
+ $('drill-rows').replaceChildren(...data.rows.map(x=>{if(section==='orders')return PEAdminUI.orderCard(x,kind,mode);const a=el('article');if(section==='ratings'){a.append(el('h2',x.customer_name),el('p',x.stars+' / 5 · '+x.code),el('small',PEAdminUI.date(x.created_at)));if(x.comment)a.append(el('p',x.comment));}else a.append(el('h2',x.action),el('p',x.reason),el('small',PEAdminUI.date(x.created_at)));return a;}));
  $('drill-status').textContent=data.total?data.total+' registros':'Sin registros para esta sección.';PEAdminUI.pagination($('drill-pager'),Number(data.total),offset,50,load);
  }catch(e){if(seq===drillSeq)$('drill-status').textContent='No se pudo cargar: '+e.message;}}
  load();
