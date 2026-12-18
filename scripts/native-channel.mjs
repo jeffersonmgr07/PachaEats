@@ -18,6 +18,16 @@ export function configureAndroidChannel(nativeDir,appId,role){
     public void onCreate(android.os.Bundle state) {
         if (android.os.Build.VERSION.SDK_INT >= 26) {
             android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+            // Ordinary application notices: independent from high-priority work alarms.
+            if (nm != null && nm.getNotificationChannel("pe_application_notices_v1") == null) {
+                android.app.NotificationChannel notice = new android.app.NotificationChannel("pe_application_notices_v1", "Avisos de solicitud", android.app.NotificationManager.IMPORTANCE_DEFAULT);
+                notice.setDescription("Actualizaciones de solicitud y otros avisos informativos");
+                notice.enableVibration(false);
+                notice.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
+                android.media.AudioAttributes normal = new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+                notice.setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION), normal);
+                nm.createNotificationChannel(notice);
+            }
             if (nm != null && nm.getNotificationChannel("${id}") == null) {
                 android.app.NotificationChannel old = nm.getNotificationChannel("${id.replace('_v4','_v3')}");
                 int importance=old==null?android.app.NotificationManager.IMPORTANCE_HIGH:old.getImportance();

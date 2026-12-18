@@ -3,7 +3,7 @@ const {nearby,distanceKm}=require('../assets/js/rider-nearby.js');
 const {homeCategories,selectCatalog}=require('../assets/js/customer-home.js');
 const read=p=>fs.readFileSync(p,'utf8');
 test('customer categories order and meaningful filters',()=>{
- assert.deepEqual(homeCategories.map(c=>c.name),['Alitas','Chifa','Pizzas','Hamburguesas','Combos','Mercado']);
+ assert.deepEqual(homeCategories.map(c=>c.name),['Alitas','Chifa','Pizzas','Hamburguesas','Combos','Mercado','Farmacia']);
  const stores=[{id:'x',name:'Local de comidas',category:'Comercio'},{id:'y',name:'Mi mercado',category:'Market'}],products=[{id:'1',restaurantId:'x',category:'Dúos',name:'Dúo familiar'},{id:'2',restaurantId:'x',name:'Pizza artesanal'},{id:'3',restaurantId:'y',name:'Leche'}];
  for(const [filter,id] of [['Combos','1'],['Pizzas','2'],['Mercado','3']])assert.deepEqual(selectCatalog(stores,products,'',filter).products.map(p=>p.id),[id]);
 });
