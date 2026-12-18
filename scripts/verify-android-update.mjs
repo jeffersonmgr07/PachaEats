@@ -3,13 +3,12 @@ import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {roles} from './native-roles.mjs';
 
-// qa-2026.12.17-polish-r2, versionCode 1. Certificate SHA-256 from run
-// 50074018286, matched to release assets by their binary SHA-256.
+// Stable QA keys from the 18 Dec 2026 clean installation, versionCode 1.
 export const certificates = Object.freeze({
-  "merchant": "209b8b598340de44a46022113565c360f2c2ea22f4088893a4ed4617220fb669",
-  "rider": "76bbe0b9944449fb407407d789406b698450e4233a2546d164fefc0747945d2c",
-  "customer": "d9d8c3a803424a4564ce5d7d404507d648453c7a4e6cdc0b9fca7b401a491740",
-  "admin": "8a48d99b732e86e3ca07e4928081ba9d951d68b6b3aa8e5b1609181b9c4a2084"
+  "admin": "63942d993d43a10d77de298f8fb30d13eae23e0f65d8f1f8f9333473dfaf354a",
+  "merchant": "ebcdb675fa14ee6d6692ea51e57f40d31577db83502d803184a04abdf5716dfe",
+  "customer": "c1dc8d1e5bbe92d8f3e5f93303d3ac1db771211e62499817ac9e7b160331d38a",
+  "rider": "4a31e49ab420dec83626f01a9c7003647b4565ed4828ea58d51f9ecee9846115"
 });
 export function checkUpdate(role, badging, verification) {
   const pkg = /^package: name='([^']+)' versionCode='(\d+)'/m.exec(badging);
@@ -17,7 +16,7 @@ export function checkUpdate(role, badging, verification) {
   if (!Object.hasOwn(roles,role) || pkg?.[1] !== roles[role].appId)
     throw Error('Paquete incorrecto o ausente');
   if (signers.length !== 1 || signers[0][1].toLowerCase() !== certificates[role])
-    throw Error('Firma incompatible con la APK del 17/12/2026');
+    throw Error('Firma incompatible con la APK del 18/12/2026');
   if (Number(pkg[2]) <= 1) throw Error('Incrementar versionCode para publicar');
 }
 
