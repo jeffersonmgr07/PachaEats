@@ -1,0 +1,12 @@
+.pe-evidence-dialog{width:min(94vw,540px);max-height:88dvh;padding:18px;border:0;border-radius:18px;color:#20212a;overflow:auto}
+.pe-evidence-dialog::backdrop{background:#16131b80}
+.pe-evidence-dialog>button{float:right;padding:8px 14px}
+.pe-evidence{clear:both;overflow-wrap:anywhere}
+.pe-evidence section{border-top:1px solid #e4e4e8;margin:12px 0;padding:14px 0}
+.pe-evidence strong,.pe-evidence small{display:block;margin:4px 0}
+.pe-evidence small{font-size:13px;line-height:1.45}
+.pe-evidence img{display:block;max-width:100%;height:auto;margin:10px auto}
+.pe-evidence input,.pe-evidence label,.pe-evidence select,.pe-evidence textarea,.pe-evidence button{display:block;width:100%;margin:10px 0;font-size:15px}
+.pe-evidence textarea,.pe-evidence select{padding:10px;border:1px solid #ccc;border-radius:10px;background:#fff;color:#20212a}
+.pe-evidence [role=status]{color:#92311c}
+.pe-evidence[aria-busy=true] button,.pe-evidence button:disabled{pointer-events:none;opacity:.5}

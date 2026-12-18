@@ -81,3 +81,26 @@ test('informational push opt-in checks account, disable does not unregister Fire
  current='user-a';await button.onclick();assert.equal(registered,2);assert.equal(button.textContent,'Desactivar avisos');assert.equal(calls.at(-1)[1].p_token,'synthetic-token');
  await button.onclick();assert.equal(button.textContent,'Activar avisos');assert.equal(calls.at(-1)[1].p_disable,true);assert.equal(registered,2);
 });
+test('demand hides low counts, malformed data, excluded and unmapped zones',()=>{
+ const {demand}=require('../assets/js/pe-coverage.js');
+ const zone={boundary:{},orders_30d:25};
+ for(const n of [null,0,4,'10',NaN,-5,5.1])assert.equal(demand({...zone,orders_30d:n}).label,'Datos insuficientes');
+ assert.equal(demand({...zone,excluded:true}),null);assert.equal(demand({...zone,boundary:null}),null);
+ assert.equal(new Set([5,20,50,100].map(n=>demand({...zone,orders_30d:n}).color)).size,4);
+ assert.equal(demand(zone).label,'25 pedidos');
+});
+test('only pending evidence may be uploaded and only administrators review submitted photos',()=>{
+ const {actions}=require('../assets/js/pe-evidence.js');
+ for(const state of ['requested','observed']){
+  assert.deepEqual(actions(state,false,true),['upload']);assert.deepEqual(actions(state,true,true),[]);
+ }
+ assert.deepEqual(actions('sent',true,true),['view','accept','observe']);
+ for(const admin of [true,false]){
+  assert.deepEqual(actions('accepted',admin,true),[]);assert.deepEqual(actions('sent',admin,false),[]);
+ }
+ assert.deepEqual(actions('sent',false,true),[]);
+});
+test('evidence rejects nonimages and oversize input before decoding',async()=>{
+ const {compress}=require('../assets/js/pe-evidence.js');
+ for(const file of [null,{type:'image/svg+xml',size:10},{type:'image/png',size:10485761}])await assert.rejects(compress(file),/Selecciona una foto/);
+});

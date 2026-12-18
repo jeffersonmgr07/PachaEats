@@ -5,3 +5,10 @@
 #coverage-save:disabled{opacity:.5}
 #coverage-list article{display:flex;justify-content:space-between;gap:10px;align-items:center}
 #coverage-list article p{margin:0;font-size:13px}
+#demand-map{height:clamp(230px,42vh,380px);border-radius:12px;z-index:0}
+#demand-legend{display:flex;flex-wrap:wrap;gap:8px 15px;margin:12px 0;font-size:12px}
+#demand-legend span{display:flex;align-items:center;gap:5px}
+#demand-legend span:before{content:'';display:block;width:13px;height:13px;background:var(--shade);border-radius:3px}
+#coverage-list button{padding:7px 11px;margin-top:7px;font-size:13px}
+#coverage-list strong{max-width:45%;text-align:right;font-size:14px}
+#demand-detail{font-weight:650}
