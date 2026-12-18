@@ -133,6 +133,7 @@ jobs:
             gradle-qa-v2-${{ runner.os }}-${{ hashFiles('package.json', 'scripts/native-platform.mjs') }}-
       - name: Compile QA debug APK
         env:
+          PE_QA_RUN_NUMBER: ${{ github.run_number }}
           CACHE_MATCHED: ${{ steps.gradle-cache.outputs.cache-matched-key }}
         run: |
           set -euo pipefail
@@ -163,6 +164,7 @@ jobs:
           "$TOOLS/aapt" dump badging "$APK" > /tmp/pe-package.txt
           sed -n '1p' /tmp/pe-package.txt
           grep -F "package: name='$EXPECTED'" /tmp/pe-package.txt
+          grep -F "versionCode='$((GITHUB_RUN_NUMBER + 1))'" /tmp/pe-package.txt
           "$TOOLS/apksigner" verify --print-certs "$APK"
           if [[ "$PE_MOBILE_ROLE" != admin ]]; then
             "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml > /tmp/pe-auth-manifest.txt

@@ -26,3 +26,14 @@ test('Android QA checks every artifact and blocks missing binaries',async()=>{
     return run(cmd,args);
   }),/rider: missing/);
 });
+test('QA build numbers increase and stay identical across retries',async()=>{
+  const {qaVersion} = await import('../scripts/native-qa-version.mjs');
+  const fixture = 'defaultConfig {\r\n    versionCode 1\r\n    versionName "1.0"\r\n}';
+  const updated = qaVersion(fixture,'107');
+  assert.equal(updated,fixture.replace('versionCode 1','versionCode 108'));
+  assert.equal(qaVersion(updated,'107'),updated);
+  assert.equal(qaVersion(updated,'108'),updated.replace('108','109'));
+  for(const invalid of ['0','-1','1.5','2100000000','']) assert.throws(()=>qaVersion(fixture,invalid));
+  assert.throws(()=>qaVersion('','1'));
+  assert.throws(()=>qaVersion(fixture+'\n'+fixture,'1'));
+});
