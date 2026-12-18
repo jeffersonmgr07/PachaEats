@@ -1,4 +1,12 @@
--- Run after all five candidate migrations inside a transaction; use only synthetic accounts.
+-- Standalone QA regression. Never persist test users, role changes, or test evidence.
+begin;
+set local lock_timeout='3s';
+set local statement_timeout='30s';
+do $$begin
+ if exists(select 1 from private.pe_application_push_devices_qa) or exists(select 1 from private.pe_application_push_control_qa where enabled) then
+  raise exception 'Usa una base aislada sin dispositivos para esta prueba de cola';
+ end if;
+end $$;
 do $$
 declare market_user uuid:=gen_random_uuid(); pharmacy_user uuid:=gen_random_uuid(); rider_user uuid:=gen_random_uuid(); market_session uuid:=gen_random_uuid(); pharmacy_session uuid:=gen_random_uuid(); rider_session uuid:=gen_random_uuid(); admin uuid:=gen_random_uuid(); admin_session uuid; market_id uuid; pharmacy_id uuid; a jsonb; result jsonb; p jsonb;
  base jsonb:='{"name":"QA comercio sintético","contact":"Titular de prueba","registration_type":"natural","document_type":"DNI","document_number":"00000001","phone_country":"PE","phone":"900000001","fiscal_country":"PE","fiscal_ubigeo":"150123","fiscal_address":"Dirección fiscal ficticia"}';
@@ -97,3 +105,5 @@ begin
  execute 'reset role';
 end $$;
 select 'Documentos de comercio y repartidor, control MFA, mercados, bloqueo farmacia, avisos, seguimiento no crítico, academia, cobertura y cola push comprobados' as result;
+
+rollback;

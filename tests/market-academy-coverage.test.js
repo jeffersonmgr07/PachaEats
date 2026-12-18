@@ -23,9 +23,9 @@ test('new pages are packaged only for the authorized role and link to existing p
  for(const [p,role] of Object.entries(pages)){assert(fs.existsSync(p));assert(prep.includes('"'+p+'"'));for(const other of ['admin','merchant','rider','customer'])assert.equal(includePage(p,other),other===role);}
 });
 test('new SQL keeps pharmacy activation locked and coverage in drafts',()=>{
- const m=fs.readFileSync('supabase/migrations/20261218000100_merchant_verticals_and_inbox_qa.sql','utf8');
+ const m=fs.readFileSync('supabase/migrations/20261218184051_merchant_verticals_and_inbox_qa.sql','utf8');
  assert.match(m,/new.status='active' and new.category in \('Farmacia','Botica'\)/);
- const c=fs.readFileSync('supabase/migrations/20261218000300_coverage_demand_drafts_qa.sql','utf8');
+ const c=fs.readFileSync('supabase/migrations/20261218184110_coverage_demand_drafts_qa.sql','utf8');
  assert.match(c,/d.customers>=5/);assert.match(c,/'manchay','Manchay \(sin cobertura\)',true/);assert(!c.includes('pe_quote_delivery_qa'));
  for(const p of ['pe-academy.js','pe-coverage.js','pe-application-inbox.js'])new Function(fs.readFileSync('assets/js/'+p,'utf8'));
 });
@@ -37,7 +37,7 @@ test('results-program example never increases noneligible commission or charges 
  assert.equal(evaluate({baselineCents:10000,salesCents:10000,eligibleCents:20000}),null);
 });
 test('conditional approval preserves original merchant and rider gates',()=>{
- const s=fs.readFileSync('supabase/migrations/20261218000400_noncritical_followups_qa.sql','utf8');
+ const s=fs.readFileSync('supabase/migrations/20261218184113_noncritical_followups_qa.sql','utf8');
  assert.match(s,/perform private\.pe_rider_review_qa\(p_id,true\)/);
  assert.match(s,/perform private\.pe_admin_merchant_review_qa\(p_id,'approve'/);
  assert.match(s,/auth\.jwt\(\)->>'aal'/);
@@ -103,4 +103,27 @@ test('only pending evidence may be uploaded and only administrators review submi
 test('evidence rejects nonimages and oversize input before decoding',async()=>{
  const {compress}=require('../assets/js/pe-evidence.js');
  for(const file of [null,{type:'image/svg+xml',size:10},{type:'image/png',size:10485761}])await assert.rejects(compress(file),/Selecciona una foto/);
+});
+test('returns change qualification and cannot be applied against an unrelated group',()=>{
+ const {scenario}=require('../assets/js/pe-performance-program.js');
+ const base={baselineCents:10000,salesCents:30000,eligibleCents:10000};
+ assert.equal(scenario(base).extra,500);
+ assert.equal(scenario({...base,refundOther:1}).gap,1);
+ assert.equal(scenario({...base,refundEligible:1}).extra,0);
+ assert.equal(scenario({...base,refundOther:20001}),null);
+ assert.equal(scenario({...base,refundEligible:10001}),null);
+ assert.equal(scenario({...base,refundOther:-1}),null);
+});
+test('comparison periods include both dates and handle leap years and changes of year',()=>{
+ const {comparable}=require('../assets/js/pe-performance-program.js');
+ assert.deepEqual(comparable('2024-03-01','2024-03-02'),{start:'2024-02-28',end:'2024-02-29',days:2});
+ assert.deepEqual(comparable('2027-01-01','2027-01-01'),{start:'2026-12-31',end:'2026-12-31',days:1});
+ assert.equal(comparable('2026-02-29','2026-03-01'),null);
+ assert.equal(comparable('2027-01-02','2027-01-01'),null);
+});
+test('QA SQL fixture is transaction-scoped and uses no existing admin session',()=>{
+ const script=fs.readFileSync('supabase/tests/market_academy_coverage_qa.sql','utf8');
+ assert.match(script,/^begin;/m);assert.match(script,/rollback;\s*$/);
+ assert.match(script,/admin uuid:=gen_random_uuid/);
+ assert.doesNotMatch(script,/select user_id into admin/i);
 });

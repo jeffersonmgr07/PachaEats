@@ -92,5 +92,8 @@ root.PEEvidence={open(kind,a){
  dialog.onclose=()=>{clear();dialog.remove();};dialog.showModal();
 }};
 const panel=document.getElementById('evidence-panel');
-if(panel)mount(panel,document.body.dataset.audience,null);
+if(panel){
+ mount(panel,document.body.dataset.audience,null);
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+}
 })(typeof window==='undefined'?globalThis:window);

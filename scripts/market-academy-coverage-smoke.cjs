@@ -44,7 +44,7 @@ const leaflet=`window.L={map:(id)=>{let click;const node=document.getElementById
   await page.locator('#evidence-panel').getByText('En revisión',{exact:true}).waitFor();
   await go('/admin/cobertura.html');await page.getByText('Manchay (sin cobertura)',{exact:true}).last().waitFor();const map=page.locator('#coverage-map');for(const position of [{x:30,y:30},{x:140,y:30},{x:140,y:140}])await map.click({position});await page.locator('#coverage-reason').fill('Borrador sintético');await page.getByRole('button',{name:'Guardar borrador'}).click();await page.getByText('Borrador guardado. La cobertura operativa no ha cambiado.').waitFor();
   await page.getByRole('button',{name:'Ver Pachacámac Cercado en mapa'}).click();
-  await page.locator('#demand-detail').getByText('Pachacámac Cercado · Datos insuficientes').waitFor();
+  await page.locator('#demand-detail').filter({hasText:'Pachacámac Cercado · Datos insuficientes'}).waitFor();
   await go('/admin/programa-resultados.html');await page.locator('[name=baseline]').fill('100');await page.locator('[name=sales]').fill('300');await page.locator('[name=eligible]').fill('100');await page.getByRole('button',{name:'Simular'}).click();await page.getByText(/Meta alcanzada.*S\/ 35.00/).waitFor();
   assert.deepEqual(errors,[]);console.log('5 pantallas QA: flujo de publicación, capacitación, avisos, mapa simulado y ventas; sin desborde móvil.');
  }finally{await browser?.close();server.close();}
