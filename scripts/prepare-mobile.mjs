@@ -72,8 +72,10 @@ for(const p of pages.filter(p=>p.endsWith('.html')&&includePage(p,role))){
  if(role==='customer'&&['clientes/perfil.html','clientes/favoritos.html','clientes/notificaciones.html','clientes/politicas.html','clientes/soporte.html','clientes/direcciones.html'].includes(p)){
   html=html.replace('</head>','<link rel="stylesheet" href="/assets/css/customer-review.css?v=20261217-ui3"></head>').replace('</body>','<script src="/assets/js/customer-reviews.js?v=20261217-ui3"></script><script>PEReviews.startReminder(false)</script></body>');
  }
- if((role==='merchant'||role==='rider')&&p.startsWith(role==='merchant'?'restaurantes/':'repartidores/')&&!/\/(capacitacion|notificaciones)\.html$/.test(p)){
-  html=html.replace('</body>','<script src="/assets/js/operational-session.js"></script><script src="/assets/js/native-onboarding.js"></script><script src="/assets/js/native-push-qa.js"></script><script src="/assets/js/native-order-tap.js"></script></body>');
+ if((role==='merchant'||role==='rider')&&p.startsWith(role==='merchant'?'restaurantes/':'repartidores/')){
+  // Inbox and learning pages must also handle taps, but must not acquire an operational session.
+  if(!/\/(capacitacion|notificaciones)\.html$/.test(p))html=html.replace('</body>','<script src="/assets/js/operational-session.js"></script><script src="/assets/js/native-onboarding.js"></script><script src="/assets/js/native-push-qa.js"></script></body>');
+  html=html.replace('</body>','<script src="/assets/js/native-order-tap.js"></script></body>');
  }
  await writeFile(file,html);
 }

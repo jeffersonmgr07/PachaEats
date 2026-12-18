@@ -56,6 +56,23 @@ async function dispatchRider(){
  }));
  return {claimed:results.length,sent:results.filter(x=>x.outcome==="sent").length,failed:results.filter(x=>x.outcome!=="sent").length,acknowledged:results.filter(x=>x.ack).length};
 }
+// Independent informational queue; fixed event titles, no order alarm or private note content.
+async function dispatchApplication(){
+ const key=env("SUPABASE_SERVICE_ROLE_KEY"),batch=await rpc("pe_application_push_claim_qa",{},key);
+ if(!batch.r.ok||!Array.isArray(batch.j))throw new SafeError("APPLICATION_QUEUE_CLAIM_FAILED");
+ const results=await Promise.all(batch.j.map(async(d:any)=>{
+  let outcome="retry";
+  try{
+   if(!["merchant","rider"].includes(d.role)||typeof d.token!=="string"||!["merchant_approved","merchant_rejected","merchant_review","rider_approved","rider_rejected","rider_observation","rider_suspended"].includes(d.event))throw new SafeError("INVALID_APPLICATION_EVENT",400);
+   const approved=d.event.endsWith("_approved");
+   await send({token:d.token,notification:{title:approved?"¡Tu solicitud fue aprobada!":"Pacha Eats · Aviso",body:approved?"Abre la aplicación para continuar.":"Tu solicitud tiene una actualización. Consulta tus avisos."},data:{kind:"application_notice",role:d.role,notice_id:String(d.notice)},android:{priority:"NORMAL",ttl:"86400s",restricted_package_name:packages[d.role],notification:{channel_id:"pe_application_notices_v1",tag:"pe-application-"+d.notice,sound:"default",visibility:"PRIVATE"}}},false);
+   outcome="sent";
+  }catch(e){if(e instanceof SafeError&&["FCM_NOT_FOUND","FCM_INVALID_ARGUMENT","INVALID_APPLICATION_EVENT"].includes(e.code))outcome="permanent";}
+  let ack=false;try{const done=await rpc("pe_application_push_finish_qa",{p_id:d.id,p_lease:d.lease,p_outcome:outcome},key);ack=done.r.ok&&done.j===true;}catch{}
+  return {outcome,ack};
+ }));
+ return {claimed:results.length,sent:results.filter(x=>x.outcome==="sent").length,failed:results.filter(x=>x.outcome!=="sent").length,acknowledged:results.filter(x=>x.ack).length};
+}
 Deno.serve(async(req)=>{
  const origin=req.headers.get("origin")||"",cors:Record<string,string>={"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"};
  if(origins.has(origin))Object.assign(cors,{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS"});
@@ -63,6 +80,15 @@ Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:origins.has(origin)?204:403,headers:cors});
  if(req.method!=="POST"||(origin&&!origins.has(origin)))return reply({ok:false,code:"FORBIDDEN"},403);
  try{
+  const appProbe=req.headers.get("x-pe-notice-probe");
+  if(appProbe!==null){
+   if(!/^[a-f0-9]{64}$/.test(appProbe))return reply({ok:false,code:"FORBIDDEN"},403);
+   const internal=await req.json().catch(()=>null);
+   if(!internal||Object.keys(internal).length!==1||internal.mode!=="dispatch_application")return reply({ok:false,code:"BAD_REQUEST"},400);
+   const confirmed=await rpc("pe_application_push_consume_qa",{p_nonce:appProbe},env("SUPABASE_SERVICE_ROLE_KEY"));
+   if(!confirmed.r.ok||confirmed.j!==true)return reply({ok:false,code:"FORBIDDEN"},403);
+   return reply({ok:true,mode:"dispatch_application",...await dispatchApplication()});
+  }
   const probe=req.headers.get("x-pe-probe");
   if(probe!==null){
    if(!/^[a-f0-9]{64}$/.test(probe))return reply({ok:false,code:"FORBIDDEN"},403);

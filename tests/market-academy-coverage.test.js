@@ -36,3 +36,48 @@ test('results-program example never increases noneligible commission or charges 
  assert.equal(evaluate({baselineCents:0,salesCents:30000,eligibleCents:10000}),null);
  assert.equal(evaluate({baselineCents:10000,salesCents:10000,eligibleCents:20000}),null);
 });
+test('conditional approval preserves original merchant and rider gates',()=>{
+ const s=fs.readFileSync('supabase/migrations/20261218000400_noncritical_followups_qa.sql','utf8');
+ assert.match(s,/perform private\.pe_rider_review_qa\(p_id,true\)/);
+ assert.match(s,/perform private\.pe_admin_merchant_review_qa\(p_id,'approve'/);
+ assert.match(s,/auth\.jwt\(\)->>'aal'/);
+ assert(!s.includes('set review_checks='));
+});
+test('application notifications use ordinary Android channel and independent queue, without unregistering work FCM',()=>{
+ const channel=fs.readFileSync('scripts/native-channel.mjs','utf8'),edge=fs.readFileSync('supabase/functions/pe-fcm-qa/index.ts','utf8'),registration=fs.readFileSync('assets/js/native-application-push.js','utf8');
+ assert.match(channel,/pe_application_notices_v1/);assert.match(channel,/USAGE_NOTIFICATION/);assert.match(channel,/USAGE_ALARM/);
+ assert.match(edge,/priority:"NORMAL".*"pe_application_notices_v1"/);
+ assert.match(edge,/x-pe-notice-probe/);assert.match(edge,/merchant_order/);assert.match(edge,/rider_offer/);
+ assert(!registration.includes('plugin.unregister('));
+ assert.match(registration,/pe_application_push_device_qa/);
+ new Function(registration);
+});
+
+test('application notice tap uses the role inbox and never replaces an operational banner',async()=>{
+ const vm=require('node:vm'),listeners={},nodes=new Map(),navigated=[],timers=new Map();let counter=0;
+ function element(tag){return {tag,children:[],style:{},setAttribute(k,v){this[k]=v;},append(...children){this.children.push(...children);for(const c of children)if(c.id)nodes.set(c.id,c);},replaceChildren(...children){this.children=children;},remove(){nodes.delete(this.id);}};}
+ const document={body:element('body'),createElement:element,getElementById:id=>nodes.get(id)||null};
+ const push={async addListener(event,handler){listeners[event]=handler;return{async remove(){delete listeners[event];}};}};
+ const storage=new Map();
+ vm.runInNewContext(fs.readFileSync('assets/js/native-order-tap.js','utf8'),{window:{Capacitor:{isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{PushNotifications:push}},addEventListener(){}},document,location:{pathname:'/restaurantes/portal.html',search:'',assign:p=>navigated.push(p)},sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},setTimeout(fn){timers.set(++counter,fn);return counter;},clearTimeout:id=>timers.delete(id)});
+ await new Promise(setImmediate);
+ const id='11111111-2222-3333-4444-555555555555',info={kind:'application_notice',role:'merchant',notice_id:id},work={kind:'merchant_order',order_id:id};
+ listeners.pushNotificationReceived({data:info});assert.equal(nodes.get('pe-native-application-banner').role,'status');
+ listeners.pushNotificationReceived({data:work});assert(!nodes.has('pe-native-application-banner'));assert.equal(nodes.get('pe-native-push-banner').role,'alert');
+ listeners.pushNotificationReceived({data:info});assert(!nodes.has('pe-native-application-banner'));assert(nodes.has('pe-native-push-banner'));
+ listeners.pushNotificationActionPerformed({notification:{data:info}});assert.equal(navigated.at(-1),'/restaurantes/notificaciones.html');
+ listeners.pushNotificationActionPerformed({notification:{data:{...info,role:'rider'}}});assert.equal(navigated.at(-1),'/repartidores/notificaciones.html');
+ listeners.pushNotificationActionPerformed({notification:{data:work}});assert.equal(navigated.at(-1),'/restaurantes/pedidos-qa.html?order='+id);
+ listeners.pushNotificationActionPerformed({notification:{data:{...info,notice_id:'https://evil.invalid'}}});assert.equal(navigated.length,3);
+});
+
+test('informational push opt-in checks account, disable does not unregister Firebase',async()=>{
+ const vm=require('node:vm');let current='user-a',registered=0;const events={},calls=[],storage=new Map(),fields={'application-push-panel':{hidden:true},'application-push-toggle':{},'application-push-status':{}};
+ const plugin={async checkPermissions(){return{receive:'granted'};},async addListener(n,handler){events[n]=handler;return{async remove(){delete events[n];}};},async register(){registered++;await events.registration({value:'synthetic-token'});}};
+ const db={auth:{async getUser(){return{data:{user:{id:current}}};}},async rpc(name,args){calls.push([name,args]);return name==='pe_merchant_application_qa'?{data:{review_status:'pending'}}:{data:true};}};
+ await vm.runInNewContext(fs.readFileSync('assets/js/native-application-push.js','utf8'),{window:{Capacitor:{isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{PushNotifications:plugin}},addEventListener(){}},document:{body:{dataset:{audience:'merchant'}},getElementById:id=>fields[id]},PEBackend:{client:()=>db},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},setTimeout,clearTimeout});
+ const button=fields['application-push-toggle'];assert.equal(fields['application-push-panel'].hidden,false);assert.equal(registered,0);assert.equal(button.textContent,'Activar avisos');
+ current='user-b';await button.onclick();assert.equal(registered,1);assert.equal(calls.filter(x=>x[0]==='pe_application_push_device_qa').length,0);assert.match(fields['application-push-status'].textContent,/sesión cambió/);
+ current='user-a';await button.onclick();assert.equal(registered,2);assert.equal(button.textContent,'Desactivar avisos');assert.equal(calls.at(-1)[1].p_token,'synthetic-token');
+ await button.onclick();assert.equal(button.textContent,'Activar avisos');assert.equal(calls.at(-1)[1].p_disable,true);assert.equal(registered,2);
+});
