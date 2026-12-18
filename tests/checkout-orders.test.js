@@ -49,3 +49,38 @@ test('Webhook checks signature and age and fetches order regardless of body',asy
  assert.equal((await flow({event:hook(ts,'wrong')})).state,'signature_required');
  assert.equal((await flow({event:hook(ts),change:{status:'pending'}})).settled,0);
 });
+function cartFixture(){
+ const vm=require('node:vm'),fs=require('node:fs');
+ const saved=new Map(),nodes={},queue=[],navigated=[],requests=[];
+ const ctx={URL,window:{addEventListener(){}},location:{assign:v=>navigated.push(v)},
+  document:{getElementById:k=>nodes[k]??={},addEventListener(){}},
+  PE:{cart:[{id:'meal'}],saveCart(){}},PEAddresses:{user:async()=>({id})},PEOrders:{clearAttempt(){}},
+  localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)}};
+ ctx.window.PEBackend={client:()=>({functions:{invoke:async(name,{body})=>{
+  requests.push(body);const data=queue.shift();if(!data)throw Error('offline');return {data:{qa_only:true,...data}};
+ }}})};
+ vm.runInNewContext(fs.readFileSync('assets/js/pe-checkout.js','utf8'),ctx);
+ return {ctx,navigated,requests,queue,saved,checkout:ctx.window.PECheckout};
+}
+test('Resume after browser redirect and connection loss keeps the basket until server confirmation',async()=>{
+ const {checkout,queue,ctx,saved,navigated}=cartFixture();
+ queue.push({state:'ready',reservation:id,url});
+ await checkout.pay({p_request:id},id);
+ assert.equal(navigated[0],url);
+ await checkout.verify();
+ assert.equal(ctx.PE.cart.length,1);assert.equal(saved.size,1);
+ queue.push({state:'pending'},{state:'confirmed',order_id:'internal-order'});
+ await checkout.verify();assert.equal(ctx.PE.cart.length,1);
+ await checkout.verify();assert.equal(ctx.PE.cart.length,0);
+ assert.equal(navigated[1],'seguimiento-pedido.html?order=internal-order');assert.equal(saved.size,0);
+});
+test('Retry reuses the original request and confirmation preserves a different basket',async()=>{
+ const {checkout,queue,ctx,requests}=cartFixture();
+ queue.push({state:'ready',reservation:id,url},{state:'ready',reservation:id,url});
+ await checkout.pay({p_request:id},id);await checkout.pay({p_request:'new'},id);
+ assert.equal(requests[1].p_request,id);
+ ctx.PE.cart=[{id:'new'}];
+ await assert.rejects(checkout.pay({},id),/anterior/);
+ queue.push({state:'confirmed',order_id:'internal-order'});
+ await checkout.verify();assert.equal(ctx.PE.cart[0].id,'new');
+});
