@@ -1,3 +1,4 @@
+import {qaVersion} from './native-qa-version.mjs';
 import {existsSync,readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
@@ -40,6 +41,10 @@ run(npm,['--no-install','capacitor-assets','generate','--'+platform,'--assetPath
 run(npm,['--no-install','cap','sync',platform]);
 if(platform==='android')await configureRoleLauncher(root,nativeDir,role);
 if(apk){
+ if(process.env.PE_QA_RUN_NUMBER){
+  const file=join(nativeDir,'app','build.gradle');
+  writeFileSync(file,qaVersion(readFileSync(file,'utf8'),process.env.PE_QA_RUN_NUMBER));
+ }
  // Both HTTPS hosts are official Maven Central endpoints. Keep the standard
  // repository and allow the canonical alternate when the CDN returns misses.
  for(const name of ['build.gradle','settings.gradle','app/build.gradle']){
