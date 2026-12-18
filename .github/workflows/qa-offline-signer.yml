@@ -1,0 +1,25 @@
+name: Android QA offline signing tool
+on:
+  push:
+    branches: [qa/firma-local-20261218]
+    paths: [.github/workflows/qa-offline-signer.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check SDK signing tool for local QA
+        run: |
+          set -eu
+          if [ ! -f "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+          cp "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar" .
+          java -jar apksigner.jar version
+          sha256sum apksigner.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-offline-signing-tool
+          path: apksigner.jar
+          retention-days: 1
