@@ -24,13 +24,20 @@ const pages=[
   "clientes/registro.html",
   "clientes/soporte.html",
   "restaurantes/portal.html",
+  "restaurantes/capacitacion.html",
+  "restaurantes/notificaciones.html",
   "restaurantes/pedidos-qa.html",
   "restaurantes/finanzas.html",
   "repartidores/login.html",
   "repartidores/portal.html",
+  "repartidores/capacitacion.html",
+  "repartidores/notificaciones.html",
   "repartidores/finanzas.html",
   "admin/login.html",
   "admin/portal.html",
+  "admin/capacitacion.html",
+  "admin/cobertura.html",
+  "admin/programa-resultados.html",
   "admin/entidades.html",
   "admin/finanzas.html",
   "admin/politicas.html",
@@ -65,7 +72,7 @@ for(const p of pages.filter(p=>p.endsWith('.html')&&includePage(p,role))){
  if(role==='customer'&&['clientes/perfil.html','clientes/favoritos.html','clientes/notificaciones.html','clientes/politicas.html','clientes/soporte.html','clientes/direcciones.html'].includes(p)){
   html=html.replace('</head>','<link rel="stylesheet" href="/assets/css/customer-review.css?v=20261217-ui3"></head>').replace('</body>','<script src="/assets/js/customer-reviews.js?v=20261217-ui3"></script><script>PEReviews.startReminder(false)</script></body>');
  }
- if((role==='merchant'||role==='rider')&&p.startsWith(role==='merchant'?'restaurantes/':'repartidores/')){
+ if((role==='merchant'||role==='rider')&&p.startsWith(role==='merchant'?'restaurantes/':'repartidores/')&&!/\/(capacitacion|notificaciones)\.html$/.test(p)){
   html=html.replace('</body>','<script src="/assets/js/operational-session.js"></script><script src="/assets/js/native-onboarding.js"></script><script src="/assets/js/native-push-qa.js"></script><script src="/assets/js/native-order-tap.js"></script></body>');
  }
  await writeFile(file,html);

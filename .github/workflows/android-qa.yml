@@ -44,6 +44,15 @@ on:
       - 'native/android/rider/**'
       - 'assets/js/live-order-alert.js'
       - 'scripts/prepare-mobile.mjs'
+      - 'assets/js/pe-academy.js'
+      - 'assets/js/pe-application-inbox.js'
+      - 'assets/js/pe-coverage.js'
+      - 'assets/js/pe-performance-program.js'
+      - 'assets/js/customer-home.js'
+      - 'assets/css/pe-learning.css'
+      - 'assets/css/pe-coverage.css'
+      - 'tests/market-academy-coverage.test.js'
+      - 'scripts/market-academy-coverage-smoke.cjs'
       - 'tests/pwa.test.js'
       - 'checkout.html'
       - 'assets/js/customer-cart.js'
@@ -54,6 +63,8 @@ on:
       - 'assets/js/admin-rider-review.js'
       - 'assets/js/rider-login.js'
       - 'assets/js/pe-config.js'
+  pull_request:
+    branches: [develop]
   workflow_dispatch:
 permissions:
   contents: read
@@ -76,6 +87,7 @@ jobs:
           PE_PLAYWRIGHT_CORE=/tmp/pe-playwright/node_modules/playwright-core node scripts/merchant-registration-smoke.cjs
           PE_PLAYWRIGHT_CORE=/tmp/pe-playwright/node_modules/playwright-core PE_LEAFLET_ROOT=/tmp/pe-playwright/node_modules/leaflet node scripts/delivery-ux-smoke.cjs
           PE_PLAYWRIGHT_CORE=/tmp/pe-playwright/node_modules/playwright-core node scripts/pacha-polish-smoke.cjs
+          PE_PLAYWRIGHT_CORE=/tmp/pe-playwright/node_modules/playwright-core node scripts/market-academy-coverage-smoke.cjs
   android-debug:
     strategy:
       fail-fast: false

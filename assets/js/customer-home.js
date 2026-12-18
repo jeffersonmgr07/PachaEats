@@ -3,14 +3,14 @@
   'use strict';
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const matches = (value, term) => normalize(value).includes(normalize(term));
-  const homeCategories=Object.freeze([{name:'Alitas',image:'assets/img/categorias/Alitas.png'},{name:'Chifa',image:'assets/img/productos/pacha-wok/arroz-chaufa.webp'},{name:'Pizzas',icon:'🍕'},{name:'Hamburguesas',image:'assets/img/categorias/Hamburguesas.png'},{name:'Combos',image:'assets/img/categorias/Familiares.png'},{name:'Mercado',icon:'🛒'}]);
-  const categoryAliases={Alitas:['alita'],Chifa:['chifa','chaufa','wok','aeropuerto','wantan','wanton','chijaukay','tipakay','tallarin saltado'],Pizzas:['pizza'],Hamburguesas:['hamburguesa','burger'],Combos:['combo','banquete','familiar','duo'],Mercado:['mercado','market','abarrote','supermercado']};
+  const homeCategories=Object.freeze([{name:'Alitas',image:'assets/img/categorias/Alitas.png'},{name:'Chifa',image:'assets/img/productos/pacha-wok/arroz-chaufa.webp'},{name:'Pizzas',icon:'🍕'},{name:'Hamburguesas',image:'assets/img/categorias/Hamburguesas.png'},{name:'Combos',image:'assets/img/categorias/Familiares.png'},{name:'Mercado',icon:'🛒'},{name:'Farmacia',icon:'✚'}]);
+  const categoryAliases={Alitas:['alita'],Chifa:['chifa','chaufa','wok','aeropuerto','wantan','wanton','chijaukay','tipakay','tallarin saltado'],Pizzas:['pizza'],Hamburguesas:['hamburguesa','burger'],Combos:['combo','banquete','familiar','duo'],Mercado:['mercado','market','abarrote','supermercado','bodega','minimarket'],Farmacia:['farmacia','botica']};
   function categoryMatch(value,filter){return (categoryAliases[filter]||[filter]).some(x=>matches(value,x));}
   function selectCatalog(restaurants, products, term, filter) {
     const byId = new Map(restaurants.map(r => [r.id, r]));
     const searchable = p => [p.name,p.category,p.description,byId.get(p.restaurantId)?.name].join(' ');
     const active = products.filter(p => p.available !== false);
-    const chosen = active.filter(p => matches(searchable(p),term) && (!filter || (filter === 'prime' ? p.primeDeal : categoryMatch([searchable(p),['Mercado','Chifa'].includes(filter)?byId.get(p.restaurantId)?.category:''].join(' '),filter))));
+    const chosen = active.filter(p => matches(searchable(p),term) && (!filter || (filter === 'prime' ? p.primeDeal : (['Mercado','Farmacia'].includes(filter)?categoryMatch(byId.get(p.restaurantId)?.category,filter):categoryMatch([searchable(p),filter==='Chifa'?byId.get(p.restaurantId)?.category:''].join(' '),filter)))));
     const related = new Set(chosen.map(p=>p.restaurantId));
     const stores = restaurants.filter(r => related.has(r.id) || (!filter && matches([r.name,r.category,r.address,...(r.tags||[])].join(' '),term)));
     return {stores,products:chosen};
