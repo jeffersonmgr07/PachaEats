@@ -21,9 +21,8 @@ export function prepareCandidate(root){
  const dir=join(root,'dist/mobile/assets/js');
  const oauth=join(dir,'native-oauth.js');
  writeFileSync(oauth,readFileSync(oauth,'utf8').replace(/(com\.pachaeats\.[a-z]+)\.qa/g,'$1'));
- // Keep the direct, unpaid QA checkout out of unsigned production candidates.
  const orders=join(dir,'pe-orders.js'),source=readFileSync(orders,'utf8');
- const direct="rpc('pe_create_order_qa',{...payload,p_request:a.id})";
- if(!source.includes(direct))throw Error('Review checkout entry point');
- writeFileSync(orders,source.replace(direct,"Promise.reject(new Error('Pago aún no disponible'))"));
+ if(source.includes('pe_create_order_qa')||!source.includes('root.PECheckout.pay('))throw Error('Review checkout entry point');
+ // Unsigned candidates cannot submit QA sales. Enable only with the production API.
+ writeFileSync(join(dir,'pe-checkout.js'),"window.PECheckout={pay:async()=>{throw Error('Cobros todavía no habilitados')}};");
 }

@@ -35,6 +35,19 @@ public class SocialAuthPlugin extends Plugin {
  @PluginMethod public synchronized void consume(PluginCall call){
   JSObject result=new JSObject();if(pending!=null){result.put("url",pending);pending=null;}call.resolve(result);
  }
+ @PluginMethod public void openCheckout(PluginCall call){
+  try{
+   Uri uri=Uri.parse(call.getString("url",""));
+   String order=uri.getQueryParameter("order_id");
+   if(!"https".equals(uri.getScheme())||!"www.mercadopago.com.pe".equals(uri.getEncodedAuthority())
+    ||!"/checkout/v1/redirect".equals(uri.getEncodedPath())||uri.getFragment()!=null
+    ||order==null||!order.matches("ORDTST[A-Z0-9]{10,58}")||uri.getQueryParameter("pref_id")==null){
+    call.reject("Invalid checkout destination");return;
+   }
+   Intent intent=new Intent(Intent.ACTION_VIEW,uri);intent.addCategory(Intent.CATEGORY_BROWSABLE);
+   getActivity().startActivity(intent);call.resolve();
+  }catch(Exception e){call.reject("No se pudo abrir Mercado Pago.");}
+ }
  @PluginMethod public void open(PluginCall call){
   try{
    Uri uri=Uri.parse(call.getString("url",""));
