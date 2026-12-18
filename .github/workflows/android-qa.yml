@@ -214,11 +214,19 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           pattern: pacha-eats-*-qa
           merge-multiple: true
           path: dist/release
+      - name: Verify Android update compatibility before publishing
+        run: |
+          TOOLS="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          test -x "$TOOLS/apksigner"
+          node scripts/verify-android-update.mjs dist/release "$TOOLS"
       - name: Publish verified QA release
         env:
           GH_TOKEN: ${{ github.token }}
