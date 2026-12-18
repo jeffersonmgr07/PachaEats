@@ -1,0 +1,20 @@
+<!doctype html><html lang="es-PE"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Prueba de pago · Pacha Eats</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf6f3;color:#281c19;font:16px/1.5 system-ui}header{background:#e21f0c;color:white;padding:18px;font-weight:800}main,header div{max-width:470px;margin:auto}main{padding:18px}section{background:white;border-radius:18px;padding:18px;margin:14px 0;border:1px solid #eaded9}h1,h2{line-height:1.2}h2{font-size:18px}input,select,button,.cta{display:block;width:100%;font:inherit;border:1px solid #b7aea8;padding:12px;border-radius:12px;background:white;color:inherit;margin:10px 0}button,.cta{background:#ba190b;color:white;text-align:center;border:none;font-weight:700;cursor:pointer}button:disabled{opacity:.5}small{color:#624e43}[hidden]{display:none}output{font-weight:650}a{color:#951305}
+</style></head><body>
+<header><div>Pacha Eats · Pruebas</div></header>
+<main><h1>Probar un pago</h1><p>Usa una cuenta de prueba. Ninguna acción aquí confirma el pago de un pedido real.</p>
+<a href="login.html">Iniciar sesión como cliente</a>
+<section><label for="orders">Pedido pendiente de aceptación</label><select id="orders" disabled></select>
+<h2>Mercado Pago</h2><button id="start" disabled>Preparar pago de prueba</button>
+<a id="open" class="cta" target="_blank" rel="noopener noreferrer" hidden>Abrir Mercado Pago de prueba</a>
+<label for="payment">ID del pago de prueba</label><input id="payment" inputmode="numeric" maxlength="20" autocomplete="off">
+<button id="verify" disabled>Consultar resultado</button>
+<output id="result" aria-live="polite">Buscando pedidos…</output></section>
+<section><h2>Yape y Plin</h2><small>Próximamente · QR y código de operación. La coincidencia con un aviso requiere verificar el abono en la cuenta receptora. No envíes dinero.</small></section>
+</main><script src="../assets/js/pe-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script>
+<script src="../assets/js/pe-backend.js"></script>
+<script src="../assets/js/pagos-qa.js"></script></body></html>
