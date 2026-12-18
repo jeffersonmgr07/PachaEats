@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 export function configureInstallPreferences(root,nativeDir,appId){
- if(!['com.pachaeats.restaurante.qa','com.pachaeats.repartidor.qa'].includes(appId))throw Error('Invalid onboarding package');
+ if(!['com.pachaeats.restaurante','com.pachaeats.repartidor','com.pachaeats.restaurante.qa','com.pachaeats.repartidor.qa'].includes(appId))throw Error('Invalid onboarding package');
  const dir=join(nativeDir,'app','src','main','java',...appId.split('.'));
  const source=readFileSync(join(root,'native/android/shared/InstallPreferencesPlugin.java'),'utf8').replace('PE_PACKAGE',appId);
  writeFileSync(join(dir,'InstallPreferencesPlugin.java'),source);
