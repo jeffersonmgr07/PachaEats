@@ -25,8 +25,8 @@ function scenario({baselineCents,salesCents,eligibleCents,refundEligible=0,refun
  return {...r,eligible,net,gap:Math.max(0,3*baselineCents-net),extra:r.commissionCents-standard};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={evaluate,scenario,comparable};return;}
-$('performance-form').oninput=()=>{$('performance-result').textContent='';};
 const $=id=>document.getElementById(id),money=n=>'S/ '+(n/100).toFixed(2);
+$('performance-form').oninput=()=>{$('performance-result').textContent='';};
 $('performance-form').onsubmit=e=>{e.preventDefault();const f=e.currentTarget.elements;
  const cents=v=>/^\d{1,8}(\.\d{1,2})?$/.test(v)?Math.round(Number(v)*100):NaN;
  const period=comparable(f.start.value,f.end.value);

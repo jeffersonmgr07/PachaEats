@@ -127,3 +127,11 @@ test('QA SQL fixture is transaction-scoped and uses no existing admin session',(
  assert.match(script,/admin uuid:=gen_random_uuid/);
  assert.doesNotMatch(script,/select user_id into admin/i);
 });
+test('sales simulator initializes the actual form, resets and recalculates when a return changes',()=>{
+ const fields={baseline:'100',sales:'300',eligible:'100',refundEligible:'0',refundOther:'0',start:'2026-12-10',end:'2026-12-15'};
+ const form={elements:Object.fromEntries(Object.entries(fields).map(([k,value])=>[k,{value}]))},out={};
+ require('node:vm').runInNewContext(fs.readFileSync('assets/js/pe-performance-program.js','utf8'),{window:{},document:{getElementById:id=>id==='performance-form'?form:out}});
+ const submit=()=>form.onsubmit({preventDefault(){},currentTarget:form});
+ submit();assert(out.textContent.includes('S/ 35.00'));assert(out.textContent.includes('04/12/2026 al 09/12/2026'));
+ form.elements.refundEligible.value='1';form.oninput();assert.equal(out.textContent,'');submit();assert(out.textContent.includes('Meta no alcanzada'));assert(out.textContent.includes('Faltan S/ 1.00'));
+});
