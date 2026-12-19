@@ -29,7 +29,7 @@ if(release)Object.assign(roleSettings,{appId:app.appId,appName:app.appName,loggi
 writeFileSync(configPath,JSON.stringify(platform==='android'?androidSafeConfig(roleSettings):roleSettings,null,2)+'\n');
 process.env.PE_NATIVE_PLATFORM=platform;
 run(process.execPath,['scripts/prepare-mobile.mjs']);
-if(release)prepareCandidate(root);
+if(release)prepareCandidate(root,process.argv.includes('--pilot'));
 if(!existsSync(nativeDir)){run(npm,['--no-install','cap','add',platform]);writeFileSync(join(nativeDir,'.pe-mobile-role'),role+'\n');}
 if(platform==='android'){
 const gradle=readFileSync(join(nativeDir,'app','build.gradle'),'utf8');if(!gradle.includes(app.appId))throw Error('Native package mismatch; use a fresh checkout');
@@ -47,6 +47,12 @@ run(npm,['--no-install','capacitor-assets','generate','--'+platform,'--assetPath
 run(npm,['--no-install','cap','sync',platform]);
 if(platform==='android')await configureRoleLauncher(root,nativeDir,role);
 if(apk){
+ if(release&&process.argv.includes('--pilot')){
+  const file=join(nativeDir,'app','build.gradle');
+  const versioned=qaVersion(readFileSync(file,'utf8'),process.env.GITHUB_RUN_NUMBER);
+  if(!/versionName "1.0"/.test(versioned))throw Error('Check Android versionName');
+  writeFileSync(file,versioned.replace('versionName "1.0"','versionName "1.0.0-piloto.'+process.env.GITHUB_RUN_NUMBER+'"'));
+ }
  if(process.env.PE_QA_RUN_NUMBER){
   const file=join(nativeDir,'app','build.gradle');
   writeFileSync(file,qaVersion(readFileSync(file,'utf8'),process.env.PE_QA_RUN_NUMBER));

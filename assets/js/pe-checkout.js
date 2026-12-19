@@ -34,22 +34,32 @@
   finally{checking=false;}
  }
  async function pay(payload,uid){
-  if(opened)return null;
+  if(opened||checking)return null;
   opened=true;
   try{
    const pending=cached();
    const basket=JSON.stringify(PE.cart);
    if(pending?.uid===uid&&pending.basket!==basket)throw Error('Consulta primero el pago anterior.');
+   const context=JSON.stringify([payload.p_business,payload.p_address,payload.p_expected,payload.p_lines]);
+   if(pending?.uid===uid&&pending.context!==context)throw Error('Consulta primero el pago anterior antes de cambiar la dirección o el importe.');
    const request=pending?.uid===uid?pending.request:payload.p_request;
    const data=await invoke({...payload,p_request:request,action:'checkout'});
-   if(data.state==='confirmed')return data.order_id;
+   if(data.state==='confirmed'&&data.order_id){
+    localStorage.removeItem(key);
+    if(JSON.stringify(PE.cart)!==basket){
+     PEOrders.clearAttempt();
+     location.assign('seguimiento-pedido.html?order='+encodeURIComponent(data.order_id));
+     return null;
+    }
+    return data.order_id;
+   }
    if(!data.reservation)throw Error('Consulta el resultado del pago antes de reintentar.');
-   const record={uid,id:data.reservation,basket,request};
+   const record={uid,id:data.reservation,basket,request,context};
    localStorage.setItem(key,JSON.stringify(record));
    document.getElementById('mp-payment').hidden=false;
    if(data.state!=='ready'){await verify();return null;}
    const url=new URL(data.url);
-   if(url.origin!=='https://www.mercadopago.com.pe'||url.pathname!=='/checkout/v1/redirect'||
+   if(url.username||url.password||url.hash||url.searchParams.getAll('order_id').length!==1||url.origin!=='https://www.mercadopago.com.pe'||url.pathname!=='/checkout/v1/redirect'||
      !/^ORDTST[A-Z0-9]+$/.test(url.searchParams.get('order_id'))||!url.searchParams.get('pref_id'))throw Error('Enlace de prueba inválido');
    info('Completa la simulación en Mercado Pago y vuelve a consultar el resultado.');
    if(root.Capacitor?.isNativePlatform?.())await root.Capacitor.Plugins.SocialAuth.openCheckout({url:url.href});

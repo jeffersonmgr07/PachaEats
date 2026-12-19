@@ -29,7 +29,7 @@ jobs:
       - uses: android-actions/setup-android@v4
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run: npm install --no-audit --no-fund
-      - run: node scripts/native-platform.mjs android --apk --release
+      - run: node scripts/native-platform.mjs android --apk --release --pilot
       - name: Verify package, Firebase and production flags
         run: |
           set -eu
@@ -43,4 +43,13 @@ jobs:
           if grep -q application-debuggable /tmp/package; then exit 1; fi
           grep -Fq "$firebase" /tmp/resources
           node --check dist/mobile/assets/js/pe-orders.js
+          node --check dist/mobile/assets/js/pe-checkout.js
+          grep -Fq 'pe-checkout-qa' dist/mobile/assets/js/pe-checkout.js
+          grep -F "versionName='1.0.0-piloto.$GITHUB_RUN_NUMBER'" /tmp/package
           sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pilot-${{ matrix.role }}
+          path: dist/unsigned/*-unsigned.apk
+          if-no-files-found: error
+          retention-days: 3

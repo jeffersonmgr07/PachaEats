@@ -17,12 +17,17 @@ export function releaseFirebase(raw,role){
  validateFirebase(cfg,app.appId);
  return JSON.stringify(cfg);
 }
-export function prepareCandidate(root){
+export function prepareCandidate(root,pilot=false){
  const dir=join(root,'dist/mobile/assets/js');
  const oauth=join(dir,'native-oauth.js');
  writeFileSync(oauth,readFileSync(oauth,'utf8').replace(/(com\.pachaeats\.[a-z]+)\.qa/g,'$1'));
  const orders=join(dir,'pe-orders.js'),source=readFileSync(orders,'utf8');
  if(source.includes('pe_create_order_qa')||!source.includes('root.PECheckout.pay('))throw Error('Review checkout entry point');
+ if(pilot){
+  const js=readFileSync(join(dir,'pe-checkout.js'),'utf8');
+  if(!js.includes("invoke('pe-checkout-qa'")||!js.includes('ORDTST')||!js.includes('data?.qa_only'))throw Error('Pilot requires test-only payments');
+  return;
+ }
  // Unsigned candidates cannot submit QA sales. Enable only with the production API.
  writeFileSync(join(dir,'pe-checkout.js'),"window.PECheckout={pay:async()=>{throw Error('Cobros todavía no habilitados')}};");
 }

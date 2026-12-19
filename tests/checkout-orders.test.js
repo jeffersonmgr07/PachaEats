@@ -94,3 +94,20 @@ test('Authenticated external simulations never dispatch. Transient lookup failur
  assert.equal((await flow({event:hook(ts),lookupError:'08006'})).state,'retry');
  assert.equal((await flow({event:hook(ts,'bad'),lookupError:'P0002'})).state,'signature_required');
 });
+test('Pilot refuses a new destination during payment and removes pending state on confirmed retry',async()=>{
+ const {checkout,queue,saved,requests}=cartFixture();
+ queue.push({state:'ready',reservation:id,url},{state:'confirmed',order_id:'order'});
+ await checkout.pay({p_request:id,p_address:'first'},id);
+ await assert.rejects(checkout.pay({p_request:id,p_address:'second'},id),/anterior/);
+ assert.equal(requests.length,1);
+ assert.equal(await checkout.pay({p_request:id,p_address:'first'},id),'order');
+ assert.equal(saved.size,0);
+});
+test('Android opens the exact test link in the external browser and forbids ambiguous identifiers',async()=>{
+ const {checkout,ctx,queue,navigated}=cartFixture();
+ ctx.window.Capacitor={isNativePlatform:()=>true,Plugins:{SocialAuth:{openCheckout:({url})=>navigated.push(url)}}};
+ queue.push({state:'ready',reservation:id,url},{state:'ready',reservation:id,url:url+'&order_id=x'});
+ await checkout.pay({p_request:id},id);
+ await assert.rejects(checkout.pay({p_request:id},id),/inválido/);
+ assert.deepEqual(navigated,[url]);
+});
