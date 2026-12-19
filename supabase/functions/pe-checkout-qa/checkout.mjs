@@ -13,9 +13,15 @@ export async function signedOrder(req,secret,now=Date.now()){
  const {ts,v1}=Object.fromEntries(parts);
  if(!/^\d{10}(?:\d{3})?$/.test(ts||'')||!/^\w{64}$/.test(v1||'')||/[^a-f0-9]/i.test(v1)||Math.abs(now-Number(ts)*(ts.length===10?1000:1))>300000)return null;
  const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify']);
- const signed='id:'+ids[0].toLowerCase()+';request-id:'+requestId+';ts:'+ts+';';
+ const suffix=';request-id:'+requestId+';ts:'+ts+';';
  const signature=Uint8Array.from(v1.match(/../g),v=>parseInt(v,16));
- return await crypto.subtle.verify('HMAC',key,signature,enc.encode(signed))?ids[0].toUpperCase():null;
+ for(const id of new Set([ids[0].toLowerCase(),ids[0]])){
+  if(await crypto.subtle.verify('HMAC',key,signature,enc.encode('id:'+id+suffix))){
+   console.info('pe-qa-hook verified '+(id===ids[0]?'original':'lower'));
+   return ids[0].toUpperCase();
+  }
+ }
+ return null;
 }
 export function validOrder(o,r,seller){
  return provider.test(o.id)&&o.id===r.provider_id&&o.external_reference==='pe-qa-'+r.id&&
@@ -47,7 +53,11 @@ export async function handle(req,env,send=fetch){
   let rid=null,pid=null,action='verify';
   if(hook){
    pid=await signedOrder(req,env('PE_MP_QA_WEBHOOK_SECRET'));
-   if(!pid)return reply(401,'signature_required');
+   if(!pid){
+    const sig=req.headers.get('x-signature')||'',stamp=sig.match(/ts=(\d+)/)?.[1];
+    console.info('pe-qa-hook rejected '+JSON.stringify({configured:!!env('PE_MP_QA_WEBHOOK_SECRET'),size:sig.length,requestLength:req.headers.get('x-request-id')?.length||0,age:stamp?Math.round((Date.now()-Number(stamp)*(stamp.length===10?1000:1))/1000):null}));
+    return reply(401,'signature_required');
+   }
   }else{
    if(!auth?.startsWith('Bearer '))return reply(401,'login_required');
    const user=await fetcher(base+'/auth/v1/user',{headers:{apikey:anon,Authorization:auth}});

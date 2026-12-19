@@ -4,8 +4,8 @@ const id='c80a0494-925a-4b5c-852d-6659e51b6d2e',provider='ORDTST0123456789012345
 const env={SUPABASE_URL:'https://api.example.org',SUPABASE_SERVICE_ROLE_KEY:'mock-server',SUPABASE_ANON_KEY:'anon',PE_MP_QA_CUSTOMER_ID:id,PE_MP_QA_COLLECTOR_ID:'123',PE_MP_QA_ACCESS_TOKEN:'fake',PE_MP_QA_WEBHOOK_SECRET:'synthetic'};
 const url='https://www.mercadopago.com.pe/checkout/v1/redirect?order_id='+provider+'&pref_id=keep-this';
 const order={id:provider,user_id:'123',type:'online',currency:'PEN',country_code:'PER',processing_mode:'manual',total_amount:'26.00',external_reference:'pe-qa-'+id,status:'processed',status_detail:'accredited',total_paid_amount:'26.00',transactions:{payments:[{status:'processed',status_detail:'accredited',amount:'26',reference_id:'12345'}]}};
-function hook(ts,secret='synthetic'){
- const sig=require('node:crypto').createHmac('sha256',secret).update('id:'+provider.toLowerCase()+';request-id:request;ts:'+ts+';').digest('hex');
+function hook(ts,secret='synthetic',signedId=provider.toLowerCase()){
+ const sig=require('node:crypto').createHmac('sha256',secret).update('id:'+signedId+';request-id:request;ts:'+ts+';').digest('hex');
  return new Request('https://example.org/webhook?data.id='+provider,{method:'POST',headers:{'x-request-id':'request','x-signature':'ts='+ts+',v1='+sig},body:'{"status":"approved"}'});
 }
 async function flow({event,lookupError,change={},create=false,wrongUser=false}={}){
@@ -46,6 +46,8 @@ test('Manual check requires credited provider data',async()=>{
 test('Webhook checks signature and age and fetches order regardless of body',async()=>{
  const ts=Math.floor(Date.now()/1000);
  assert.equal((await flow({event:hook(ts)})).settled,1);
+ assert.equal((await flow({event:hook(ts,'synthetic',provider)})).settled,1);
+ assert.equal((await flow({event:hook(ts,'synthetic',provider+'1')})).state,'signature_required');
  assert.equal((await flow({event:hook(ts-800)})).state,'signature_required');
  assert.equal((await flow({event:hook(ts,'wrong')})).state,'signature_required');
  assert.equal((await flow({event:hook(ts),change:{status:'pending'}})).settled,0);
