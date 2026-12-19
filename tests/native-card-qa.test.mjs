@@ -61,3 +61,14 @@ test('unauthenticated request never reaches provider',async()=>{
  const res=await handle(req,k=>({PE_MP_QA_CUSTOMER_ID:id,PE_MP_QA_COLLECTOR_ID:'42',PE_MP_QA_ACCESS_TOKEN:'mock',SUPABASE_SERVICE_ROLE_KEY:'mock'})[k],async()=>assert.fail());
  assert.equal(res.status,401);
 });
+
+for(const installed of [true,false])test('Checkout Pro redirect only for legacy builds, plugin='+installed,async()=>{
+ let opened=0;
+ const panel={},PE={cart:[1]};
+ const cap={getPlatform:()=>'android',isNativePlatform:()=>true,isPluginAvailable:()=>installed,Plugins:{SocialAuth:{openCheckout:async()=>{opened++}}}};
+ const window={Capacitor:cap,addEventListener(){},PEBackend:{client:()=>({functions:{invoke:async()=>({data:await run({enabled:'0'})})}})}};
+ vm.runInNewContext(readFileSync(new URL('../assets/js/pe-checkout.js',import.meta.url),'utf8'),{window,URL,PE,document:{getElementById:()=>panel,addEventListener(){}},localStorage:{getItem:()=>null,setItem(){}}});
+ await window.PECheckout.pay(payload,id);
+ assert.equal(opened,installed?0:1);
+ assert.deepEqual(PE.cart,[1]);
+});

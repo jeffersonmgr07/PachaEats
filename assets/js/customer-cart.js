@@ -41,4 +41,11 @@
   }
   q.deliveryPhone=number;
  }
- if($('cart-confirm-dialog').open||s.cents<2000)return;if(submitting||orderContext?.s!==s||orderContext.a!==a)return;submitting=true;$('confirm-order').disabled=true;$('order-feedback').textContent='Preparando pago…';try{const oid=await PEOrders.create(s,a,q);if(!oid){submitting=false;$('confirm-order').disabled=!orderContext;return;}PE.cart=[];PE.saveCart();PEOrders.clearAttempt();location.href='seguimiento-pedido.html?order='+encodeURIComponent(oid);}catch(e){$('order-feedback').textContent=e.message;submitting=false;$('confirm-order').disabled=!orderContext;}};$('cart-qa-address').onclick=chooseTest;try{if(await window.peContactReady===false)throw Error('Perfil pendiente');await PE.load();$('cart-clear').onclick=async()=>{if(!$('cart-confirm-dialog').open&&await ask('Vaciar carrito','¿Deseas quitar todos los productos?','Vaciar'))save([]);};render();}catch{$('cart-state').textContent='No pudimos cargar el carrito. Comprueba tu conexión y vuelve al inicio.';}})();
+ if($('cart-confirm-dialog').open||s.cents<2000)return;
+ const cap=window.Capacitor;
+ if(cap?.getPlatform?.()==='android'&&cap.isPluginAvailable?.('PachaCard')){
+  const accepted=await ask('Pagar con tarjeta','Prueba de Mercado Pago. Usa solo una tarjeta de prueba. No se cobrará dinero real.','Pagar '+money(s.cents+q.fee_cents),true);
+  if(!accepted)return;
+  if(orderContext?.q!==q){$('order-feedback').textContent='El pedido cambió. Revisa el total.';return;}
+ }
+ if(submitting||orderContext?.s!==s||orderContext.a!==a)return;submitting=true;$('confirm-order').disabled=true;$('order-feedback').textContent='Preparando pago…';try{const oid=await PEOrders.create(s,a,q);if(!oid){submitting=false;$('confirm-order').disabled=!orderContext;return;}PE.cart=[];PE.saveCart();PEOrders.clearAttempt();location.href='seguimiento-pedido.html?order='+encodeURIComponent(oid);}catch(e){$('order-feedback').textContent=e.message;submitting=false;$('confirm-order').disabled=!orderContext;}};$('cart-qa-address').onclick=chooseTest;try{if(await window.peContactReady===false)throw Error('Perfil pendiente');await PE.load();$('cart-clear').onclick=async()=>{if(!$('cart-confirm-dialog').open&&await ask('Vaciar carrito','¿Deseas quitar todos los productos?','Vaciar'))save([]);};render();}catch{$('cart-state').textContent='No pudimos cargar el carrito. Comprueba tu conexión y vuelve al inicio.';}})();

@@ -10,6 +10,12 @@ export function configureCard(dir,id,env=process.env){
  if(!/^\d+\.\d+\.\d+$/.test(bom)||!/^TEST-[A-Za-z0-9-]{20,100}$/.test(key))throw Error('Missing pinned SDK BOM or test public key');
  const marker='registerPlugin(SocialAuthPlugin.class);';
  if(!src.includes(marker))throw Error('Missing activity registration');
+ // Keep the SDK's own FileProvider and paths separate from Capacitor's.
+ const manifest=join(dir,'app/src/main/AndroidManifest.xml');
+ const xml=readFileSync(manifest,'utf8');
+ if(!xml.includes('android:name="androidx.core.content.FileProvider"'))throw Error('Unexpected Capacitor provider');
+ writeFileSync(join(java,'PachaFileProvider.java'),'package '+id+'; public final class PachaFileProvider extends androidx.core.content.FileProvider {}\n');
+ writeFileSync(manifest,xml.replace('android:name="androidx.core.content.FileProvider"','android:name="'+id+'.PachaFileProvider"'));
  const gradle=join(dir,'app/build.gradle');
  writeFileSync(gradle,`buildscript {
  repositories { google(); mavenCentral() }

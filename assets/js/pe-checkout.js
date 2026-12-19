@@ -68,7 +68,7 @@
    const record={uid,id:data.reservation,basket,request,context};
    localStorage.setItem(key,JSON.stringify(record));
    document.getElementById('mp-payment').hidden=false;
-   if(data.state==='card_unavailable'){
+   if(data.state==='card_unavailable'||(native&&data.state==='ready')){
     info('No pudimos abrir el pago con tarjeta. Consulta el estado antes de reintentar.');return null;
    }
    if(data.state==='card_ready'){
