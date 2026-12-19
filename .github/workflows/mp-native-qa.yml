@@ -37,7 +37,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: npm ci --no-audit --no-fund
+      - run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Compile disposable customer QA build
         env:
           PE_MP_CARD_BOM: '1.0.4'
