@@ -1,0 +1,44 @@
+name: Publish verified Android pilot 9
+on:
+  push:
+    branches: [release/android-mercadopago-20261218]
+    paths: ['.github/workflows/publish-pilot9.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD: '50521652953'
+      SOURCE: '501a7cd6e777de4361689fb7ed1dc84e6a13d997'
+      TAG: qa-2026.12.19-piloto-9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/pilot9
+            tests
+            supabase/templates
+      - run: go run tests/check-email.go
+      - name: Fetch exact pilot build and verify signed APK hashes
+        run: |
+          set -euo pipefail
+          gh run view "$BUILD" --json conclusion,headSha | jq -e --arg sha "$SOURCE" '.conclusion=="success" and .headSha==$sha'
+          for role in merchant rider admin customer; do
+            gh run download "$BUILD" --name "pilot-$role" --dir unsigned
+          done
+          python3 .github/pilot9/assemble.py unsigned verified
+          cd verified
+          sha256sum -c SHA256SUMS.txt
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          for apk in *.apk; do "$verifier" verify --verbose --print-certs "$apk" > /tmp/check; grep 'certificate SHA-256 digest' /tmp/check; done
+      - name: Publish all four apps together
+        run: |
+          set -euo pipefail
+          cd verified
+          gh release create "$TAG" *.apk SHA256SUMS.txt --target "$SOURCE" --prerelease --title "Pacha Eats · Android Piloto 9" --notes "Versión 1.0.0-piloto.9. Confirmar pedido, contacto por entrega, ubicación, registro y revisión de documentos, avisos y controles. Instalar sobre Piloto 8. Mercado Pago de prueba sin cobros reales. Usar datos ficticios."

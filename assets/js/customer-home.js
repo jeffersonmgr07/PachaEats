@@ -79,7 +79,7 @@
     a.append(image(r.cover,'pe-store-cover'));
     const info=node('div','pe-store-info'),heading=node('div','pe-store-heading');
     heading.append(image(r.logo,'pe-store-logo'),node('h3','',r.name));info.append(heading);
-    info.append(node('p','',r.category),node('p','pe-store-meta',(r.isOpen?'Abierto':'Cerrado')+(live?' · Envío por calcular':' · '+r.deliveryTime+' · '+PE.money(r.deliveryFee))));
+    info.append(node('p','',r.category),node('p','pe-store-meta',(r.isOpen?'Abierto':'Cerrado')+(live?' · '+(PE.data.services?.[r.id]?.pickup?(PE.data.services[r.id].delivery?'Delivery y recojo':'Solo recojo en local'):'Delivery'):' · '+r.deliveryTime+' · '+PE.money(r.deliveryFee))));
     a.append(info);return a;
   }
   const productDialog=$('product-dialog');
@@ -111,7 +111,7 @@
     e.preventDefault();
     if(!currentProduct)return;
     let ok;if(editingKey){const next=window.PEBasket.replaceLine(PE.cart,editingKey,currentProduct,qty,selectedExtras(),PE.data.products,PE.data.restaurants);ok=!!next;if(next){PE.cart=next;PE.saveCart();window.dispatchEvent(new CustomEvent('pe:cart'));}}else ok=PE.add(currentProduct.id,qty,selectedExtras());if(!ok){$('product-error').textContent='Revisa el carrito: solo se permite un local y hasta 99 unidades por configuración.';return;}
-    productDialog.close();if(editingKey){location.href='checkout.html';return;}notice(currentProduct.name+' agregado al carrito.');
+    productDialog.close();if(editingKey){location.href='checkout.html';return;}
   });
   let favoriteIds=new Set(),favoriteUser=false;const heartMarkup="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 20.5 4.7 13.4C.7 9.6 3.2 4.6 7.3 4.6c2 0 3.6 1.1 4.7 2.5 1.1-1.4 2.7-2.5 4.7-2.5 4.1 0 6.6 5 2.6 8.8Z\"/></svg>";function syncHeart(b){const on=favoriteIds.has(b.dataset.favorite);b.innerHTML=heartMarkup;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Quitar ':'Guardar ')+(b.dataset.productName||'producto')+' de favoritos');}
   async function loadFavorites(){if(!live)return;try{const db=PEBackend.client(),u=await db.auth.getUser();if(u.error||!u.data?.user)return;const r=await db.rpc('pe_product_favorites_qa');if(r.error)return;favoriteUser=true;favoriteIds=new Set(r.data.saved.map(x=>x.id));document.querySelectorAll('[data-favorite]').forEach(b=>{syncHeart(b);});}catch{}}
@@ -126,7 +126,7 @@
       const other=PE.cart.some(i=>PE.data.products.find(x=>x.id===i.id)?.restaurantId!==p.restaurantId);
       if(other){notice('Tu carrito contiene platos de otro local. Revísalo antes de agregar.');return;}
       if(live){openProduct(p);return;}
-      if(PE.add(p.id)!==false)notice(p.name+' agregado al carrito.');else notice('No se pudo agregar el producto.');
+      if(PE.add(p.id)===false)notice('No se pudo agregar el producto.');
     });
     row.append(node('strong','',PE.money(p.price)),button);info.append(row);card.append(info);return card;
   }

@@ -14,3 +14,31 @@ select.pe-pacha-native{position:absolute!important;width:1px!important;height:1p
 .admin-heading>.pe-pacha-select{width:auto;min-width:130px;max-width:100%}
 .pe-pencil,.pe-photo-inline>.pe-pencil{width:27px!important;height:27px!important;min-width:27px!important;min-height:27px!important;flex:0 0 27px!important;font-size:15px!important}
 .pe-pencil:focus-visible,textarea:focus-visible{outline:2px solid #e21f0c!important;outline-offset:2px}
+body,body time,body .pe-order-time,body button,body input,body textarea,body select,body summary{font-family:Roboto,Calibri,system-ui,sans-serif!important}
+body time{font-variant-numeric:tabular-nums}
+
+body .pe-date-original{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important}
+body .pe-picker-trigger[hidden]{display:none!important}
+body dialog.pe-sheet{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(92vw,390px);height:fit-content;max-height:90dvh;overflow:auto;padding:22px;border:0;border-radius:22px;background:#fff;color:#22232a;font:16px/1.45 system-ui;box-shadow:0 16px 56px #0003;text-align:left}
+.pe-sheet::backdrop{background:#21151788}
+.pe-sheet h2{font-size:21px;margin:8px 0 16px;color:#25252a}
+.pe-sheet .pe-brand,.pe-score span{color:#e21f0c;font-weight:800}
+.pe-sheet p{margin:12px 0;color:#51515b}.pe-address{overflow-wrap:anywhere}
+.pe-sheet button:not(.pe-pacha-option,.pe-pacha-select-button){margin:0;padding:6px;min-height:38px;width:auto;border:0;border-radius:11px;background:#f6f6f8;color:#24242b;font:600 15px system-ui}
+.pe-sheet button.pe-primary{background:#e21f0c;color:white}.pe-sheet>button.pe-primary{width:100%;min-height:46px;margin-top:8px}
+.pe-picker-head,.pe-picker-actions{display:flex;gap:10px;align-items:center}
+.pe-picker-actions{justify-content:flex-end;margin-top:16px}.pe-picker-actions button{flex:1}
+.pe-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin-top:12px}
+.pe-sheet .pe-calendar button{padding:0}.pe-calendar button:disabled{opacity:.28}.pe-calendar small{color:#696971}
+.pe-sheet .pe-pacha-select-panel{z-index:10000}
+body .pe-score{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:14px}
+body .pe-score span{font-size:18px;color:#f5ac09;letter-spacing:1px}
+.pe-favorites section{background:white;border-radius:18px;padding:16px;margin:0 0 14px;border:1px solid #ebebef}
+.pe-favorites section h2{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin:0}
+.pe-favorites section h2 span{display:inline-grid;place-items:center;color:#bd210f;background:#ffefeb;border-radius:20px;min-width:28px;height:28px;font-size:14px}
+.pe-favorites section article{border:0;border-radius:0;box-shadow:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid #eee}
+.pe-favorites .pe-card-heading{display:grid!important;grid-template-columns:54px minmax(0,1fr) auto;gap:12px;align-items:center}
+.pe-favorites .pe-card-heading img{width:54px;height:54px}.pe-favorites .pe-card-heading small{display:block;margin-top:4px}
+.pe-favorites .pe-empty{font-size:14px;margin:8px 0 0;color:#666670}
+.pe-favorites .pe-empty:before{content:'♡';color:#e21f0c;margin-right:6px;font-size:18px}
+.pe-favorites section:nth-of-type(4),.pe-favorites section:nth-of-type(5){background:#fff9f6}

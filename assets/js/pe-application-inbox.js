@@ -9,6 +9,7 @@ async function load(read=null){
   const r=await db.rpc('pe_notifications_qa',{p_read:read});if(r.error)throw Error(r.error.message);
   const rows=Array.isArray(r.data)?r.data:[];
   $('notice-list').replaceChildren(...rows.map(n=>{
+   if(role==='rider')return PEPilot.notice(n,load);
    const a=el('article'),title=el('p',n.message),time=el('small',new Date(n.created_at).toLocaleString('es-PE',{timeZone:'America/Lima'}));
    a.append(title,time);if(!n.read_at){a.className='pe-notice-unread';const b=el('button','Marcar leída');b.type='button';b.onclick=()=>load(n.id);a.append(b);}return a;
   }));

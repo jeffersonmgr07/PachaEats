@@ -15,14 +15,14 @@
    const body={action,orderId:orders.value};
    if(action==='verify'){
     body.paymentId=el('payment').value.trim();
-    if(!/^\d{1,20}$/.test(body.paymentId)){output.textContent='Ingresa el ID numérico del pago.';return;}
+    if(!/^ORDTST[A-Z0-9]{10,58}$/.test(body.paymentId)){output.textContent='Ingresa el ID de la orden de prueba.';return;}
    }
    lock(true);link.hidden=true;output.textContent='Consultando…';
    try{
     const {data,error}=await client.functions.invoke('pe-payments-qa',{body});
     if(error||data?.qa_only!==true)throw Error();
-    if(data.state==='sandbox_ready'&&new URL(data.url).origin==='https://sandbox.mercadopago.com.pe'){
-      link.href=data.url;link.hidden=false;output.textContent='Enlace de prueba disponible por 15 minutos.';
+    if(data.state==='sandbox_ready'&&new URL(data.url).origin==='https://www.mercadopago.com.pe'){
+      el('payment').value=data.provider_order_id;link.href=data.url;link.hidden=false;output.textContent='La orden de prueba vence 15 minutos después de crearla.';
     }else output.textContent=data.state==='sandbox_approved'?'Pago de prueba verificado. El pedido sigue sin cambios.':'Pago sin confirmar.';
    }catch{output.textContent='Prueba no disponible. Revisa la cuenta, las credenciales de prueba y el estado del pedido.';}
    finally{lock(false);}

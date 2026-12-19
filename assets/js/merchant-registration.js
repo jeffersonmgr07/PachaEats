@@ -2,7 +2,7 @@
 'use strict';
 const data=typeof module!=='undefined'&&module.exports?require('./merchant-registration-data.js'):root.PEMerchantRegistrationData;
 const locations=data.locations, countries=data.countries, names=new Map(locations), normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const categories=['Restaurante','Comida rápida','Alitas','Hamburguesas','Pizzas','Chifa','Pollería','Cevichería','Comida criolla','Parrillas','Comida internacional','Cafetería y postres','Panadería y pastelería','Comida saludable','Mercado','Minimarket','Bodega','Farmacia','Botica','Otro'];
+const categories=['Restaurante','Farmacia','Botica','Mercado','Bodega','Minimarket','Comida rápida','Alitas','Hamburguesas','Pizzas','Chifa','Pollería','Cevichería','Comida criolla','Parrillas','Comida internacional','Cafetería y postres','Panadería y pastelería','Comida saludable','Otro'];
 const choices=(level,parent='')=>locations.filter(([code])=>code.length===level&&code.startsWith(parent)).sort((a,b)=>a[1].localeCompare(b[1],'es'));
 function findCode(level,parent,name){return choices(level,parent).find(x=>normalize(x[1])===normalize(name))?.[0]||'';}
 function documentTypes(type){return type==='company'?['RUC']:['DNI','RUC'];}
