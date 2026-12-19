@@ -214,3 +214,25 @@ begin
 end $$;
 revoke all on function public.pe_order_contact_pilot(uuid,text) from public,anon;
 grant execute on function public.pe_order_contact_pilot(uuid,text) to authenticated;
+CREATE OR REPLACE FUNCTION private.pe_rider_vehicle_request_qa(p_data jsonb DEFAULT NULL::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+
+declare u uuid:=auth.uid(); v text; p text; b text; c text;
+begin
+ if u is null or public.pe_my_role() is distinct from 'rider' or not exists(select 1 from private.pe_riders_qa where user_id=u and status='approved') then raise exception 'Acceso de repartidor aprobado requerido';end if;
+ if p_data is not null then
+  v=p_data->>'vehicle';p=case when v in ('car','motorcycle') then upper(regexp_replace(coalesce(p_data->>'plate',''),'[ -]','','g')) else null end;b=btrim(coalesce(p_data->>'brand',''));c=nullif(btrim(p_data->>'color'),'');
+  if v not in ('motorcycle','car','bike') or (v in ('motorcycle','car') and p !~ '^[A-Z0-9]{5,8}$') or length(b) not between 1 and 60 or length(c)>40 then raise exception 'Revisa los datos del nuevo vehículo';end if;
+  insert into private.pe_vehicle_requests_qa(user_id,vehicle,plate,brand,color) values(u,v,p,b,c)
+  on conflict(user_id) do update set vehicle=excluded.vehicle,plate=excluded.plate,brand=excluded.brand,color=excluded.color,status='pending',created_at=now(),reviewed_at=null,reason=null where pe_vehicle_requests_qa.status<>'pending';
+  if not found then raise exception 'Ya tienes una solicitud pendiente';end if;
+ end if;
+ return (select to_jsonb(x)-'user_id' from private.pe_vehicle_requests_qa x where user_id=u);
+end;
+
+$function$
+;

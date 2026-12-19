@@ -30,13 +30,15 @@ begin
  perform set_config('request.jwt.claims',jsonb_build_object('sub',admin,'session_id',admin_session,'role','authenticated','aal','aal2')::text,true);
  execute 'set local role authenticated';
  if public.pe_review_pilot('rider',rider_user)->>'email' is distinct from rider_user::text||'@example.invalid' then raise exception 'correo duplicado';end if;
- perform public.pe_rider_review_check_qa(rider_user,'{"identity":true,"safety":true,"background":true,"ownership":true,"plate":true,"soat":true,"licence":true,"circulation":true}');
+ perform public.pe_rider_review_check_qa(rider_user,'{"safety":true,"plate":true}');
  begin perform public.pe_rider_review_qa(rider_user,true);raise exception 'Aprobado sin verificar fotos';
  exception when others then if sqlerrm not like 'Pendiente:%' and sqlerrm not like 'Hay documentos%' then raise;end if;end;
  perform public.pe_evidence_qa('rider',rider_user,'accept','Identidad',2);
  perform public.pe_evidence_qa('rider',rider_user,'accept','SOAT',2);
  perform public.pe_evidence_qa('rider',rider_user,'accept','Licencia de conducir',2);
+ perform public.pe_evidence_qa('rider',rider_user,'request','Tarjeta de propiedad',null,'Adjunta una imagen');
  perform public.pe_rider_review_qa(rider_user,true);
+ perform public.pe_evidence_qa('rider',rider_user,'request','Antecedentes',null,'Adjunta el archivo');
  begin perform public.pe_admin_merchant_review_qa(market_id,'approve','Revisión parcial');raise exception 'Aprobación incompleta';
  exception when others then if sqlerrm not like 'Completa la revisión%' then raise;end if;end;
  perform public.pe_review_pilot('merchant',market_id,'{"municipal":true,"identity":true,"health":true,"location":true}');

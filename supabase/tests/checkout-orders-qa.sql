@@ -45,6 +45,7 @@ begin
  if oid is distinct from public.pe_checkout_qa_settle(rid,pay) then raise exception 'duplicate payment';end if;
  execute 'reset role';
  if (select count(*) from private.pe_orders_qa where customer_id=u and status='pending_restaurant')<>1 then raise exception 'order count';end if;
+ if public.pe_order_contact_pilot(oid,'+51912345678') is distinct from '+51912345678' then raise exception 'Número alternativo';end if;
  update private.pe_orders_qa set status='delivered' where id=oid;
  if not exists(select from private.pe_checkout_qa_merchant_ledger where order_id=oid and net_cents=gross_cents-commission_cents-igv_cents and gross_cents=unit) then raise exception 'ledger';end if;
 end $$;
