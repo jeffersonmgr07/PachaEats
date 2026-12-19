@@ -38,7 +38,7 @@
   }catch{info('No pudimos confirmar el pago. Consulta de nuevo antes de pagar otra vez.');}
   finally{checking=false;}
  }
- async function pay(payload,uid){
+ async function pay(payload,uid,phone){
   if(opened||checking)return null;
   opened=true;
   try{
@@ -48,6 +48,10 @@
    const context=JSON.stringify([payload.p_business,payload.p_address,payload.p_expected,payload.p_lines]);
    if(pending?.uid===uid&&pending.context!==context)throw Error('Consulta primero el pago anterior antes de cambiar la dirección o el importe.');
    const request=pending?.uid===uid?pending.request:payload.p_request;
+   if(phone){
+    const stored=await client().rpc('pe_delivery_contact_pilot',{p_request:request,p_phone:phone});
+    if(stored.error)throw Error(stored.error.message);
+   }
    const data=await invoke({...payload,p_request:request,action:'checkout'});
    if(data.state==='confirmed'&&data.order_id){
     localStorage.removeItem(key);

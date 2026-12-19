@@ -35,6 +35,18 @@ public class SocialAuthPlugin extends Plugin {
  @PluginMethod public synchronized void consume(PluginCall call){
   JSObject result=new JSObject();if(pending!=null){result.put("url",pending);pending=null;}call.resolve(result);
  }
+ @PluginMethod public void contactCustomer(PluginCall call){
+  String number=call.getString("number",""),mode=call.getString("mode","");
+  if(!number.matches("[+][1-9][0-9]{6,14}")||!("whatsapp".equals(mode)||"call".equals(mode))){
+   call.reject("Contacto inválido");return;
+  }
+  try{
+   Intent intent="call".equals(mode)
+    ? new Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",number,null))
+    : new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+number.substring(1)));
+   getActivity().startActivity(intent);call.resolve();
+  }catch(Exception ex){call.reject("No se pudo abrir la aplicación.");}
+ }
  @PluginMethod public void openCheckout(PluginCall call){
   try{
    Uri uri=Uri.parse(call.getString("url",""));
