@@ -69,6 +69,7 @@ if(role!=='admin'){for(const p of pages.filter(p=>p.endsWith('.html')&&includePa
 // Remove in-app installer links and move Configuración de notificaciones into the role menu/settings.
 for(const p of pages.filter(p=>p.endsWith('.html')&&includePage(p,role))){
  const file=join(dest,p);let html=addNativeSettings(await readFile(file,'utf8'),role,p);
+ if(!html.includes('pacha-select.js'))html=html.replace('</head>','<link rel="stylesheet" href="/assets/css/pacha-select.css"><script defer src="/assets/js/pacha-select.js"></script></head>');
  if(role==='customer'&&['clientes/perfil.html','clientes/favoritos.html','clientes/notificaciones.html','clientes/politicas.html','clientes/soporte.html','clientes/direcciones.html'].includes(p)){
   html=html.replace('</head>','<link rel="stylesheet" href="/assets/css/customer-review.css?v=20261217-ui3"></head>').replace('</body>','<script src="/assets/js/customer-reviews.js?v=20261217-ui3"></script><script>PEReviews.startReminder(false)</script></body>');
  }

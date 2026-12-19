@@ -43,11 +43,11 @@
       try{whatsapp=PEWhatsApp.number($('wa-number').value,$('wa-country').value);}
       catch(e){status(e.message);$('wa-number').focus();return;}
       status('Registrando…');
-      const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{emailRedirectTo:redirect,data:{signup_whatsapp:whatsapp,signup_country:$('wa-country').value,first_names:$('first-names').value.trim(),last_names:$('last-names').value.trim(),full_name:($('first-names').value.trim()+' '+$('last-names').value.trim())}}});
+      const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{emailRedirectTo:redirect,data:{signup_app:'customer',signup_whatsapp:whatsapp,signup_country:$('wa-country').value,first_names:$('first-names').value.trim(),last_names:$('last-names').value.trim(),full_name:($('first-names').value.trim()+' '+$('last-names').value.trim())}}});
       if(error){status(window.PEAuthErrors.message(error,true));return;}
       $('password').value='';
       if(data?.session){await finish(data.user);return;}
-      status('Revisa tu bandeja de correo para confirmar tu cuenta y luego inicia sesión.');
+      window.PEConfirmEmail($('email').value.trim());status('Revisa tu bandeja de correo para confirmar tu cuenta y luego inicia sesión.');
     });});
   } else if(page==='profile'){
     let user,saved={};const form=$('profile-form'),lib=window.libphonenumber,feedback=t=>$('profile-feedback').textContent=t;

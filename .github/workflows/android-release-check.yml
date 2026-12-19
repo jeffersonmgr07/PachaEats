@@ -53,3 +53,15 @@ jobs:
           path: dist/unsigned/*-unsigned.apk
           if-no-files-found: error
           retention-days: 3
+  pilot-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv /tmp/testenv
+          /tmp/testenv/bin/pip install playwright==1.55.0
+          python3 -m http.server 8321 --bind 127.0.0.1 >/tmp/pe-ui.log 2>&1 &
+          /tmp/testenv/bin/python scripts/pilot-ui.py

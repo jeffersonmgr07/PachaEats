@@ -17,6 +17,7 @@
  function setup(select,input,country='PE',value=''){
   const names=new Intl.DisplayNames(['es'],{type:'region'});
   const options=(lib?.getCountries()||['PE']).map(c=>new Option(names.of(c)+' +'+code(c),c)).sort((a,b)=>a.text.localeCompare(b.text,'es'));
+  for(const o of options)o.text=String.fromCodePoint(...[...o.value].map(x=>127397+x.charCodeAt(0)))+' '+o.text;
   select.replaceChildren(...options);select.value=country;
   if(!select.value)select.value='PE';
   input.value=value.replace(new RegExp('^[+]'+code(select.value)),'');
@@ -27,7 +28,7 @@
   return new Promise(resolve=>{
    const d=document.createElement('dialog');
    d.style.cssText='position:fixed;inset:0;margin:auto;width:min(92vw,400px);max-height:85dvh;overflow:auto;box-sizing:border-box;background:white;color:#222;border:0;border-radius:22px;padding:22px;font:16px system-ui;box-shadow:0 14px 64px #0004';
-   d.innerHTML='<form style="display:grid;gap:12px"><strong style="font-size:22px">Completa tu cuenta</strong><span>Usaremos tu WhatsApp para coordinar las entregas. Si el celular que aparece es tu WhatsApp, confírmalo.</span><label>Nombres<input name="given" required maxlength="60" autocomplete="given-name"></label><label>Apellidos<input name="family" required maxlength="60" autocomplete="family-name"></label><label>País<select name="country" data-pe-no-style="true"></select></label><label>WhatsApp<input type="tel" name="mobile" required maxlength="24" autocomplete="tel-national"></label><small role="alert" style="color:#a5190b"></small><button type="submit" style="background:#e21f0c;color:#fff;border:0;border-radius:14px;font:600 16px system-ui;padding:14px">Guardar y continuar</button><button type="button" style="border:0;background:white;color:#444;padding:12px">Cerrar sesión</button></form>';
+   d.innerHTML='<form style="display:grid;gap:12px"><strong style="font-size:22px">Completa tu cuenta</strong><span>Usaremos tu WhatsApp para coordinar las entregas. Si el celular que aparece es tu WhatsApp, confírmalo.</span><label>Nombres<input name="given" required maxlength="60" autocomplete="given-name"></label><label>Apellidos<input name="family" required maxlength="60" autocomplete="family-name"></label><label>País<select name="country"></select></label><label>WhatsApp<input type="tel" name="mobile" required maxlength="24" autocomplete="tel-national"></label><small role="alert" style="color:#a5190b"></small><button type="submit" style="background:#e21f0c;color:#fff;border:0;border-radius:14px;font:600 16px system-ui;padding:14px">Guardar y continuar</button><button type="button" style="border:0;background:white;color:#444;padding:12px">Cerrar sesión</button></form>';
    const form=d.querySelector('form'),f=form.elements,err=d.querySelector('small'),submit=form.querySelector('button'),exit=form.querySelector('[type=button]');
    for(const el of form.querySelectorAll('input,select'))el.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:12px;border:1px solid #bbb;border-radius:12px;background:white;color:#222;font:16px system-ui';
    f.given.value=first;f.family.value=last;
