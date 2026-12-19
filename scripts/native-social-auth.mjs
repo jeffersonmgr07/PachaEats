@@ -2,6 +2,8 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 export function configureSocialAuth(nativeDir,appId,role,scheme=appId){
  if(!['customer','merchant','rider'].includes(role))return;
+ const gradle=join(nativeDir,'app','build.gradle');
+ if(!readFileSync(gradle,'utf8').includes('androidx.browser:browser:'))writeFileSync(gradle,readFileSync(gradle,'utf8')+"\ndependencies { implementation 'androidx.browser:browser:1.8.0' }\n");
  const main=join(nativeDir,'app','src','main'),manifest=join(main,'AndroidManifest.xml');
  let xml=readFileSync(manifest,'utf8');
  const filter='<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="'+scheme+'" android:host="auth" android:path="/callback" /></intent-filter>';
@@ -56,8 +58,8 @@ public class SocialAuthPlugin extends Plugin {
     ||order==null||!order.matches("ORDTST[A-Z0-9]{10,58}")||uri.getQueryParameter("pref_id")==null){
     call.reject("Invalid checkout destination");return;
    }
-   Intent intent=new Intent(Intent.ACTION_VIEW,uri);intent.addCategory(Intent.CATEGORY_BROWSABLE);
-   getActivity().startActivity(intent);call.resolve();
+   new androidx.browser.customtabs.CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(getActivity(),uri);
+   call.resolve();
   }catch(Exception e){call.reject("No se pudo abrir Mercado Pago.");}
  }
  @PluginMethod public void open(PluginCall call){

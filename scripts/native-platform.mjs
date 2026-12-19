@@ -40,6 +40,7 @@ if(role==='merchant')configureMerchantLocation(root,nativeDir,app.appId);
 if(role==='rider')configureRiderLocation(root,nativeDir,app.appId);
 if(['rider','merchant'].includes(role))configureInstallPreferences(root,nativeDir,app.appId);
 configureSocialAuth(nativeDir,app.appId,role,process.argv.includes('--pilot')?getRole(role).appId:app.appId);
+if(role==='customer')configureMerchantLocation(root,nativeDir,app.appId);
 configureAndroidSystemBars(nativeDir);
 }
 run(process.execPath,['scripts/native-art.mjs']);

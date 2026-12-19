@@ -35,7 +35,7 @@ async function show({role,apply,session}){
     confirmation=true;selected=settings;const list=warnings(role,settings);
     panel.replaceChildren(el('h2','¿Deseas continuar?'),el('p',list.join(' ')||'Algunos permisos no se pudieron confirmar.','permission-warning'),el('p','Puedes cambiar los permisos en Configuración o en los ajustes de Android.'),button('Regresar a configurar',true,main),button('Sí, continuar',false,()=>afterFailure?finish():save(selected,true)));
    }
-   async function finish(){controls(true);try{if(session)localStorage.setItem(marker,session);else await install.complete();completed=true;dialog.close();dialog.remove();resolve(true);}catch(e){controls(false);panel.prepend(el('p','No se pudo guardar la decisión. Reintenta.','permission-warning'));}}
+   async function finish(){controls(true);try{if(session)localStorage.setItem(marker,session);else await install.complete();completed=true;window.dispatchEvent?.(new Event('pe-notice-permission'));dialog.close();dialog.remove();resolve(true);}catch(e){controls(false);panel.prepend(el('p','No se pudo guardar la decisión. Reintenta.','permission-warning'));}}
    async function save(settings,confirmed=false){
     if(busy)return;controls(true);feedback.textContent='Guardando configuración…';
     try{const actual=await apply(settings);controls(false);if((settings.notifications&&!actual.notifications)||(settings.location&&!actual.location)){push.input.checked=!!actual.notifications;if(gps)gps.input.checked=!!actual.location;confirmChoice(actual,true);return;}await finish();}

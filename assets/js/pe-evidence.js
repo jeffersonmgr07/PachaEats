@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const states={requested:'Por enviar',sent:'En revisión',observed:'Por corregir',accepted:'Aceptado'};
+const states={rejected:'Rechazado',requested:'Pendiente',sent:'En revisión',observed:'Por corregir',accepted:'Aceptado'};
 function actions(state,admin,open){
  if(!open)return [];
  if(admin)return state==='sent'?['view','accept','observe']:[];
@@ -51,7 +51,11 @@ function mount(host,kind,target){
   if(!items.length)list.append(el('p','Sin documentos solicitados.'));
   for(const d of items){
    const row=el('section'),args={p_subject:d.subject,p_revision:d.revision};
-   row.append(el('strong',d.subject),el('small',states[d.state]));if(d.note)row.append(el('p',d.note));
+   if(kind==='rider'){
+    row.className='pe-doc';const badge=el('span',states[d.state]);badge.className='pe-badge '+d.state;badge.prepend(PEPilot.icon(d.state));
+    row.append(el('strong',d.subject),badge,el('small',['Identidad','Licencia de conducir','SOAT'].includes(d.subject)?'Obligatorio':'Adicional'));
+    if(d.note)row.append(el('p',d.note));
+   }else{row.append(el('strong',d.subject),el('small',states[d.state]));if(d.note)row.append(el('p',d.note));}
    const available=actions(d.state,admin,open);
    if(available.includes('upload')){
     const file=el('input'),preview=el('img'),send=button('Enviar foto',()=>run('upload',{...args,p_image:preview.src.split(',')[1]}));
@@ -60,7 +64,9 @@ function mount(host,kind,target){
     file.onchange=async()=>{if(busy)return;file.disabled=true;send.disabled=preview.hidden=true;preview.removeAttribute('src');
      try{const data=await compress(file.files[0]);if(!alive)return;preview.src='data:image/jpeg;base64,'+data;preview.hidden=send.disabled=false;status.textContent='Revisa que la imagen sea legible antes de enviarla.';}
      catch(e){status.textContent=e.message;file.value='';}finally{file.disabled=false;}};
-    row.append(file,preview,send);
+    if(kind==='rider'){
+     const label=el('label',d.state==='observed'?'Corregir foto':'Elegir foto');label.className='pe-upload';file.className='pe-file';label.append(file);row.append(label,preview,send);
+    }else row.append(file,preview,send);
    }
    if(available.includes('view')){
     const view=button('Revisar imagen',()=>run('view',args,data=>{
@@ -88,7 +94,13 @@ function mount(host,kind,target){
 }
 root.PEEvidence={compress,open(kind,a){
  const dialog=el('dialog'),host=el('div'),close=button('Cerrar',()=>dialog.close());dialog.className='pe-evidence-dialog';
- dialog.append(close,el('h2',a.name),host);document.body.append(dialog);const clear=mount(host,kind,a.id);
+ if(kind==='rider'){
+  dialog.classList.add('pe-doc-dialog');const head=el('div');head.className='pe-doc-head';
+  close.textContent='×';close.setAttribute('aria-label','Cerrar');
+  head.append(el('h2',a.name),close);dialog.append(head,host);
+  const size=()=>{dialog.style.maxHeight=Math.max(120,(window.visualViewport?.height||innerHeight)-32)+'px';dialog.style.top=((window.visualViewport?.offsetTop||0)+12)+'px';dialog.querySelector('textarea:focus')?.scrollIntoView({block:'center'});};
+  window.visualViewport?.addEventListener('resize',size);dialog.addEventListener('close',()=>window.visualViewport?.removeEventListener('resize',size),{once:true});size();
+ }else dialog.append(close,el('h2',a.name),host);document.body.append(dialog);const clear=mount(host,kind,a.id);
  dialog.onclose=()=>{clear();dialog.remove();window.dispatchEvent(new Event('pe-documents-reviewed'));};dialog.showModal();
 }};
 const panel=document.getElementById('evidence-panel');

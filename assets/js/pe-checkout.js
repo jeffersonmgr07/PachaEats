@@ -34,7 +34,7 @@
     info('La orden venció. Si pagaste, contacta a soporte antes de repetir el pago.');
     localStorage.removeItem(key);PEOrders.clearAttempt();panel.hidden=true;return;
    }
-   info('Pago de prueba pendiente. Al volver de Mercado Pago, consulta el resultado.');
+   info('Pago pendiente.');
   }catch{info('No pudimos confirmar el pago. Consulta de nuevo antes de pagar otra vez.');}
   finally{checking=false;}
  }
@@ -70,7 +70,7 @@
    const url=new URL(data.url);
    if(url.username||url.password||url.hash||url.searchParams.getAll('order_id').length!==1||url.origin!=='https://www.mercadopago.com.pe'||url.pathname!=='/checkout/v1/redirect'||
      !/^ORDTST[A-Z0-9]+$/.test(url.searchParams.get('order_id'))||!url.searchParams.get('pref_id'))throw Error('Enlace de prueba inválido');
-   info('Completa la simulación en Mercado Pago y vuelve a consultar el resultado.');
+   info('Pago pendiente.');
    if(root.Capacitor?.isNativePlatform?.())await root.Capacitor.Plugins.SocialAuth.openCheckout({url:url.href});
    else location.assign(url.href);
    return null;

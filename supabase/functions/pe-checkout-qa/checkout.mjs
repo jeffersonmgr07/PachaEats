@@ -50,7 +50,7 @@ export async function handle(req,env,send=fetch){
  };
  try{
   if(!token||!service||!uuid.test(tester)||!/^\d+$/.test(seller))return reply(503,'disabled');
-  let rid=null,pid=null,action='verify';
+  let customer=null,rid=null,pid=null,action='verify';
   if(hook){
    pid=await signedOrder(req,env('PE_MP_QA_WEBHOOK_SECRET'));
    if(!pid){
@@ -61,7 +61,7 @@ export async function handle(req,env,send=fetch){
   }else{
    if(!auth?.startsWith('Bearer '))return reply(401,'login_required');
    const user=await fetcher(base+'/auth/v1/user',{headers:{apikey:anon,Authorization:auth}});
-   if(!user.ok||(await user.json()).id!==tester)return reply(403,'tester_required');
+   if(!user.ok||!uuid.test(customer=(await user.json()).id))return reply(403,'tester_required');
    const body=await req.json().catch(()=>null);
    action=body?.action;
    if(action==='checkout'){
@@ -71,10 +71,10 @@ export async function handle(req,env,send=fetch){
    }else if(action==='verify'&&uuid.test(body.reservation))rid=body.reservation;
    else return reply(400,'invalid_request');
   }
-  const lookup=(p_provider)=>rpc('lookup',{p_id:rid,p_owner:hook?null:tester,p_provider,p_seller:seller});
+  const lookup=(p_provider)=>rpc('lookup',{p_id:rid,p_owner:hook?null:customer,p_provider,p_seller:seller});
   const r=await lookup(pid);
   if(hook&&r===null)return reply(200,'unlinked_test_order');
-  if(r.owner!==tester||!uuid.test(r.id))return reply(403,'owner_mismatch');
+  if(!uuid.test(r.owner)||(!hook&&r.owner!==customer)||!uuid.test(r.id))return reply(403,'owner_mismatch');
   if(r.order_id)return reply(200,'confirmed',{order_id:r.order_id});
   const me=await mp('/users/me');
   if(!me.ok)return reply(503,'seller_unavailable');

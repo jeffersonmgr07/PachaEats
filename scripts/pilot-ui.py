@@ -27,3 +27,20 @@ with sync_playwright() as w:
  page.locator('.pe-picker-trigger').last.click();page.click('button:text("Aceptar")')
  assert page.locator('input[type=time]').input_value()=='09:00'
  print('controls OK')
+ go('checkout.html')
+ assert page.inner_text('#confirm-order')=='Confirmar pedido'
+ assert not page.locator('.cart-minimum,#delivery-phone').count()
+ page.evaluate("""()=>{PEContact.cart.value='+51900000000';PEContact.show();PEPilot.minimum(1650)}""")
+ assert '3.50' in page.inner_text('#pe-min')
+ page.evaluate("PEPilot.minimum(2000)")
+ assert not page.locator('#pe-min').count()
+ page.click('#delivery-card button')
+ page.fill('.pe-tel-dialog input','123')
+ page.click('.pe-tel-dialog button[type=submit]')
+ assert page.inner_text('.pe-tel-dialog small')
+ page.fill('.pe-tel-dialog input','912345678')
+ page.click('.pe-tel-dialog button[type=submit]')
+ assert page.evaluate('PEContact.cart.value')=='+51912345678'
+ page.evaluate("""()=>{const a=PEPilot.notice({message:'Corrige el documento · SOAT · Foto borrosa',created_at:new Date()},()=>{});document.body.append(a)}""")
+ assert 'Foto borrosa' in page.inner_text('.pe-alert.observed')
+ print('contact, minimum and notifications OK')

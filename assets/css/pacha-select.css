@@ -16,15 +16,7 @@ select.pe-pacha-native{position:absolute!important;width:1px!important;height:1p
 .pe-pencil:focus-visible,textarea:focus-visible{outline:2px solid #e21f0c!important;outline-offset:2px}
 body,body time,body .pe-order-time,body button,body input,body textarea,body select,body summary{font-family:Roboto,Calibri,system-ui,sans-serif!important}
 body time{font-variant-numeric:tabular-nums}
-body input:is([type=checkbox],[type=radio]){appearance:none!important;display:inline-grid;place-content:center;flex:none;vertical-align:middle;width:21px!important;height:21px!important;min-height:21px!important;min-width:21px!important;box-sizing:border-box;padding:0!important;margin:3px 6px 3px 0;border:2px solid #aaaab3!important;border-radius:6px!important;background:#fff!important}
-body input[type=radio]{border-radius:50%!important}
-body input:is([type=checkbox],[type=radio]):checked{background:#e21f0c!important;border-color:#e21f0c!important}
-body input[type=checkbox]:checked:before{content:'';width:5px;height:10px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
-body input[type=radio]:checked:before{content:'';width:9px;height:9px;background:white;border-radius:50%}
-body input:is([type=checkbox],[type=radio]):disabled{opacity:.55}
-body input[type=checkbox][role=switch]{width:40px!important;border-radius:24px!important}
-body input[type=checkbox][role=switch]:before{content:'';background:#aaaab3;border:0;width:13px;height:13px;border-radius:50%;transform:translateX(-9px)}
-body input[type=checkbox][role=switch]:checked:before{background:white;transform:translateX(9px)}
+
 body .pe-date-original{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important}
 body .pe-picker-trigger[hidden]{display:none!important}
 body dialog.pe-sheet{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(92vw,390px);height:fit-content;max-height:90dvh;overflow:auto;padding:22px;border:0;border-radius:22px;background:#fff;color:#22232a;font:16px/1.45 system-ui;box-shadow:0 16px 56px #0003;text-align:left}

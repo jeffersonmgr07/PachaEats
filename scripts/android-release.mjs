@@ -32,7 +32,7 @@ export function prepareCandidate(root,pilot=false){
   if(process.env.PE_MOBILE_ROLE==='customer'){
    if(!readFileSync(join(root,'dist/mobile/clientes/registro.html'),'utf8').includes('wa-number')||!readFileSync(join(dir,'customer-whatsapp.js'),'utf8').includes('promptContact'))throw Error('Incomplete WhatsApp registration');
    const cart=join(root,'dist/mobile/checkout.html');
-   writeFileSync(cart,readFileSync(cart,'utf8').replace('<main class="cart-main">','<main class="cart-main"><small style="display:block;text-align:center;color:#8e2118;padding:8px">Piloto '+version+' · Mercado Pago · Sin dinero real</small>'));
+   writeFileSync(cart,readFileSync(cart,'utf8').replace('<main class="cart-main">','<main class="cart-main"><small style="display:block;text-align:center;color:#8e2118;padding:8px">Prueba · Sin cobro real</small>'));
   }
   return;
  }
