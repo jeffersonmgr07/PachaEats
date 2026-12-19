@@ -8,7 +8,7 @@ function hook(ts,secret='synthetic'){
  const sig=require('node:crypto').createHmac('sha256',secret).update('id:'+provider.toLowerCase()+';request-id:request;ts:'+ts+';').digest('hex');
  return new Request('https://example.org/webhook?data.id='+provider,{method:'POST',headers:{'x-request-id':'request','x-signature':'ts='+ts+',v1='+sig},body:'{"status":"approved"}'});
 }
-async function flow({event,change={},create=false,wrongUser=false}={}){
+async function flow({event,lookupError,change={},create=false,wrongUser=false}={}){
  const {handle}=await mod;
  let settled=0,bind=0;
  const req=event||new Request('https://example.org/pay',{method:'POST',headers:{Authorization:'Bearer test'},body:JSON.stringify(create?{action:'checkout',p_business:id,p_address:id,p_request:id,p_expected:2600,p_lines:[]}:{action:'verify',reservation:id})});
@@ -18,6 +18,7 @@ async function flow({event,change={},create=false,wrongUser=false}={}){
   if(path.endsWith('/users/me'))return result({tags:['test_user'],id:123,site_id:'MPE'});
   if(path.endsWith('_reserve')){assert.equal(opt.headers.Authorization,'Bearer test');return result(id);}
   if(path.endsWith('_lookup')){
+   if(lookupError)return Response.json({code:lookupError},{status:400});
    if(JSON.parse(opt.body).p_provider)bind++;
    return result({id,provider_id:create?null:provider,owner:id,total_cents:2600});
   }
@@ -83,4 +84,11 @@ test('Retry reuses the original request and confirmation preserves a different b
  await assert.rejects(checkout.pay({},id),/anterior/);
  queue.push({state:'confirmed',order_id:'internal-order'});
  await checkout.verify();assert.equal(ctx.PE.cart[0].id,'new');
+});
+test('Authenticated external simulations never dispatch. Transient lookup failures stay retryable',async()=>{
+ const ts=Math.floor(Date.now()/1000);
+ const outside=await flow({event:hook(ts),lookupError:'P0002'});
+ assert.equal(outside.state,'unlinked_test_order');assert.equal(outside.settled,0);
+ assert.equal((await flow({event:hook(ts),lookupError:'08006'})).state,'retry');
+ assert.equal((await flow({event:hook(ts,'bad'),lookupError:'P0002'})).state,'signature_required');
 });

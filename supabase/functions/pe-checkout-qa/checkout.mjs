@@ -34,7 +34,12 @@ export async function handle(req,env,send=fetch){
  const rpc=async(name,args,asUser=false)=>{
   const res=await fetcher(base+'/rest/v1/rpc/pe_checkout_qa_'+name,{method:'POST',headers:{'Content-Type':'application/json',
     apikey:asUser?anon:service,Authorization:asUser?auth:'Bearer '+service},body:JSON.stringify(args)});
-  if(!res.ok)throw Error(name);
+  if(!res.ok){
+   // Signed test orders created outside the cart have no reservation.
+   // Acknowledge only a definitive no-row result. Retry actual database errors.
+   if(hook&&name==='lookup'&&(await res.json().catch(()=>null))?.code==='P0002')return null;
+   throw Error(name);
+  }
   return res.json();
  };
  try{
@@ -58,6 +63,7 @@ export async function handle(req,env,send=fetch){
   }
   const lookup=(p_provider)=>rpc('lookup',{p_id:rid,p_owner:hook?null:tester,p_provider,p_seller:seller});
   const r=await lookup(pid);
+  if(hook&&r===null)return reply(200,'unlinked_test_order');
   if(r.owner!==tester||!uuid.test(r.id))return reply(403,'owner_mismatch');
   if(r.order_id)return reply(200,'confirmed',{order_id:r.order_id});
   const me=await mp('/users/me');
