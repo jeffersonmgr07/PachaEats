@@ -29,6 +29,7 @@ begin
  execute 'reset role';
  perform set_config('request.jwt.claims',jsonb_build_object('sub',admin,'session_id',admin_session,'role','authenticated','aal','aal2')::text,true);
  execute 'set local role authenticated';
+ if public.pe_review_pilot('rider',rider_user)->>'email' is distinct from rider_user::text||'@example.invalid' then raise exception 'correo duplicado';end if;
  perform public.pe_rider_review_check_qa(rider_user,'{"identity":true,"safety":true,"background":true,"ownership":true,"plate":true,"soat":true,"licence":true,"circulation":true}');
  begin perform public.pe_rider_review_qa(rider_user,true);raise exception 'Aprobado sin verificar fotos';
  exception when others then if sqlerrm not like 'Pendiente:%' and sqlerrm not like 'Hay documentos%' then raise;end if;end;
