@@ -1,0 +1,44 @@
+name: Publish verified Android pilot 8
+on:
+  push:
+    branches: [release/android-mercadopago-20261218]
+    paths: ['.github/workflows/publish-pilot8.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD: '50495227553'
+      SOURCE: '8ad4debe5208ab51f12df67126632e39d4210338'
+      TAG: qa-2026.12.19-piloto-8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/pilot8
+            tests
+            supabase/templates
+      - run: go run tests/check-email.go
+      - name: Fetch exact pilot build and verify signed APK hashes
+        run: |
+          set -euo pipefail
+          gh run view "$BUILD" --json conclusion,headSha | jq -e --arg sha "$SOURCE" '.conclusion=="success" and .headSha==$sha'
+          for role in merchant rider admin customer; do
+            gh run download "$BUILD" --name "pilot-$role" --dir unsigned
+          done
+          python3 .github/pilot8/assemble.py unsigned verified
+          cd verified
+          sha256sum -c SHA256SUMS.txt
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          for apk in *.apk; do "$verifier" verify --verbose --print-certs "$apk" > /tmp/check; grep 'certificate SHA-256 digest' /tmp/check; done
+      - name: Publish all four apps together
+        run: |
+          set -euo pipefail
+          cd verified
+          gh release create "$TAG" *.apk SHA256SUMS.txt --target "$SOURCE" --prerelease --title "Pacha Eats · Android Piloto 8" --notes "Versión 1.0.0-piloto.8. Registro con aviso de confirmación, controles personalizados, menú, favoritos e historial. Instalar sobre Piloto 7. Contacto del cliente por WhatsApp o llamada durante la entrega asignada. Administración requiere permisos. Mercado Pago en modo de prueba. Usar datos ficticios."
