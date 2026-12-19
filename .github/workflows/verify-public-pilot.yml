@@ -1,0 +1,31 @@
+name: Check public Android pilot downloads
+on:
+  push:
+    branches: [release/android-mercadopago-20261218]
+    paths: ['.github/workflows/verify-public-pilot.yml']
+permissions: {}
+jobs:
+  downloads:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify anonymous public links and signed file digests
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://descargas.pachaeats.com/ > home
+          grep -q 'releases?per_page=20' home
+          curl --retry 3 -fsSL 'https://api.github.com/repos/jeffersonmgr07/PachaEats/releases?per_page=20' > releases.json
+          tag=qa-2026.12.19-piloto-9
+          jq -e --arg t "$tag" '.[0].tag_name==$t' releases.json
+          for role in merchant customer admin rider; do
+            apk="pacha-eats-$role-qa.apk"
+            url="https://github.com/jeffersonmgr07/PachaEats/releases/download/$tag/$apk"
+            jq -e --arg url "$url" '.[0].assets[]|select(.browser_download_url==$url and .state=="uploaded")|.size>0' releases.json
+            curl --retry 3 -fsSL "$url" -o "$apk"
+          done
+          sha256sum -c <<'DIGESTS'
+          e172ed03d17390967101e2fdc2e5b5c0c6bf5efe902bdc67bfcba92f0b75b4a2  pacha-eats-customer-qa.apk
+          7275241586bfba6dc18ca22a74819ad11bcd1e40ece2c2e1e6313a0864b2fa28  pacha-eats-merchant-qa.apk
+          a5d4609604ead4b73be7883a7f46049a6c8f524e1f24d8eeaa1d55ecfc297b40  pacha-eats-rider-qa.apk
+          4f82f4be88067902c983398c97bfbe02e409df52abfe133966b2d3076946d0fc  pacha-eats-admin-qa.apk
+          DIGESTS
