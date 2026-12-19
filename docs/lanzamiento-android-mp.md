@@ -26,3 +26,24 @@ El piloto usa pe-checkout-qa y órdenes ORDTST. La compilación sin --pilot bloq
 1b9a9e74a0fb2eafbdbbeb9e142a3d9736e4dc85fab2962454e48f549d025555  PachaEats-Repartidores-Piloto-1.0.0-3.apk
 a78d41c7e350a39932ebf8a2f7bdeafa8469ff1e61cfd0af45cc96db691b1dcb  PachaEats-Restaurantes-Piloto-1.0.0-3.apk
 ```
+
+## Piloto 4 · versión vigente para Android
+
+Compilación 50435089836 del commit 1d1bead524bb456764a58b3dead1f8750c5b1347, versionCode 5. Paquetes, certificados v2/v3 y contenido de scripts verificados. Actualizar encima del Piloto 3. Las aplicaciones antiguas que no usan Mercado Pago ya no pueden crear pedidos directamente. Las versiones de la web pública siguen pendientes de actualización.
+
+- Repartidor. Abrir Completar datos y documentos para la solicitud pendiente. Usar datos ficticios. Registrar correo, celular peruano de 9 dígitos, foto de perfil y documento de identidad. En moto y auto adjuntar también licencia y SOAT. La tarjeta de propiedad se puede entregar después, antes de la aprobación.
+- Administración. En Solicitudes, abrir Revisar documentos, visualizar y aceptar cada imagen o solicitar corrección. Guardar la revisión manual. Aprobar solo al completar requisitos. Para comercios comprobar identidad, licencia municipal, autorización sanitaria si corresponde y datos del establecimiento. Las verificaciones son manuales.
+- Comercio. Configuración → Servicios del local. Activar delivery, recojo o ambos. Se habilitó recojo en Jijunas (prueba) para el recorrido inicial. Otros locales deben habilitarlo. Reservas en mesa quedan para otra versión.
+- Cliente. El catálogo comprueba la disponibilidad a 15 km de cada establecimiento con posiciones de los últimos dos minutos, excluyendo repartidores ocupados. Se vuelve a consultar al cotizar y reservar. No se garantiza disponibilidad posterior al inicio del pago. Elegir Recojo en el local para verificar envío cero y entrega con PIN desde Listo. Confirmar la leyenda Piloto 4 al abrir el carrito y utilizar Mercado Pago con datos ficticios. No procesar pagos reales.
+- Operación. La solicitud de ubicación y notificaciones aparece en el portal por sesión. Probar cerrar sesión, entrar, navegar a pedidos y volver. Verificar en celulares la apertura del navegador y el regreso a Clientes con el pago de la reserva.
+
+Pruebas de base de datos con rollback en supabase/tests/pilot-review.sql y pilot-pickup.sql. Se usan cuentas sintéticas. No se aprueban usuarios reales.
+
+### SHA-256 del Piloto 4
+
+```
+a9bfc05cf8da1586dc260fef30384c083fee4478648c8dfee5eaeec3f1e085ef  PachaEats-Admin-Piloto-1.0.0-4.apk
+e59b0111f9bcb028d8dd2581e2facea644d14c3c1f5ba2941a27c44a364b296e  PachaEats-Clientes-Piloto-1.0.0-4.apk
+62e1ce86a57ffcc6ec23a1b85c89adb41c12a887c9d94bd4c21179bb006964ab  PachaEats-Repartidores-Piloto-1.0.0-4.apk
+27bbc50b9721a6455b69e1b19030a9a8bc5c2ce30a6dbae26b38e9f09dada878  PachaEats-Restaurantes-Piloto-1.0.0-4.apk
+```
