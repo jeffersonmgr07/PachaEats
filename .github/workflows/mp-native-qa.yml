@@ -37,7 +37,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
       - run: npm ci --no-audit --no-fund
       - name: Compile disposable customer QA build
         env:
