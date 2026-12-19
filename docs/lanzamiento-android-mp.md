@@ -65,3 +65,11 @@ Versión 1.0.0-piloto.5, versionCode 6, compilación 50436252620 y publicación 
 5f1089aaa2b8fe172269ae498cdfe901b54513882e5a5150790f83b771dc0917  PachaEats-Repartidores-Piloto-1.0.0-5.apk
 debc5de3202181a8201b92f0ba9fb9487360224e92d00aa759497bf8bc614e16  PachaEats-Restaurantes-Piloto-1.0.0-5.apk
 ```
+
+## Piloto 6 · WhatsApp del cliente
+
+Registro por correo con WhatsApp obligatorio. En el primer acceso social y en cuentas sin WhatsApp, completar el contacto antes de comprar. Perú usa +51 y nueve dígitos con 9 inicial. El teléfono alternativo es opcional. Cambiar el contacto en un pedido no cambia el perfil. Se comprueba el formato sin verificar la titularidad por código.
+
+Comprobar en Android con una cuenta nueva y otra existente. Cerrar sesión, volver a entrar y verificar que no se repita el formulario. Revisar que el repartidor asignado reciba el contacto elegido durante la entrega. Mercado Pago sigue en pruebas.
+
+Pruebas automatizadas locales y en Supabase con transacciones revertidas. Ejecutar npm test y los casos whatsapp, pilot-contact, pilot-pickup y checkout-orders-qa en supabase/tests.

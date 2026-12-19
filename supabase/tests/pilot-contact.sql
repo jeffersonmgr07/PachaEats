@@ -30,6 +30,9 @@ begin
  total=unit+(public.pe_quote_delivery_qa(b.id,a)->>'fee_cents')::int;
  begin perform public.pe_checkout_qa_reserve(b.id,a,lines,req,total);raise exception 'allowlist bypass';exception when insufficient_privilege then null;end;
  insert into private.pe_checkout_qa_testers values(u);
+ begin perform public.pe_checkout_qa_reserve(b.id,a,lines,req,total);raise exception 'WhatsApp missing';exception when invalid_parameter_value then null;end;
+ perform public.pe_customer_details_qa('{"first_names":"Cliente","last_names":"Piloto","whatsapp_country":"PE","whatsapp":"+51912345678"}');
+ 
  execute 'set local role authenticated';
  perform public.pe_delivery_contact_pilot(req,'+51900000000');
  rid=public.pe_checkout_qa_reserve(b.id,a,lines,req,total);
