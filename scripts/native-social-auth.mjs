@@ -1,11 +1,11 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-export function configureSocialAuth(nativeDir,appId,role){
+export function configureSocialAuth(nativeDir,appId,role,scheme=appId){
  if(!['customer','merchant','rider'].includes(role))return;
  const main=join(nativeDir,'app','src','main'),manifest=join(main,'AndroidManifest.xml');
  let xml=readFileSync(manifest,'utf8');
- const filter='<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="'+appId+'" android:host="auth" android:path="/callback" /></intent-filter>';
- if(!xml.includes('android:scheme="'+appId+'" android:host="auth"')){
+ const filter='<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="'+scheme+'" android:host="auth" android:path="/callback" /></intent-filter>';
+ if(!xml.includes('android:scheme="'+scheme+'" android:host="auth"')){
   if(!xml.includes('</activity>'))throw Error('Android activity missing');
   xml=xml.replace('</activity>',filter+'\n</activity>');writeFileSync(manifest,xml);
  }
@@ -24,9 +24,9 @@ public class SocialAuthPlugin extends Plugin {
  private synchronized void capture(Intent intent){
   if(intent==null||!Intent.ACTION_VIEW.equals(intent.getAction()))return;
   Uri uri=intent.getData();
-  if(uri==null||!getContext().getPackageName().equals(uri.getScheme())||!"auth".equals(uri.getHost())||!"/callback".equals(uri.getPath()))return;
+  if(uri==null||!"${scheme}".equals(uri.getScheme())||!"auth".equals(uri.getHost())||!"/callback".equals(uri.getPath()))return;
   // A native callback must contain an authorization code, not bearer tokens.
-  if(uri.getFragment()!=null)return;
+  if(uri.getFragment()!=null || uri.getUserInfo()!=null || uri.getPort()!=-1)return;
   pending=uri.toString();intent.setData(null);
   notifyListeners("callback",new JSObject(),true);
  }

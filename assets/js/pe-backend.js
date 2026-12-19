@@ -61,7 +61,7 @@
       if(!Object.values(data).some(s=>s.delivery)){
        const banner=document.createElement('p');banner.id='pickup-notice';banner.setAttribute('role','status');
        banner.style.cssText='margin:12px;padding:14px;background:#fff2df;border-radius:14px;color:#71360a;font-weight:600';
-       banner.textContent='No hay delivery disponible con repartidores libres a 15 km de los locales. Solo puedes pedir para recoger en el local.';
+       banner.textContent='⚠️ Por el momento, solo ofrecemos recojo en el local.';
        if(!document.getElementById(banner.id))(document.querySelector('main')||document.body).prepend(banner);
       }
      }

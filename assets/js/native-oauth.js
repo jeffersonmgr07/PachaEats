@@ -12,18 +12,18 @@
  function clear(){localStorage.removeItem(key);sessionStorage.removeItem(callbackKey);localStorage.removeItem(storageKey);localStorage.removeItem(storageKey+'-code-verifier');}
  function client(){const c=window.PE_CONFIG;return window.supabase.createClient(c.supabaseUrl,c.supabasePublishableKey,{auth:{storageKey,flowType:'pkce',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});}
  function loginPath(next){const target=new URL(paths[role],location.origin);if(safeNext(next))target.searchParams.set('next',next);return target.href;}
- let consuming=false;
+ let consuming=false,retry=false;
  async function consume(){
-  if(consuming)return;consuming=true;
+  if(consuming){retry=true;return;}consuming=true;
   try{
    const result=await bridge.consume();if(!result?.url)return;
    const p=pending(),url=new URL(result.url);
-   if(!p||url.protocol!==ids[role]+':'||url.hostname!=='auth'||url.pathname!=='/callback'||url.hash)return;
+   if(!p||url.protocol!==ids[role]+':'||url.host!=='auth'||url.username||url.password||url.pathname!=='/callback'||url.hash)return;
    const code=url.searchParams.get('code');
    // Only PKCE authorization codes are accepted; never access or refresh tokens from a deep link.
    sessionStorage.setItem(callbackKey,JSON.stringify({code:code||'',next:safeNext(p.next)}));
    location.replace(loginPath(p.next));
-  }catch{}finally{consuming=false;}
+  }catch{}finally{consuming=false;if(retry){retry=false;consume();}}
  }
  async function start(provider){
   const allowed=role==='customer'?['google','facebook',...(window.PE_CONFIG?.socialTikTokEnabled===true?['custom:tiktok']:[])]:['google',...(role==='merchant'&&window.PE_CONFIG?.socialMicrosoftEnabled===true?['azure']:[])];
@@ -50,7 +50,8 @@
    if(exchange.error||!session)throw Error('No se pudo verificar el acceso.');
    const transfer=await db.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
    if(transfer.error)throw Error('No se pudo restaurar la sesión.');
-   clear();location.replace(loginPath(result.next));
+   // The login page restores the role and original destination after setSession.
+   clear();
   }catch{clear();status('No se pudo completar el acceso. Intenta otra vez o utiliza tu correo.');}
  }
  window.PENativeOAuth=Object.freeze({start,complete});

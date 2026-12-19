@@ -39,7 +39,7 @@ if(['merchant','rider'].includes(role)){writeRing(nativeDir);configureAndroidCha
 if(role==='merchant')configureMerchantLocation(root,nativeDir,app.appId);
 if(role==='rider')configureRiderLocation(root,nativeDir,app.appId);
 if(['rider','merchant'].includes(role))configureInstallPreferences(root,nativeDir,app.appId);
-configureSocialAuth(nativeDir,app.appId,role);
+configureSocialAuth(nativeDir,app.appId,role,process.argv.includes('--pilot')?getRole(role).appId:app.appId);
 configureAndroidSystemBars(nativeDir);
 }
 run(process.execPath,['scripts/native-art.mjs']);
@@ -57,11 +57,10 @@ if(apk){
   const file=join(nativeDir,'app','build.gradle');
   writeFileSync(file,qaVersion(readFileSync(file,'utf8'),process.env.PE_QA_RUN_NUMBER));
  }
- // Both HTTPS hosts are official Maven Central endpoints. Keep the standard
- // repository and allow the canonical alternate when the CDN returns misses.
+ // Use Google's Maven Central mirror first to avoid rate limiting on shared CI runners.
  for(const name of ['build.gradle','settings.gradle','app/build.gradle']){
   const f=join(nativeDir,name);if(!existsSync(f))continue;let content=readFileSync(f,'utf8');
-  if(!content.includes('https://repo1.maven.org/maven2')){content=content.replace(/mavenCentral\(\)/g,"mavenCentral()\n        maven { url 'https://repo1.maven.org/maven2' }");writeFileSync(f,content);}
+  if(!content.includes('https://repo1.maven.org/maven2')){content=content.replace(/mavenCentral\(\)/g,"maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }\n        mavenCentral()\n        maven { url 'https://repo1.maven.org/maven2' }");writeFileSync(f,content);}
  }
  const args=[release?'assembleRelease':'assembleDebug'];if(process.env.PE_GRADLE_OFFLINE==='1')args.push('--offline');else if(process.env.PE_GRADLE_REFRESH==='1')args.push('--refresh-dependencies');
  run(process.platform==='win32'?'gradlew.bat':'./gradlew',args,nativeDir);const dest=join(root,'dist',release?'unsigned':'apk');mkdirSync(dest,{recursive:true});const output=join(dest,'pacha-eats-'+role+(release?'-unsigned.apk':'-qa.apk'));copyFileSync(join(nativeDir,release?'app/build/outputs/apk/release/app-release-unsigned.apk':'app/build/outputs/apk/debug/app-debug.apk'),output);console.log((release?'Unsigned release ':'APK debug ')+app.appId+': '+output);}

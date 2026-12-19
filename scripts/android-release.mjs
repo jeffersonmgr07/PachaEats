@@ -20,7 +20,8 @@ export function releaseFirebase(raw,role){
 export function prepareCandidate(root,pilot=false){
  const dir=join(root,'dist/mobile/assets/js');
  const oauth=join(dir,'native-oauth.js');
- writeFileSync(oauth,readFileSync(oauth,'utf8').replace(/(com\.pachaeats\.[a-z]+)\.qa/g,'$1'));
+ // Pilot uses the per-role redirect schemes already allowed by Supabase. Package IDs stay official.
+ if(!pilot)writeFileSync(oauth,readFileSync(oauth,'utf8').replace(/(com\.pachaeats\.[a-z]+)\.qa/g,'$1'));
  const orders=join(dir,'pe-orders.js'),source=readFileSync(orders,'utf8');
  if(source.includes('pe_create_order_qa')||!source.includes('root.PECheckout.pay('))throw Error('Review checkout entry point');
  if(pilot){

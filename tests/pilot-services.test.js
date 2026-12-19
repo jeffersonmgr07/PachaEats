@@ -15,7 +15,7 @@ test('No couriers hides delivery-only businesses and menu items without discardi
  vm.runInNewContext(fs.readFileSync('assets/js/pe-backend.js','utf8'),{window,location,document,URL});
  const r=await window.PEBackend.loadCatalog();
  assert.equal(r.restaurants.length,1);assert.equal(r.restaurants[0].id,'a');assert.equal(r.products.length,1);assert.equal(r.allProducts.length,2);
- assert.match(banner,/15 km/);
+ assert.equal(banner,'⚠️ Por el momento, solo ofrecemos recojo en el local.');
 });
 test('A completed setup is scoped to one auth session across portal reloads',async()=>{
  const map=new Map([['pe_onboard_merchant','same']]);
