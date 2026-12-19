@@ -47,3 +47,21 @@ e59b0111f9bcb028d8dd2581e2facea644d14c3c1f5ba2941a27c44a364b296e  PachaEats-Clie
 62e1ce86a57ffcc6ec23a1b85c89adb41c12a887c9d94bd4c21179bb006964ab  PachaEats-Repartidores-Piloto-1.0.0-4.apk
 27bbc50b9721a6455b69e1b19030a9a8bc5c2ce30a6dbae26b38e9f09dada878  PachaEats-Restaurantes-Piloto-1.0.0-4.apk
 ```
+
+## Piloto 5 · distribución pública para pruebas
+
+Versión 1.0.0-piloto.5, versionCode 6, compilación 50436252620 y publicación 50436989468. La página https://descargas.pachaeats.com/ selecciona la última publicación de GitHub que incluye los cuatro paquetes. Verificar que aparezca qa-2026.12.18-piloto-5 antes de descargar. El sitio conserva enlaces anteriores si falla la consulta dinámica. Se requiere GitHub público hasta migrar los enlaces. La APK de administración es pública y el acceso sigue restringido por cuenta y segundo factor.
+
+- Comercios y repartidores usan el correo verificado de su cuenta. El parámetro de correo anterior se ignora. En el alta de repartidores solo se solicita el celular como dato de contacto adicional.
+- En delivery, el carrito propone WhatsApp del perfil, luego celular. Si faltan ambos, ingresar el número para el pedido. Se puede cambiar sin modificar el perfil. El recojo en local no lo pide.
+- En camino, el repartidor asignado puede abrir el chat de WhatsApp o el marcador telefónico. El teléfono no se envía en ofertas, historial ni a otros repartidores. Se elimina la copia de contacto del pedido al terminar, cancelar o rechazar. El perfil conserva sus propios datos. Prueba transaccional en supabase/tests/pilot-contact.sql. Verificar en Android con dos equipos de confianza. No se inicia automáticamente una llamada ni se envían mensajes.
+- Para próximas publicaciones, no reutilizar los archivos de firma pública de este build. El flujo comprueba las huellas de los APK firmados sin recibir claves privadas.
+
+### SHA-256 del Piloto 5
+
+```
+02086fd3f1cfbb9b302c4fc02c87c364dcc30a68b2c7579e3706951a52d21941  PachaEats-Admin-Piloto-1.0.0-5.apk
+4c1562dc9b3318e9bfbe072854d98ea03e0270a5493fef3d896c677edbe6bc67  PachaEats-Clientes-Piloto-1.0.0-5.apk
+5f1089aaa2b8fe172269ae498cdfe901b54513882e5a5150790f83b771dc0917  PachaEats-Repartidores-Piloto-1.0.0-5.apk
+debc5de3202181a8201b92f0ba9fb9487360224e92d00aa759497bf8bc614e16  PachaEats-Restaurantes-Piloto-1.0.0-5.apk
+```
