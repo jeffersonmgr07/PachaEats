@@ -1,3 +1,4 @@
+import {configureCard} from './native-card.mjs';
 import {qaVersion} from './native-qa-version.mjs';
 import {existsSync,readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
@@ -40,6 +41,7 @@ if(role==='merchant')configureMerchantLocation(root,nativeDir,app.appId);
 if(role==='rider')configureRiderLocation(root,nativeDir,app.appId);
 if(['rider','merchant'].includes(role))configureInstallPreferences(root,nativeDir,app.appId);
 configureSocialAuth(nativeDir,app.appId,role,process.argv.includes('--pilot')?getRole(role).appId:app.appId);
+if(role==='customer'&&(!release||process.argv.includes('--pilot')))configureCard(nativeDir,app.appId);
 if(role==='customer')configureMerchantLocation(root,nativeDir,app.appId);
 configureAndroidSystemBars(nativeDir);
 }

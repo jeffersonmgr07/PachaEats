@@ -52,7 +52,9 @@
     const stored=await client().rpc('pe_delivery_contact_pilot',{p_request:request,p_phone:phone});
     if(stored.error)throw Error(stored.error.message);
    }
-   const data=await invoke({...payload,p_request:request,action:'checkout'});
+   const cap=root.Capacitor;
+   const native=cap?.getPlatform?.()==='android' && cap.isPluginAvailable?.('PachaCard');
+   const data=await invoke({...payload,p_request:request,action:'checkout',native_card:!!native});
    if(data.state==='confirmed'&&data.order_id){
     localStorage.removeItem(key);
     if(JSON.stringify(PE.cart)!==basket){
@@ -66,6 +68,25 @@
    const record={uid,id:data.reservation,basket,request,context};
    localStorage.setItem(key,JSON.stringify(record));
    document.getElementById('mp-payment').hidden=false;
+   if(data.state==='card_unavailable'){
+    info('No pudimos abrir el pago con tarjeta. Consulta el estado antes de reintentar.');return null;
+   }
+   if(data.state==='card_ready'){
+    if(!native||data.total_cents!==payload.p_expected||!/^ORDTST[A-Z0-9]{10,58}$/.test(data.provider_id)||!data.client_token)
+     throw Error('No se pudo validar la orden de prueba.');
+    info('Pago con tarjeta · S/ '+(data.total_cents/100).toFixed(2));
+    let result;
+    try{
+     result=await cap.Plugins.PachaCard.pay({orderId:data.provider_id,clientToken:data.client_token});
+    }catch{result={state:'error'};}
+    // The SDK result is never proof of settlement.
+    await verify();
+    if(cached()?.id===data.reservation && document.getElementById('order-feedback').textContent==='Pago pendiente.'){
+     if(result?.state==='cancelled')info('Cerraste el pago. Conservamos tu carrito.');
+     if(result?.state==='error')info('No se confirmó el pago. Consulta su estado antes de volver a pagar.');
+    }
+    return null;
+   }
    if(data.state!=='ready'){await verify();return null;}
    const url=new URL(data.url);
    if(url.username||url.password||url.hash||url.searchParams.getAll('order_id').length!==1||url.origin!=='https://www.mercadopago.com.pe'||url.pathname!=='/checkout/v1/redirect'||

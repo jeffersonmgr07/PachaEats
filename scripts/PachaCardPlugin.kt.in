@@ -1,0 +1,58 @@
+package @PACKAGE@
+
+import com.getcapacitor.*
+import com.getcapacitor.annotation.CapacitorPlugin
+import com.mercadopago.sdk.android.domain.model.CountryCode
+import com.mercadopago.sdk.android.initializer.MercadoPagoSDK
+import com.mercadopago.sdk.android.checkout.core.MercadoPagoCheckout
+import com.mercadopago.sdk.android.checkout.core.model.MPCheckoutType
+import com.mercadopago.sdk.android.checkout.core.model.MPOrder
+import com.mercadopago.sdk.android.checkout.domain.callback.MercadoPagoCheckoutResult
+
+@CapacitorPlugin(name = "PachaCard")
+class PachaCardPlugin : Plugin() {
+    companion object { private var initialized = false }
+    private var busy = false
+
+    @PluginMethod
+    fun pay(call: PluginCall) {
+        val id = call.getString("orderId").orEmpty()
+        val token = call.getString("clientToken").orEmpty()
+        if (!Regex("ORDTST[A-Z0-9]{10,58}").matches(id) || token.isBlank()) {
+            call.reject("Invalid test order")
+            return
+        }
+        activity.runOnUiThread {
+            if (busy) {
+                call.reject("Checkout active")
+                return@runOnUiThread
+            }
+            busy = true
+            try {
+                if (!initialized) {
+                    MercadoPagoSDK.initialize(context = activity.applicationContext,
+                        publicKey = "@PUBLIC@", countryCode = CountryCode.PER)
+                    initialized = true
+                }
+                val checkout = MercadoPagoCheckout.Builder(
+                    context = activity,
+                    checkoutType = MPCheckoutType.CardTransaction(
+                        order = MPOrder(orderId = id, clientToken = token)
+                    )
+                ).build()
+                checkout.show { result ->
+                    busy = false
+                    val status = when (result) {
+                        is MercadoPagoCheckoutResult.Success -> "verify"
+                        is MercadoPagoCheckoutResult.UserCancelled -> "cancelled"
+                        else -> "error"
+                    }
+                    call.resolve(JSObject().apply { put("state", status) })
+                }
+            } catch (_: Exception) {
+                busy = false
+                call.reject("Card checkout unavailable")
+            }
+        }
+    }
+}

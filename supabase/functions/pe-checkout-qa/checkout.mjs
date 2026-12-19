@@ -50,7 +50,7 @@ export async function handle(req,env,send=fetch){
  };
  try{
   if(!token||!service||!uuid.test(tester)||!/^\d+$/.test(seller))return reply(503,'disabled');
-  let customer=null,rid=null,pid=null,action='verify';
+  let customer=null,rid=null,pid=null,action='verify',nativeCard=false;
   if(hook){
    pid=await signedOrder(req,env('PE_MP_QA_WEBHOOK_SECRET'));
    if(!pid){
@@ -65,6 +65,7 @@ export async function handle(req,env,send=fetch){
    const body=await req.json().catch(()=>null);
    action=body?.action;
    if(action==='checkout'){
+    nativeCard=body.native_card===true && customer===tester && env('PE_MP_NATIVE_QA')==='1';
     const {p_business,p_address,p_request,p_expected,p_lines}=body;
     if(![p_business,p_address,p_request].every(x=>uuid.test(x))||!Number.isSafeInteger(p_expected)||!Array.isArray(p_lines)||p_lines.length>50)return reply(400,'cart_invalid');
     rid=await rpc('reserve',{p_business,p_address,p_request,p_expected,p_lines},true);
@@ -101,6 +102,10 @@ export async function handle(req,env,send=fetch){
   }
   if(r.expired||o.status==='expired')return reply(200,'expired');
   if(action==='checkout'&&o.status==='created'){
+   if(nativeCard && typeof o.client_token==='string' && o.client_token.trim()){
+    return reply(200,'card_ready',{reservation:r.id,provider_id:o.id,client_token:o.client_token,total_cents:r.total_cents});
+   }
+   if(nativeCard)return reply(200,'card_unavailable',{reservation:r.id});
    const u=new URL(o.checkout_url);
    if(u.origin!=='https://www.mercadopago.com.pe'||u.pathname!=='/checkout/v1/redirect'||u.username||u.password||
       u.searchParams.getAll('order_id').length!==1||u.searchParams.get('order_id')!==o.id||!u.searchParams.get('pref_id'))return reply(502,'invalid_redirect');
