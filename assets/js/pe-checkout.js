@@ -9,7 +9,7 @@
   const {data,error}=await client().functions.invoke('pe-checkout-qa',{body});
   if(error){
    const reason=await error.context?.json?.().catch(()=>null);
-   const messages={tester_required:'Usa la cuenta de cliente autorizada para la prueba.',requote:'Actualiza el carrito. Revisa disponibilidad, modalidad, horario y precio.',provider_unavailable:'Mercado Pago no pudo iniciar el pago. Vuelve a consultar.',review:'Pago en revisión. No vuelvas a pagar.',order_mismatch:'No coincide la orden con el pago. Contacta a soporte.'};
+   const messages={native_disabled:'Pago con tarjeta en pruebas no disponible.',tester_required:'Usa la cuenta de cliente autorizada para la prueba.',requote:'Actualiza el carrito. Revisa disponibilidad, modalidad, horario y precio.',provider_unavailable:'Mercado Pago no pudo iniciar el pago. Vuelve a consultar.',review:'Pago en revisión. No vuelvas a pagar.',order_mismatch:'No coincide la orden con el pago. Contacta a soporte.'};
    if(messages[reason?.state])throw Error(messages[reason.state]);
   }
   if(error||!data?.qa_only)throw Error('No se pudo verificar la operación. Revisa tu pedido antes de reintentar.');
@@ -77,7 +77,7 @@
     info('Pago con tarjeta · S/ '+(data.total_cents/100).toFixed(2));
     let result;
     try{
-     result=await cap.Plugins.PachaCard.pay({orderId:data.provider_id,clientToken:data.client_token});
+     result=await cap.Plugins.PachaCard.pay({orderId:data.provider_id,publicKey:data.public_key,clientToken:data.client_token});
     }catch{result={state:'error'};}
     // The SDK result is never proof of settlement.
     await verify();

@@ -2,12 +2,12 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 export function configureCard(dir,id,env=process.env){
- const {PE_MP_CARD_BOM:bom,PE_MP_QA_PUBLIC_KEY:key}=env;
+ const {PE_MP_CARD_BOM:bom}=env;
  const java=join(dir,'app/src/main/java',...id.split('.'));
  const main=join(java,'MainActivity.java'),src=readFileSync(main,'utf8');
  if(src.includes('PachaCardPlugin'))throw Error('Use a fresh Android build directory');
- if(!bom&&!key)return;
- if(!/^\d+\.\d+\.\d+$/.test(bom)||!/^TEST-[A-Za-z0-9-]{20,100}$/.test(key))throw Error('Missing pinned SDK BOM or test public key');
+ if(!bom)return;
+ if(!/^\d+\.\d+\.\d+$/.test(bom))throw Error('Missing pinned SDK BOM');
  const marker='registerPlugin(SocialAuthPlugin.class);';
  if(!src.includes(marker))throw Error('Missing activity registration');
  // Keep the SDK's own FileProvider and paths separate from Capacitor's.
@@ -37,6 +37,6 @@ dependencies {
  implementation platform('androidx.compose:compose-bom:2024.12.01')
 }
 `);
- writeFileSync(join(java,'PachaCardPlugin.kt'),readFileSync(new URL('./PachaCardPlugin.kt.in',import.meta.url),'utf8').replace('@PACKAGE@',id).replace('@PUBLIC@',key));
+ writeFileSync(join(java,'PachaCardPlugin.kt'),readFileSync(new URL('./PachaCardPlugin.kt.in',import.meta.url),'utf8').replace('@PACKAGE@',id));
  writeFileSync(main,src.replace(marker,marker+'\n        registerPlugin(PachaCardPlugin.class);'));
 }

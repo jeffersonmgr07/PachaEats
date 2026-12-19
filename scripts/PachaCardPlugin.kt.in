@@ -17,6 +17,11 @@ class PachaCardPlugin : Plugin() {
     @PluginMethod
     fun pay(call: PluginCall) {
         val id = call.getString("orderId").orEmpty()
+        val key = call.getString("publicKey").orEmpty()
+        if (!Regex("(TEST-|APP_USR-)[A-Za-z0-9-]{20,100}").matches(key)) {
+            call.reject("Missing public key")
+            return
+        }
         val token = call.getString("clientToken").orEmpty()
         if (!Regex("ORDTST[A-Z0-9]{10,58}").matches(id) || token.isBlank()) {
             call.reject("Invalid test order")
@@ -31,7 +36,7 @@ class PachaCardPlugin : Plugin() {
             try {
                 if (!initialized) {
                     MercadoPagoSDK.initialize(context = activity.applicationContext,
-                        publicKey = "@PUBLIC@", countryCode = CountryCode.PER)
+                        publicKey = key, countryCode = CountryCode.PER)
                     initialized = true
                 }
                 val checkout = MercadoPagoCheckout.Builder(

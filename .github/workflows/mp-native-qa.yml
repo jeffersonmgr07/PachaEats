@@ -38,8 +38,21 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm install --legacy-peer-deps --no-audit --no-fund
-      - name: Compile disposable customer QA build
+      - name: Compile customer QA build
         env:
           PE_MP_CARD_BOM: '1.0.4'
-          PE_MP_QA_PUBLIC_KEY: TEST-compile-only-no-payments
         run: npm run native:apk
+      - name: Validate APK and native bridge
+        run: |
+          apk=dist/apk/pacha-eats-customer-qa.apk
+          unzip -p "$apk" 'classes*.dex' > /tmp/qa.dex
+          grep -aFq 'Lcom/pachaeats/cliente/qa/PachaCardPlugin;' /tmp/qa.dex
+          grep -aFq 'MPCheckoutType$CardTransaction;' /tmp/qa.dex
+          unzip -p "$apk" assets/public/assets/js/pe-checkout.js | grep -q 'publicKey:data.public_key'
+          cp "$apk" PachaEats-Clientes-Tarjeta-QA.apk
+          sha256sum PachaEats-Clientes-Tarjeta-QA.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PachaEats-Clientes-Tarjeta-QA
+          path: PachaEats-Clientes-Tarjeta-QA.apk
+          retention-days: 7
