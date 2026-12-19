@@ -1,6 +1,6 @@
 (async function(){'use strict';const $=id=>document.getElementById(id),db=PEBackend.client(),R=PERiders,status=t=>$('status').textContent=t;let busy=false,loading=false,offset=0,first=true,seq=0;async function authorized(){const [r,a]=await Promise.all([db.rpc('pe_my_role'),db.auth.mfa.getAuthenticatorAssuranceLevel()]);return !r.error&&r.data==='superadmin'&&!a.error&&a.data.currentLevel==='aal2';}function el(t,v){const n=document.createElement(t);n.textContent=v;return n;}async function refresh(next=offset){if(busy)return;offset=Number.isInteger(next)?next:0;const generation=++seq;try{if(!await authorized())throw Error('Acceso reservado a superadministración.');const kind=$('application-kind').value,state=$('application-state');let page=await PEAdminUI.insight(db,'applications',{kind,filter:state.value,offset});
  if(first){first=false;if(state.value==='open'&&!page.pending){state.value='all';state.dispatchEvent(new Event('change'));return;}}
- if(generation!==seq)return;const rows=page.rows;status('');const req=await db.rpc('pe_admin_vehicle_requests_qa');if(!req.error&&$('vehicle-requests')){$('vehicle-requests').hidden=kind==='merchant'||!['all','open','pending'].includes(state.value);$('vehicle-requests').replaceChildren(...req.data.map(x=>{const card=el('article','');card.append(el('h3',x.name),el('p',(R.vehicles[x.vehicle]||x.vehicle)+' · '+x.brand+' · '+(x.plate||'Sin placa')));for(const yes of [true,false]){const b=el('button',yes?'Aprobar cambio':'Rechazar cambio');b.type='button';b.onclick=async()=>{const reason=prompt('Motivo de la decisión');if(!reason||reason.trim().length<5)return;const r=await db.rpc('pe_admin_vehicle_requests_qa',{p_user:x.user_id,p_approve:yes,p_reason:reason});if(r.error)status(r.error.message);else{status('Decisión registrada.');refresh();}};card.append(b);}return card;}));}$('applications').replaceChildren(...rows.map(a=>{if(a.kind==='merchant')return merchantCard(a);a={...a,status:a.original_status};const c=el('article','');const type=el('small','Repartidor');type.className='pe-app-kind';c.append(type);c.append(el('h2',a.name),el('p',(R.vehicles[a.vehicle]||a.vehicle)+' · '+({pending:'Pendiente',approved:'Aprobado',rejected:'Rechazado'}[a.status]||a.status)));if(R.needsPlate(a.vehicle))c.append(el('p','Placa: '+(a.plate||'Pendiente de completar')));if(a.review_started_at)c.append(el('p','En revisión'));if(a.observation)c.append(el('p','Observación: '+a.observation));const link=el('a','Ver ficha ›');link.className='pe-detail-link';link.href='entidades.html?kind=rider&id='+encodeURIComponent(a.id);c.append(link);const photo=el('button','Ver foto de perfil');photo.type='button';photo.onclick=async()=>{const r=await db.rpc('pe_admin_rider_photo_qa',{p_user:a.id});if(r.error||!r.data){status(r.error?.message||'No hay foto registrada.');return;}const signed=await db.storage.from('pe-profile-images').createSignedUrl(r.data,120);if(signed.error){status(signed.error.message);return;}const img=document.createElement('img');img.src=signed.data.signedUrl;img.alt='Foto del repartidor';img.style.cssText='width:100px;height:100px;object-fit:cover;border-radius:50%';photo.replaceWith(img);};c.append(photo);if(a.status==='pending'){c.append(evidenceButton('rider',a));const row=el('div','');row.className='review-row';for(const [label,withNote] of [['Iniciar revisión',false],['Enviar observación',true]]){const b=el('button',label);b.type='button';b.onclick=()=>openReview(a,withNote);row.append(b);}for(const yes of [true,false]){const b=el('button',yes?'Aprobar':'Rechazar');b.type='button';b.className=yes?'approve':'reject';if(yes){b.disabled=a.vehicle==='quad'||(R.needsPlate(a.vehicle)&&!a.plate)||!!a.observation;}b.onclick=async()=>{if(busy||!confirm((yes?'¿Aprobar':'¿Rechazar')+' esta cuenta de prueba?'))return;busy=true;try{await R.review(a.id,yes);status('Decisión registrada.');}catch(e){status(e.message);}finally{busy=false;await refresh();}};row.append(b);}const follow=el('button','Aprobar con seguimiento');follow.type='button';follow.disabled=a.vehicle==='quad'||(R.needsPlate(a.vehicle)&&!a.plate)||!!a.observation;follow.onclick=()=>openFollowup('rider',a);row.append(follow);c.append(row);}else if(a.status==='approved')c.append(followupLink('rider',a));return c;}));PEAdminUI.pagination($('applications-pager'),Number(page.total),offset,50,refresh);if(!rows.length)status('No hay solicitudes para estos filtros.');}catch(e){$('applications').replaceChildren();status(e.message);}}
+ if(generation!==seq)return;const rows=page.rows;status('');const req=await db.rpc('pe_admin_vehicle_requests_qa');if(!req.error&&$('vehicle-requests')){$('vehicle-requests').hidden=kind==='merchant'||!['all','open','pending'].includes(state.value);$('vehicle-requests').replaceChildren(...req.data.map(x=>{const card=el('article','');card.append(el('h3',x.name),el('p',(R.vehicles[x.vehicle]||x.vehicle)+' · '+x.brand+' · '+(x.plate||'Sin placa')));for(const yes of [true,false]){const b=el('button',yes?'Aprobar cambio':'Rechazar cambio');b.type='button';b.onclick=async()=>{const reason=prompt('Motivo de la decisión');if(!reason||reason.trim().length<5)return;const r=await db.rpc('pe_admin_vehicle_requests_qa',{p_user:x.user_id,p_approve:yes,p_reason:reason});if(r.error)status(r.error.message);else{status('Decisión registrada.');refresh();}};card.append(b);}return card;}));}$('applications').replaceChildren(...rows.map(a=>{if(a.kind==='merchant')return merchantCard(a);a={...a,status:a.original_status};const c=el('article','');const type=el('small','Repartidor');type.className='pe-app-kind';c.append(type);c.append(el('h2',a.name),el('p',(R.vehicles[a.vehicle]||a.vehicle)+' · '+({pending:'Pendiente',approved:'Aprobado',rejected:'Rechazado'}[a.status]||a.status)));if(R.needsPlate(a.vehicle))c.append(el('p','Placa: '+(a.plate||'Pendiente de completar')));if(a.review_started_at)c.append(el('p','En revisión'));if(a.observation)c.append(el('p','Observación: '+a.observation));const link=el('a','Ver ficha ›');link.className='pe-detail-link';link.href='entidades.html?kind=rider&id='+encodeURIComponent(a.id);c.append(link);const photo=el('button','Ver foto de perfil');photo.type='button';photo.onclick=async()=>{const r=await db.rpc('pe_admin_rider_photo_qa',{p_user:a.id});if(r.error||!r.data){status(r.error?.message||'No hay foto registrada.');return;}const signed=await db.storage.from('pe-profile-images').createSignedUrl(r.data,120);if(signed.error){status(signed.error.message);return;}const img=document.createElement('img');img.src=signed.data.signedUrl;img.alt='Foto del repartidor';img.style.cssText='width:100px;height:100px;object-fit:cover;border-radius:50%';photo.replaceWith(img);};c.append(photo);if(a.status==='pending'){c.append(evidenceButton('rider',a));reviewPanel(c,a,'rider');}else if(a.status==='approved')c.append(followupLink('rider',a));return c;}));PEAdminUI.pagination($('applications-pager'),Number(page.total),offset,50,refresh);if(!rows.length)status('No hay solicitudes para estos filtros.');}catch(e){$('applications').replaceChildren();status(e.message);}}
 function evidenceButton(kind,a){
  const b=el('button','Revisar documentos');b.type='button';b.onclick=()=>window.PEEvidence.open(kind,a);return b;
 }
@@ -8,8 +8,70 @@ function merchantCard(a){
  const c=el('article',''),type=el('small','Comercio');type.className='pe-app-kind';const labels={pending:'Pendiente',review:'En revisión',approved:'Aprobada',rejected:'Rechazada'};
  c.append(type,el('h2',a.name),el('p',labels[a.status]||a.status),el('small',PEAdminUI.date(a.created_at)),el('p',(a.contact||'Sin contacto')+(a.ruc?' · RUC: '+a.ruc:' · Documento en ficha')));
  const details=el('a','Ver ficha');details.className='pe-detail-link';details.href='entidades.html?kind=merchant&id='+encodeURIComponent(a.id);c.append(details);
- if(['pending','review'].includes(a.status)){c.append(evidenceButton('merchant',a));const actions=el('div','');actions.className='review-row';for(const [action,label] of [['review','Iniciar revisión'],['approve','Aprobar'],['reject','Rechazar']]){if(action==='review'&&a.status==='review')continue;const b=el('button',label);b.type='button';b.className=action==='approve'?'approve':action==='reject'?'reject':'';b.onclick=()=>openMerchant(a,action,label);actions.append(b);}const follow=el('button','Aprobar con seguimiento');follow.type='button';follow.onclick=()=>openFollowup('merchant',a);actions.append(follow);c.append(actions);}else if(a.status==='approved')c.append(followupLink('merchant',a));
+ if(['pending','review'].includes(a.status)){c.append(evidenceButton('merchant',a));reviewPanel(c,a,'merchant');}else if(a.status==='approved')c.append(followupLink('merchant',a));
  return c;
+}
+const commerceChecks=[['identity','Identidad, titular y datos fiscales'],['municipal','Licencia municipal de funcionamiento'],['health','Autorización sanitaria revisada o no aplicable'],['location','Dirección y datos de contacto verificados']];
+window.addEventListener('pe-documents-reviewed',()=>refresh());
+function reviewPanel(card,a,kind){
+ const rider=kind==='rider',contact=el('p','Consultando contacto…'),feedback=el('p',''),row=el('div',''),panel=el('div','');
+ row.className='review-row';panel.className='review-check';panel.hidden=true;
+ feedback.setAttribute('role','status');feedback.style.color='#9c310e';contact.style.overflowWrap='anywhere';
+ card.append(contact,panel,feedback,row);
+ function button(title,fn){const b=el('button',title);b.type='button';b.onclick=fn;row.append(b);return b;}
+ let d,boxes=[],saved=false;
+ const start=button('Iniciar revisión',async()=>{
+  if(!d)return;
+  panel.hidden=false;save.hidden=false;start.hidden=true;
+  if(!rider&&a.status==='pending')await persist();
+ });
+ const save=button('Guardar revisión',persist);save.hidden=true;
+ if(rider)button('Enviar observación',()=>openReview(a,true));
+ const approve=button('Aprobar',()=>decide(true));approve.className='approve';
+ const reject=button('Rechazar',()=>decide(false));reject.className='reject';
+ const follow=button('Aprobar con seguimiento',()=>openFollowup(kind,a));
+ function evaluate(){
+  const missing=[...(d?.missing||[])];
+  if(rider&&a.vehicle==='quad')missing.push('vehículo no habilitado');
+  if(rider&&R.needsPlate(a.vehicle)&&!a.plate)missing.push('placa');
+  if(!boxes.length||boxes.some(b=>!b.checked))missing.push('completar los checks');
+  if(!saved)missing.push('guardar revisión');
+  approve.disabled=follow.disabled=missing.length>0;
+  feedback.textContent=missing.length?'Pendiente: '+missing.join(' · '):'Requisitos verificados. Puedes aprobar.';
+ }
+ async function persist(){
+  if(busy)return;busy=save.disabled=true;
+  const values=Object.fromEntries(boxes.map(b=>[b.name,b.checked]));
+  try{
+   const res=rider?await db.rpc('pe_rider_review_check_qa',{p_user:a.id,p_checks:values}):await db.rpc('pe_review_pilot',{p_kind:kind,p_id:a.id,p_checks:values});
+   if(res.error)throw res.error;
+   saved=boxes.every(b=>b.checked===values[b.name]);evaluate();
+  }catch(e){feedback.textContent=e.message;}finally{busy=save.disabled=false;}
+ }
+ async function decide(yes){
+  if(busy)return;
+  if(!yes&&!rider)return openMerchant(a,'reject','Rechazar');
+  if(!confirm((yes?'¿Aprobar a ':'¿Rechazar a ')+a.name+'?'))return;
+  busy=true;
+  try{
+   if(rider)await R.review(a.id,yes);
+   else{const res=await db.rpc('pe_admin_merchant_review_qa',{p_id:a.id,p_action:'approve',p_reason:'Requisitos del comercio verificados'});if(res.error)throw res.error;}
+  }catch(e){feedback.textContent=e.message;return;}finally{busy=false;}
+  await refresh(0);status(a.name+(yes?' · Aprobado':' · Rechazado'));
+ }
+ start.disabled=approve.disabled=follow.disabled=true;
+ db.rpc('pe_review_pilot',{p_kind:kind,p_id:a.id}).then(({data,error})=>{
+  if(error){contact.textContent=error.message;return;}
+  d=data;contact.textContent=[d.contact,d.email||'Falta correo',d.phone||'Falta celular',d.category,d.document,d.address].filter(Boolean).join(' · ');
+  const fields=rider?checks.filter(([k])=>R.needsPlate(a.vehicle)||['identity','background','safety'].includes(k)):commerceChecks;
+  for(const [key,label] of fields){
+   const l=el('label',''),i=el('input','');i.type='checkbox';i.name=key;i.checked=d.checks?.[key]===true;
+   i.onchange=()=>{saved=false;evaluate();};boxes.push(i);l.append(i,document.createTextNode(label));panel.append(l);
+  }
+  saved=Object.keys(d.checks||{}).length>0;
+  if(saved||a.status==='review'||a.review_started_at)start.textContent='Continuar revisión';
+  start.disabled=false;evaluate();
+ });
 }
 function openMerchant(a,action,label){
  const dialog=document.createElement('dialog');dialog.className='pe-drilldown';const title=el('h2',label+' solicitud'),form=document.createElement('form'),l=el('label','Motivo'),input=document.createElement('textarea'),feedback=el('p',''),save=el('button','Confirmar'),cancel=el('button','Cancelar');

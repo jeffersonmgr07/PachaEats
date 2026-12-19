@@ -86,10 +86,10 @@ function mount(host,kind,target){
  window.addEventListener('pagehide',clear,{once:true});run();
  return ()=>{window.removeEventListener('pagehide',clear);clear();};
 }
-root.PEEvidence={open(kind,a){
+root.PEEvidence={compress,open(kind,a){
  const dialog=el('dialog'),host=el('div'),close=button('Cerrar',()=>dialog.close());dialog.className='pe-evidence-dialog';
  dialog.append(close,el('h2',a.name),host);document.body.append(dialog);const clear=mount(host,kind,a.id);
- dialog.onclose=()=>{clear();dialog.remove();};dialog.showModal();
+ dialog.onclose=()=>{clear();dialog.remove();window.dispatchEvent(new Event('pe-documents-reviewed'));};dialog.showModal();
 }};
 const panel=document.getElementById('evidence-panel');
 if(panel){

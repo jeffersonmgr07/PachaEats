@@ -26,6 +26,12 @@ export function prepareCandidate(root,pilot=false){
  if(pilot){
   const js=readFileSync(join(dir,'pe-checkout.js'),'utf8');
   if(!js.includes("invoke('pe-checkout-qa'")||!js.includes('ORDTST')||!js.includes('data?.qa_only'))throw Error('Pilot requires test-only payments');
+  const version=process.env.GITHUB_RUN_NUMBER;
+  if(!/^[1-9][0-9]*$/.test(version))throw Error('Pilot build number required');
+  if(process.env.PE_MOBILE_ROLE==='customer'){
+   const cart=join(root,'dist/mobile/checkout.html');
+   writeFileSync(cart,readFileSync(cart,'utf8').replace('<main class="cart-main">','<main class="cart-main"><small style="display:block;text-align:center;color:#8e2118;padding:8px">Piloto '+version+' · Mercado Pago · Sin dinero real</small>'));
+  }
   return;
  }
  // Unsigned candidates cannot submit QA sales. Enable only with the production API.
