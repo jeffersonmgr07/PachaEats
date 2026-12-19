@@ -31,3 +31,9 @@
 - Revisar política de recuperación y revocación MFA.
 - Ejecutar npm test, npm run test:pwa, compilar las cuatro APK y comprobar instalación/actualización con firma estable.
 - El código de la rama es preparación: no se considera operativo sin credenciales, QA funcional y aprobación del despliegue.
+
+## Piloto Android del 19 de diciembre de 2026
+
+Los tres paquetes de acceso social mantienen sus identificadores oficiales. En el piloto los enlaces de retorno usan los tres esquemas con sufijo .qa autorizados arriba. Supabase envía los esquemas sin sufijo a la página de inicio web. Antes de generar una versión de producción, autorizar y comprobar com.pachaeats.cliente://auth/callback, com.pachaeats.restaurante://auth/callback y com.pachaeats.repartidor://auth/callback. Conservar los anteriores mientras existan instalaciones del piloto. Evitar instalar simultáneamente versiones QA antiguas que registran los mismos esquemas.
+
+Probar en Android el regreso desde Google con cada aplicación abierta y cerrada, la persistencia al reabrir y el destino del cliente. El nombre del dominio de autenticación mostrado por Google es independiente de la redirección a Android.

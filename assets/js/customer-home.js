@@ -79,7 +79,7 @@
     a.append(image(r.cover,'pe-store-cover'));
     const info=node('div','pe-store-info'),heading=node('div','pe-store-heading');
     heading.append(image(r.logo,'pe-store-logo'),node('h3','',r.name));info.append(heading);
-    info.append(node('p','',r.category),node('p','pe-store-meta',(r.isOpen?'Abierto':'Cerrado')+(live?' · Envío por calcular':' · '+r.deliveryTime+' · '+PE.money(r.deliveryFee))));
+    info.append(node('p','',r.category),node('p','pe-store-meta',(r.isOpen?'Abierto':'Cerrado')+(live?' · '+(PE.data.services?.[r.id]?.pickup?(PE.data.services[r.id].delivery?'Delivery y recojo':'Solo recojo en local'):'Delivery'):' · '+r.deliveryTime+' · '+PE.money(r.deliveryFee))));
     a.append(info);return a;
   }
   const productDialog=$('product-dialog');

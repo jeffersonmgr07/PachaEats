@@ -1,1 +1,19 @@
-<!doctype html><html lang="es"><body style="margin:0;background:#f5f5f7;font-family:Arial,sans-serif;color:#25252b"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:24px 12px"><tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden"><tr><td align="center" style="background:#e21f0c;color:#fff;padding:24px;font-size:27px;font-weight:700">Pacha Eats</td></tr><tr><td style="padding:28px"><h1 style="font-size:23px;margin:0 0 16px">Confirma tu correo electrónico</h1><p style="font-size:16px;line-height:1.6">¡Bienvenido a Pacha Eats! Haz clic en el siguiente enlace para confirmar tu correo y completar el registro de tu cuenta.</p><p style="text-align:center;margin:28px 0"><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#e21f0c;color:#fff;text-decoration:none;font-weight:bold;padding:15px 24px;border-radius:12px">Confirmar mi correo</a></p><p style="font-size:14px;line-height:1.6">Después de confirmar, podrás iniciar sesión en Pacha Eats.</p><p style="font-size:13px;color:#60616b;line-height:1.5">Si no solicitaste esta cuenta, ignora este mensaje. Si el botón no funciona, copia el enlace en tu navegador:</p><p style="font-size:12px;word-break:break-all"><a href="{{ .ConfirmationURL }}" style="color:#b52314">{{ .ConfirmationURL }}</a></p></td></tr><tr><td style="padding:18px;text-align:center;color:#666;background:#f9f9fa;font-size:12px">Pacha Eats · Pachacámac, Lima, Perú</td></tr></table></td></tr></table></body></html>
+<!doctype html><html lang="es"><body style="margin:0;background:#f6f6f8;color:#24242a;font:16px/1.6 Arial,sans-serif">
+<div style="display:none;max-height:0;overflow:hidden">Confirma tu correo y termina de crear tu cuenta en Pacha Eats.</div>
+<div style="padding:28px 12px"><div style="max-width:510px;margin:auto;background:#fff;border-radius:20px;overflow:hidden">
+<div style="background:#e21f0c;color:white;font-size:25px;font-weight:bold;padding:20px 26px">Pacha Eats</div>
+<div style="padding:26px">
+{{ if eq .Data.signup_app "rider" }}
+<h1 style="font-size:24px;line-height:1.2">¡Bienvenido al equipo de repartidores!</h1>
+<p>Confirma tu correo para empezar. Luego vuelve a la app de Repartidores y completa tus datos y documentos para que podamos revisar tu solicitud.</p>
+{{ else if eq .Data.signup_app "merchant" }}
+<h1 style="font-size:24px;line-height:1.2">¡Bienvenido a Pacha Eats Comercios!</h1>
+<p>Confirma tu correo. Luego vuelve a la app de Restaurantes para registrar tu local y enviar tu solicitud.</p>
+{{ else }}
+<h1 style="font-size:24px;line-height:1.2">¡Bienvenido a Pacha Eats!</h1>
+<p>Confirma tu correo para descubrir los sabores de tu zona y hacer tu primer pedido.</p>
+{{ end }}
+<p style="margin:28px 0"><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#e21f0c;color:#fff;text-decoration:none;font-weight:bold;padding:13px 24px;border-radius:12px">Confirmar mi correo</a></p>
+<p>Después de confirmar, vuelve a la app e inicia sesión con tu correo y contraseña.</p>
+<p style="border-top:1px solid #eee;padding-top:16px;font-size:14px;color:#666">Si no solicitaste esta cuenta, puedes ignorar este mensaje. No compartas el enlace de confirmación.</p>
+</div></div></div></body></html>

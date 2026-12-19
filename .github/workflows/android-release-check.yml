@@ -1,0 +1,67 @@
+name: Android release verification
+on:
+  push:
+    branches: [release/android-mercadopago-20261218]
+    paths: ['scripts/**', '.github/workflows/android-release-check.yml', 'native/**']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [merchant,rider,customer,admin]
+    env:
+      PE_MOBILE_ROLE: ${{ matrix.role }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: npm install --no-audit --no-fund
+      - run: node scripts/native-platform.mjs android --apk --release --pilot
+      - name: Verify package, Firebase and production flags
+        run: |
+          set -eu
+          apk="dist/unsigned/pacha-eats-$PE_MOBILE_ROLE-unsigned.apk"
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$aapt" dump badging "$apk" > /tmp/package
+          "${aapt}2" dump resources "$apk" > /tmp/resources
+          expected=$(node --input-type=module -e 'import {official} from "./scripts/android-release.mjs";console.log(official(process.env.PE_MOBILE_ROLE).appId)')
+          firebase=$(node --input-type=module -e 'import {official} from "./scripts/android-release.mjs";console.log(official(process.env.PE_MOBILE_ROLE).firebaseId)')
+          grep -F "package: name='$expected'" /tmp/package
+          if grep -q application-debuggable /tmp/package; then exit 1; fi
+          grep -Fq "$firebase" /tmp/resources
+          node --check dist/mobile/assets/js/pe-orders.js
+          node --check dist/mobile/assets/js/pe-checkout.js
+          grep -Fq 'pe-checkout-qa' dist/mobile/assets/js/pe-checkout.js
+          grep -F "versionName='1.0.0-piloto.$GITHUB_RUN_NUMBER'" /tmp/package
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pilot-${{ matrix.role }}
+          path: dist/unsigned/*-unsigned.apk
+          if-no-files-found: error
+          retention-days: 3
+  pilot-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv /tmp/testenv
+          /tmp/testenv/bin/pip install playwright==1.55.0
+          python3 -m http.server 8321 --bind 127.0.0.1 >/tmp/pe-ui.log 2>&1 &
+          /tmp/testenv/bin/python scripts/pilot-ui.py
