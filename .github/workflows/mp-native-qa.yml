@@ -1,0 +1,35 @@
+name: Mercado Pago Android QA
+on:
+  push:
+    branches: [feature/checkout-api-orders-android-qa]
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/native-card-qa.test.mjs
+      - name: Check published Mercado Pago Android SDK
+        run: |
+          set -eu
+          for repo in https://repo.maven.apache.org/maven2 https://artifacts.mercadolibre.com/repository/android-releases; do
+            base="$repo/com/mercadopago/android/sdk/checkout"
+            if curl --max-time 20 -fsSL "$base/maven-metadata.xml" -o /tmp/meta.xml; then
+              tail -20 /tmp/meta.xml
+              ver=$(python -c 'import xml.etree.ElementTree as e;print(e.parse("/tmp/meta.xml").findtext("versioning/release"))')
+              [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+              curl -fsSL "$base/$ver/checkout-$ver.aar" -o /tmp/sdk.aar || continue
+              unzip -p /tmp/sdk.aar classes.jar >/tmp/sdk.jar
+              jar tf /tmp/sdk.jar | grep -E 'MPCheckoutType|MPOrder.class|MercadoPagoCheckout.class' || true
+              if jar tf /tmp/sdk.jar | grep 'MPCheckoutType[$]CardTransaction.class'; then exit 0; fi
+            fi
+          done
+          echo '::error::No compatible published CardTransaction class verified'
+          exit 1
