@@ -1,27 +1,31 @@
-name: Verificar descargas y versiones de Clientes
+name: Publicar Pagos 3 de pruebas
 on:
   push:
     branches: [feature/checkout-api-orders-android-qa]
     paths: [.github/workflows/publicar-tarjeta-qa.yml]
 permissions:
-  contents: read
+  actions: read
+  contents: write
 jobs:
-  check:
+  publish:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Comprobar datos de publicación y rutas de pago
+      - name: Verificar archivo antes y después de publicar
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -eu
-          gh api 'repos/jeffersonmgr07/PachaEats/releases?per_page=20' > releases.json
-          jq -r '.[:5][] | [.tag_name,.published_at, (.assets[] | .name+" "+.created_at)] | @tsv' releases.json
-          for link in $(jq -r '[.[]|select(.draft==false and (.tag_name|startswith("qa-")) and (.assets|length)>=4)][0].assets[]|select(.name=="pacha-eats-customer-qa.apk")|.browser_download_url' releases.json) https://github.com/jeffersonmgr07/PachaEats/releases/download/tarjeta-qa2-20261219/PachaEats-Clientes-Tarjeta-QA2.apk; do
-            curl -fsSL "$link" -o app.apk
-            echo "$link"
-            sha256sum app.apk
-            "$(find "$ANDROID_HOME/build-tools" -name aapt |sort -V|tail -1)" dump badging app.apk | grep -E "^package:|^application-label:" || true
-            unzip -p app.apk assets/public/checkout.html | grep -oE 'pe-card-only|Confirmar pedido|Pagar con tarjeta · QA 2' || true
-            unzip -p app.apk assets/public/assets/js/pe-checkout.js | grep -E 'openCheckout|cardOnly|native_card' || true
-          done
+          apk=PachaEats-Clientes-Pagos-QA3.apk
+          tag=pagos-qa3-20261219
+          hash=6463a62ce234dbc1eaadce05b0fb526ea234f417c3132b99ceb0272dce7cd905
+          gh run download 50582469126 -n PachaEats-Clientes-Pagos-QA3
+          echo "$hash  $apk" | sha256sum -c -
+          "$(find "$ANDROID_HOME/build-tools" -name apksigner |sort -V|tail -1)" verify "$apk"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$apk" --prerelease --latest=false --target "$GITHUB_SHA" --title 'Pacha Eats Pagos 3 · QA' --notes "Tarjeta de prueba y simulación de Yape. Solo para la cuenta QA autorizada. SHA-256 $hash"
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$tag" --jq '.published_at'
+          curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/$tag/$apk" -o downloaded
+          echo "$hash  downloaded" | sha256sum -c -
