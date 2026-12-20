@@ -1,12 +1,16 @@
-# Izipay: checkout de carrito QA (pendiente de validación integral)
+# Izipay: checkout de carrito QA
 
-No activar producción. Este directorio es staging y **no** una migración automática. La función de S/25 ya desplegada conserva su comportamiento.
+Estado al 20/12/2026: solo TEST. No habilitar cobros reales.
 
-## Prueba y orden de despliegue
-1. Validar primero la pantalla aislada /preview/clientes/izipay-qa.html con la cuenta de cliente QA y los datos oficiales TEST. Confirmar webhook firmado y estado paid en Supabase.
-2. Revisar y probar migration.sql en una base de desarrollo antes de aplicar: exige cuenta QA, carrito cotizado, reserva única y guard de pedidos; no altera datos de producción ni permite pedido sin confirmación. Probar rechazo, repetición, monto alterado, vencimiento, carreras MP/Izipay y recuperación tras recarga.
-3. Sustituir los archivos de la función pe-izipay-qa por index.ts e izipay.mjs, únicamente después de la migración QA y con PE_IZI_CART_QA_ENABLED deshabilitado inicialmente. Configurar URL IPN TEST existente. Mantener JWT de usuario verificado en acciones de cliente; IPN con HMAC validado y contraseña REST TEST en servidor.
-4. Habilitar PE_IZI_CART_QA_ENABLED=1 solo para prueba autorizada. Publicar checkout-izipay-qa.html y sus JS con orden y entorno QA. Probar ciclo completo y reconciliación, incluidos rechazo/reembolso. No publicar como checkout oficial antes de estas comprobaciones.
-5. Solicitar a Izipay aprobación de los medios de pago (tarjeta, Yape/Plin si habilitados) y el modelo marketplace. Activar RUC y comprobantes, titular, Libro formal y políticas definitivas antes de cobros comerciales.
+- Pago aislado S/25: confirmado por Izipay en TEST y registrado como paid en Supabase.
+- Migración izipay_cart_qa_reservations instalada; RLS y permisos comprobados. Prueba SQL en transacción revertida: cálculo de importe, rechazo de importes incorrectos y modo producción, reserva única, confirmación repetida sin duplicar pedido y recuperación por referencia. No dejó pedidos ficticios.
+- Función pe-izipay-qa v3 desplegada. Mantiene IPN existente y pago aislado; agrega checkout de carrito. PE_IZI_CART_QA_ENABLED=1 confirmado por titular. Acceso limitado a cuenta QA y Jijunas (prueba).
+- Seis pruebas locales aprobadas (validación de firma/payload y API simulada). `node --test izipay.test.mjs edge.test.mjs` ejecuta pruebas, requiere Node con stripTypeScriptTypes. Las pruebas de proveedor simulan la respuesta; no sustituyen el pago TEST integral.
+- Pantalla separada publicada en main y accesible: https://pachaeats.com/preview/checkout-izipay-qa.html. No reemplazó checkout oficial ni APK.
 
-Seguridad: sin claves privadas en navegador; sin aceptar respuesta de cliente como confirmación, sin generar dos sesiones ante una respuesta incierta, sin registrar pedidos por transacciones tardías o monto no coincidente. Una reserva incierta requiere conciliación manual. Este staging todavía no ha sido ejecutado sobre Postgres ni probado con una transacción real TEST de Izipay; los tests locales cubren solo validación de payload/firma.
+## Pendientes
+1. Probar carrito real en TEST: cuenta QA, Jijunas (prueba), mínimo S/20, recojo local, tarjeta de prueba oficial. Comprobar IPN firmado y un único pedido pendiente del restaurante. Probar rechazo, abandono, recarga y reembolso/conciliación.
+2. Validar integración móvil Android y recompilar APK únicamente tras prueba integral satisfactoria.
+3. Confirmar con Izipay habilitación de billeteras y aprobación del modelo de negocio marketplace; comprobar requisitos comerciales y fiscales antes de producción. Mantener Yape/Plin pospuestos.
+
+Seguridad: sin claves privadas en el navegador; el resultado del cliente no confirma pagos. Una reserva incierta se concilia antes de reintentar. Las transacciones tardías o con importe no coincidente no crean automáticamente pedidos. Mantener ambientes TEST y producción separados.
