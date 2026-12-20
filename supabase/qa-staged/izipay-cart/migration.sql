@@ -19,7 +19,7 @@ create table private.pe_izipay_cart_qa_reservations (
  check((state='ready') = (form_token is not null))
 );
 alter table private.pe_izipay_cart_qa_reservations enable row level security;
-revoke all on private.pe_izipay_cart_qa_reservations from public,anon,authenticated;
+revoke all on private.pe_izipay_cart_qa_reservations from public,anon,authenticated,service_role;
 CREATE OR REPLACE FUNCTION private.pe_izipay_cart_qa_reserve(p_business uuid, p_address uuid, p_lines jsonb, p_request uuid, p_expected bigint)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -42,6 +42,7 @@ begin
  if (select count(*) from private.pe_izipay_cart_qa_reservations where customer_id=p_customer and expires_at>now() and order_id is null and request_id<>p_request)>=5 then raise exception 'Too many pending attempts';end if;
 
  select * into strict b from public.pe_businesses where id=p_business and status='active';
+ if b.slug is distinct from 'jijunas' or b.name is distinct from 'Jijunas (prueba)' then raise exception 'Solo restaurante de prueba autorizado';end if;
  if p_address='00000000-0000-4000-8000-000000000000' then
   if (public.pe_services_pilot()->p_business::text->>'pickup')::boolean is not true then raise exception 'Recojo no disponible';end if;
   a.label:='Recojo en local';a.address:=b.public_address;a.district:=b.district;a.latitude:=b.pickup_lat;a.longitude:=b.pickup_lng;
@@ -89,6 +90,14 @@ begin
  end if;
  return jsonb_build_object('id',r.id,'amount',r.total_cents,'state',r.state,'started',started,'order_id',r.order_id,'expired',r.expires_at<=clock_timestamp(),'formToken',case when r.expires_at>clock_timestamp() then r.form_token else null end);
 end $$;
+create function private.pe_izipay_cart_qa_lookup(p_owner uuid,p_request uuid)
+returns jsonb language plpgsql security definer set search_path='' as $
+declare r private.pe_izipay_cart_qa_reservations%rowtype;
+begin
+ select * into r from private.pe_izipay_cart_qa_reservations where customer_id=p_owner and request_id=p_request;
+ if not found then return jsonb_build_object('state','not_found');end if;
+ return jsonb_build_object('id',r.id,'state',r.state,'order_id',r.order_id,'expired',r.expires_at<=clock_timestamp());
+end $;
 create function private.pe_izipay_cart_qa_settle(p_id uuid,p_shop text,p_payment jsonb)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare r private.pe_izipay_cart_qa_reservations%rowtype; oid uuid:=gen_random_uuid(); b public.pe_businesses%rowtype; tx text;
@@ -112,6 +121,7 @@ begin
  end if;
  if r.expires_at<=clock_timestamp() then raise exception 'Expired reservation needs reconciliation';end if;
  select * into strict b from public.pe_businesses where id=r.business_id and status='active' for share;
+ if b.slug is distinct from 'jijunas' or b.name is distinct from 'Jijunas (prueba)' then raise exception 'Solo restaurante de prueba autorizado';end if;
  if r.snapshot#>>'{address,service}'='pickup' then b.delivery_mode:='own';elsif b.delivery_mode is distinct from (r.snapshot->>'mode') then raise exception 'Delivery changed';end if;
  update private.pe_izipay_cart_qa_reservations set paid_at=clock_timestamp(),state='confirmed',transaction_id=tx,order_id=oid,form_token=null where id=r.id;
  insert into private.pe_orders_qa(id,customer_id,business_id,request_id,business_name,address_snapshot,items,subtotal_cents,delivery_cents,delivery_mode,fulfillment,delivery_pin,history)
@@ -140,6 +150,10 @@ create function public.pe_izipay_cart_qa_reserve(p_business uuid,p_address uuid,
 returns uuid language sql security invoker set search_path='' as $$ select private.pe_izipay_cart_qa_reserve(p_business,p_address,p_lines,p_request,p_expected) $$;
 create function public.pe_izipay_cart_qa_claim(p_id uuid,p_owner uuid,p_shop text,p_claim boolean,p_token text default null)
 returns jsonb language sql security invoker set search_path='' as $$ select private.pe_izipay_cart_qa_claim(p_id,p_owner,p_shop,p_claim,p_token) $$;
+create function public.pe_izipay_cart_qa_lookup(p_owner uuid,p_request uuid)
+returns jsonb language sql security invoker set search_path='' as $ select private.pe_izipay_cart_qa_lookup(p_owner,p_request) $;
+revoke all on function private.pe_izipay_cart_qa_lookup(uuid,uuid),public.pe_izipay_cart_qa_lookup(uuid,uuid) from public,anon,authenticated;
+grant execute on function private.pe_izipay_cart_qa_lookup(uuid,uuid),public.pe_izipay_cart_qa_lookup(uuid,uuid) to service_role;
 create function public.pe_izipay_cart_qa_settle(p_id uuid,p_shop text,p_payment jsonb)
 returns uuid language sql security invoker set search_path='' as $$ select private.pe_izipay_cart_qa_settle(p_id,p_shop,p_payment) $$;
 revoke all on function private.pe_izipay_cart_qa_reserve(uuid,uuid,jsonb,uuid,bigint),public.pe_izipay_cart_qa_reserve(uuid,uuid,jsonb,uuid,bigint) from public,anon,authenticated;
