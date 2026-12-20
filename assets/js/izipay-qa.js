@@ -7,7 +7,8 @@
  const orderPattern=/^pe-izi-qa-[a-f0-9]{32}$/;
  async function call(action,extra={}){
   const {data,error}=await client.functions.invoke('pe-izipay-qa',{body:{action,...extra}});
-  if(error || data?.qa_only!==true)throw Error('QA');
+  if(error){const http=error.context?.status;const messages={401:'Inicia sesión de nuevo con la cuenta de cliente QA.',403:'La sesión no corresponde a la cuenta autorizada de prueba.',503:'La función está deshabilitada o faltan las credenciales TEST en Supabase.',502:'No se pudo obtener el formulario de prueba de Izipay. Revisa configuración REST y conexión.'};throw Error(messages[http]||'No se pudo consultar el servicio de prueba.');}
+  if(data?.qa_only!==true)throw Error('Respuesta de prueba no válida.');
   return data;
  }
  async function check(){
@@ -36,6 +37,9 @@
   clearInterval(timer); let count=0;
   timer=setInterval(()=>{if(++count>40){clearInterval(timer);return;}void check();},3000);
  }
+ const session=await client.auth.getSession();
+ if(session.error||!session.data?.session){start.disabled=true;state.textContent='Inicia sesión en Pacha Eats con la cuenta cliente QA autorizada y vuelve a esta página.';return;}
+ state.textContent='Sesión encontrada. Inicia el pago de prueba para validar la afiliación.';
  status.onclick=check;
  if(orderPattern.test(orderId)){status.disabled=false;void check();}
  start.onclick=async()=>{
@@ -55,6 +59,6 @@
    }
    beginPoll();
    state.textContent='Formulario de pruebas preparado. La confirmación proviene exclusivamente del servidor.';
-  }catch{state.textContent='Izipay QA no disponible. Revisa la sesión, los secretos y la configuración de prueba.';start.disabled=false;}
+  }catch(e){state.textContent=e?.message==='invalid'?'La respuesta de Izipay no coincide con la prueba.':(e?.message||'Prueba no disponible.');start.disabled=false;}
  };
 })().catch(()=>{document.getElementById('state').textContent='Inicia sesión con la cuenta autorizada de pruebas.';document.getElementById('start').disabled=true;});
