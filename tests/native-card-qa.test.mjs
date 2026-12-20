@@ -5,16 +5,25 @@ import {readFileSync} from 'node:fs';
 import {handle} from '../supabase/functions/pe-checkout-qa/checkout.mjs';
 const id='12345678-1234-1234-1234-123456789012',pid='ORDTST123456789012';
 const payload={p_business:id,p_address:id,p_request:id,p_expected:3190,p_lines:[{}]};
-async function run({native=true,fresh=false,enabled='1',owner=id,amount='31.90',live=false,action='checkout',clientToken='temporary'}={}){
+async function run({status='created',yape=false,native=true,fresh=false,enabled='1',owner=id,amount='31.90',live=false,action='checkout',clientToken='temporary'}={}){
  const env={PE_MP_QA_PUBLIC_KEY:'TEST-only-for-simulated-orders',PE_MP_QA_CUSTOMER_ID:id,PE_MP_QA_COLLECTOR_ID:'42',PE_MP_QA_ACCESS_TOKEN:'mock',SUPABASE_SERVICE_ROLE_KEY:'mock',PE_MP_NATIVE_QA:enabled};
- const req=new Request('https://example.org/pe-checkout-qa',{method:'POST',headers:{authorization:'Bearer mock'},body:JSON.stringify({...payload,action,reservation:id,native_card:native})});
- let linked=!fresh,posts=0;
+ const req=new Request('https://example.org/pe-checkout-qa',{method:'POST',headers:{authorization:'Bearer mock'},body:JSON.stringify({...payload,action,reservation:id,native_card:native,yape_test:yape})});
+ let linked=!fresh,posts=0,processed=0;
  const res=await handle(req,k=>env[k],async (url,opts)=>{
   if(url.endsWith('/user'))return Response.json({id});
+  if(url.endsWith('resume')){assert.equal(JSON.parse(opts.body).p_owner,id);return Response.json(id);}
   if(url.endsWith('reserve'))return Response.json(id);
   if(url.endsWith('lookup')){
    if(JSON.parse(opts.body).p_provider===pid)linked=true;
    return Response.json({id,owner,total_cents:3190,provider_id:linked?pid:null});
+  }
+  if(url.includes('/platforms/pci/yape/')){
+    assert.equal(opts.headers.Authorization,undefined);
+    assert.equal(JSON.parse(opts.body).phoneNumber,'111111111');
+    return Response.json({id:'fixture',live_mode:false});
+  }
+  if(url.endsWith('/process')){
+    assert.ok(linked);processed++;return Response.json({});
   }
   if(url.endsWith('/v1/orders')){
    posts++;
@@ -22,14 +31,14 @@ async function run({native=true,fresh=false,enabled='1',owner=id,amount='31.90',
    const order=JSON.parse(opts.body);
    assert.equal(order.total_amount,'31.90');
    assert.equal(order.processing_mode,'manual');
-   assert.equal(order.transactions,undefined);
+   if(!yape)assert.equal(order.transactions,undefined);else assert.equal(order.transactions.payments[0].payment_method.id,'yape');
    return Response.json({...order,id:pid,user_id:42,country_code:'PER',currency:'PEN',status:'created',client_token:clientToken});
   }
   if(url.endsWith('/me'))return Response.json({id:42,tags:['test_user'],site_id:'MPE'});
-  if(url.endsWith(pid))return Response.json({id:pid,user_id:42,type:'online',processing_mode:'manual',external_reference:'pe-qa-'+id,live_mode:live,country_code:'PER',currency:'PEN',total_amount:amount,status:'created',client_token:clientToken,checkout_url:'https://www.mercadopago.com.pe/checkout/v1/redirect?order_id='+pid+'&pref_id=x'});
+  if(url.endsWith(pid))return Response.json({id:pid,user_id:42,type:'online',processing_mode:'manual',external_reference:'pe-qa-'+id,live_mode:live,country_code:'PER',currency:'PEN',total_amount:amount,status,client_token:clientToken,checkout_url:'https://www.mercadopago.com.pe/checkout/v1/redirect?order_id='+pid+'&pref_id=x'});
   throw Error('unexpected request');
  });
- assert.equal(posts,fresh?1:0);assert.ok(linked);
+ assert.equal(processed,yape&&fresh?1:0);assert.equal(posts,fresh?1:0);assert.ok(linked);
  return res.json();
 }
 test('only matching QA checkout receives the SDK token',async()=>{
@@ -73,3 +82,28 @@ for(const installed of [true,false])test('Checkout Pro redirect only for legacy 
  assert.deepEqual(PE.cart,[1]);
 });
 
+for(const [status,state] of Object.entries({processing:'review',action_required:'review',canceled:'cancelled',failed:'declined',expired:'expired',created:'unpaid'})){
+ test('restore '+status,async()=>{
+ const data=await run({action:'resume',status});
+ assert.equal(data.state,state);assert.equal(data.reservation,id);assert.equal(data.client_token,undefined);
+ });
+}
+test('review → automatic check → confirmed without another checkout',async()=>{
+ const nodes={},events={},storage=new Map(),states=['review','review','confirmed'];
+ let redirected='',timer,requests=0;
+ const PE={cart:[1]},document={querySelector:()=>true,getElementById:k=>nodes[k]??={style:{}},addEventListener(){}};
+ const window={addEventListener:(e,fn)=>events[e]=fn,clearTimeout(){},setTimeout(fn){timer=fn},PEBackend:{client:()=>({functions:{invoke:async(_,opts)=>{
+ assert.equal(opts.body.action,requests++?'verify':'resume');return {data:{qa_only:true,state:states.shift(),reservation:id,order_id:states.length?null:id}};
+ }}})}};
+ vm.runInNewContext(readFileSync(new URL('../assets/js/pe-checkout.js',import.meta.url),'utf8'),{window,PE,document,location:{assign:u=>redirected=u},PEOrders:{clearAttempt(){}},PEAddresses:{user:async()=>({id})},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
+ await window.PECheckout.verify(true);
+ assert.equal(nodes['mp-payment'].hidden,true);assert.equal(nodes['confirm-order'].style.display,'none');
+ await window.PECheckout.pay(payload,id);assert.equal(requests,1);
+ await timer();assert.equal(redirected,'');await timer();
+ assert.equal(redirected,'seguimiento-pedido.html?order='+id);assert.equal(storage.size,0);
+});
+
+test('QA Yape processes one bound order and never settles on a pending response',async()=>{
+ const r=await run({yape:true,fresh:true,status:'processing'});
+ assert.equal(r.state,'review');assert.equal(r.client_token,undefined);
+});

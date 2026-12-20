@@ -9,7 +9,7 @@
   const {data,error}=await client().functions.invoke('pe-checkout-qa',{body});
   if(error){
    const reason=await error.context?.json?.().catch(()=>null);
-   const messages={native_disabled:'Pago con tarjeta en pruebas no disponible.',tester_required:'Usa la cuenta de cliente autorizada para la prueba.',requote:'Actualiza el carrito. Revisa disponibilidad, modalidad, horario y precio.',provider_unavailable:'Mercado Pago no pudo iniciar el pago. Vuelve a consultar.',review:'Pago en revisión. No vuelvas a pagar.',order_mismatch:'No coincide la orden con el pago. Contacta a soporte.'};
+   const messages={yape_unavailable:'Mercado Pago no pudo iniciar la simulación de Yape. No se realizó un cobro.',native_disabled:'Pago con tarjeta en pruebas no disponible.',tester_required:'Usa la cuenta de cliente autorizada para la prueba.',requote:'Actualiza el carrito. Revisa disponibilidad, modalidad, horario y precio.',provider_unavailable:'Mercado Pago no pudo iniciar el pago. Vuelve a consultar.',review:'Pago en revisión. No vuelvas a pagar.',order_mismatch:'No coincide la orden con el pago. Contacta a soporte.'};
    if(messages[reason?.state])throw Error(messages[reason.state]);
   }
   if(error||!data?.qa_only)throw Error('No se pudo verificar la operación. Revisa tu pedido antes de reintentar.');
@@ -78,7 +78,7 @@
    retry.textContent='Reintentar verificación';later();
   }finally{checking=false;}
  }
- async function pay(payload,uid,phone){
+ async function pay(payload,uid,phone,choice='card'){
   if(opened||checking||locked){info('Verificando el pago automáticamente…');return null;}
   if(cardOnly&&!resumed&&!cached()){
    await verify(true);
@@ -98,8 +98,8 @@
    }
    const cap=root.Capacitor;
    const native=cap?.getPlatform?.()==='android' && cap.isPluginAvailable?.('PachaCard');
-   if(cardOnly&&!native)throw Error('El módulo de tarjeta no se inició. Cierra y abre Pacha Eats QA.');
-   const data=await invoke({...payload,p_request:request,action:'checkout',native_card:!!native});
+   if(cardOnly&&!native)throw Error('El módulo de tarjeta no se inició. Cierra y abre Pacha Eats Pagos 3.');
+   const data=await invoke({...payload,p_request:request,action:'checkout',native_card:!!native,yape_test:!!native&&choice==='yape_test'});
    if(data.state==='confirmed'&&data.order_id){
     localStorage.removeItem(key);
     if(JSON.stringify(PE.cart)!==basket){
@@ -117,6 +117,7 @@
     await verify();return null;
    }
    if(data.state==='card_ready'){
+    if(choice==='yape_test')throw Error('Yape no está disponible para este intento.');
     if(!native||data.total_cents!==payload.p_expected||!/^ORDTST[A-Z0-9]{10,58}$/.test(data.provider_id)||!data.client_token)
      throw Error('No se pudo validar la orden de prueba.');
     info('Pago con tarjeta · S/ '+(data.total_cents/100).toFixed(2));
@@ -139,7 +140,7 @@
  }
  root.PECheckout={pay,verify,busy:()=>locked||checking||opened};
  if(cardOnly){
-  if(button)button.textContent='Pagar con tarjeta · QA 2';
+  if(button)button.textContent='Elegir pago · QA 3';
  }
 
  document.getElementById('mp-verify').onclick=verify;
@@ -149,4 +150,5 @@
  root.addEventListener('focus',resume);
  document.addEventListener('visibilitychange',resume);
 })(window);
+
 

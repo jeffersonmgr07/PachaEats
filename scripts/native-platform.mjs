@@ -26,7 +26,7 @@ const npm=process.platform==='win32'?'npx.cmd':'npx';
 if(existsSync(nativeDir)){const marker=join(nativeDir,'.pe-mobile-role');if(!existsSync(marker)||readFileSync(marker,'utf8').trim()!==role)throw Error('Existing native directory belongs to another build or is unmarked. Use a fresh checkout for '+role+'; do not delete native source.');}
 try{
 const roleSettings=roleConfig(JSON.parse(original),role);
-if(!release&&role==='customer'&&process.env.PE_MP_CARD_BOM)roleSettings.appName='Pacha Eats Tarjeta 2';
+if(!release&&role==='customer'&&process.env.PE_MP_CARD_BOM)roleSettings.appName='Pacha Eats Pagos 3';
 if(release)Object.assign(roleSettings,{appId:app.appId,appName:app.appName,loggingBehavior:"none",android:{...roleSettings.android,webContentsDebuggingEnabled:false}});
 writeFileSync(configPath,JSON.stringify(platform==='android'?androidSafeConfig(roleSettings):roleSettings,null,2)+'\n');
 process.env.PE_NATIVE_PLATFORM=platform;
@@ -51,6 +51,12 @@ run(npm,['--no-install','capacitor-assets','generate','--'+platform,'--assetPath
 run(npm,['--no-install','cap','sync',platform]);
 if(platform==='android')await configureRoleLauncher(root,nativeDir,role);
 if(apk){
+ if(!release&&role==='customer'&&process.env.PE_MP_CARD_BOM){
+  const p=join(nativeDir,'app','build.gradle');
+  const src=readFileSync(p,'utf8').replace(/versionCode\s+1\b/,'versionCode 3').replace('versionName "1.0"','versionName "1.0.0-pagos.3"');
+  if(!src.includes('versionCode 3')||!src.includes('1.0.0-pagos.3'))throw Error('Missing QA version');
+  writeFileSync(p,src);
+ }
  if(release&&process.argv.includes('--pilot')){
   const file=join(nativeDir,'app','build.gradle');
   const versioned=qaVersion(readFileSync(file,'utf8'),process.env.GITHUB_RUN_NUMBER);
@@ -70,5 +76,6 @@ if(apk){
  run(process.platform==='win32'?'gradlew.bat':'./gradlew',args,nativeDir);const dest=join(root,'dist',release?'unsigned':'apk');mkdirSync(dest,{recursive:true});const output=join(dest,'pacha-eats-'+role+(release?'-unsigned.apk':'-qa.apk'));copyFileSync(join(nativeDir,release?'app/build/outputs/apk/release/app-release-unsigned.apk':'app/build/outputs/apk/debug/app-debug.apk'),output);console.log((release?'Unsigned release ':'APK debug ')+app.appId+': '+output);}
 else console.log('Project ready for native IDE: '+platform+' / '+role);
 }finally{writeFileSync(configPath,original);}
+
 
 

@@ -50,7 +50,7 @@ export async function handle(req,env,send=fetch){
  };
  try{
   if(!token||!service||!uuid.test(tester)||!/^\d+$/.test(seller))return reply(503,'disabled');
-  let customer=null,rid=null,pid=null,action='verify',nativeCard=false;
+  let customer=null,rid=null,pid=null,action='verify',nativeCard=false,yape=false;
   if(hook){
    pid=await signedOrder(req,env('PE_MP_QA_WEBHOOK_SECRET'));
    if(!pid){
@@ -66,6 +66,7 @@ export async function handle(req,env,send=fetch){
    action=body?.action;
    if(action==='checkout'){
     nativeCard=body.native_card===true;
+    yape=nativeCard&&body.yape_test===true;
     if(nativeCard && customer!==tester)return reply(403,'tester_required');
     if(nativeCard && (env('PE_MP_NATIVE_QA')!=='1'||!/^(TEST-|APP_USR-)[a-zA-Z0-9-]{20,100}$/.test(env('PE_MP_QA_PUBLIC_KEY')||'')))return reply(503,'native_disabled');
     const {p_business,p_address,p_request,p_expected,p_lines}=body;
@@ -91,14 +92,40 @@ export async function handle(req,env,send=fetch){
   if(!r.provider_id&&r.expired)return reply(409,'expired');
   if(!r.provider_id&&action!=='checkout')return reply(409,'not_bound');
   const amount=(r.total_cents/100).toFixed(2);
+  // QA only: official test fixtures, no user phone, OTP or card data.
+  let extra={},payer={email:'comprador.pachaeats.'+r.id.slice(0,8)+'@example.com'};
+  if(yape&&!r.provider_id){
+   const phoneNumber='111111111';
+   const tokenResponse=await fetcher('https://api.mercadopago.com/platforms/pci/yape/v1/payment?public_key='+encodeURIComponent(env('PE_MP_QA_PUBLIC_KEY')),{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({phoneNumber,otp:'123456',requestId:crypto.randomUUID()})
+   });
+   if(!tokenResponse.ok)return reply(502,'yape_unavailable');
+   const data=await tokenResponse.json();
+   if(typeof data.id!=='string'||!data.id||data.live_mode===true)return reply(502,'yape_unavailable');
+   payer={...payer,entity_type:'individual',identification:{type:'DNI',number:'12345678'},phone:{area_code:'51',number:phoneNumber}};
+   extra={config:{location:{state_id:'PE-LIM'}},transactions:{payments:[{amount,payment_method:{id:'yape',type:'debit_card',token:data.id}}]}};
+  }
   const response=r.provider_id?await mp('/v1/orders/'+r.provider_id):await mp('/v1/orders',{method:'POST',
    headers:{'X-Idempotency-Key':r.id},body:JSON.stringify({type:'online',processing_mode:'manual',total_amount:amount,
-   external_reference:'pe-qa-'+r.id,payer:{email:'comprador.pachaeats.'+r.id.slice(0,8)+'@example.com'},expiration_time:'PT30M',
+   external_reference:'pe-qa-'+r.id,payer,...extra,expiration_time:'PT30M',
    items:[{title:'Pacha Eats · Simulación',unit_price:amount,quantity:1}]})});
   if(!response.ok)return reply(502,'provider_unavailable');
-  const o=await response.json();
+  let o=await response.json();
   if(!validOrder(o,{...r,provider_id:r.provider_id||o.id},seller))return reply(409,'order_mismatch');
   if(!r.provider_id)await lookup(o.id);
+  if(yape&&o.status==='created'&&!r.expired){
+   const payments=o.transactions?.payments;
+   if(payments?.length!==1||payments[0].payment_method?.id!=='yape'||Number(payments[0].amount)!==Number(amount))
+    return reply(409,'yape_unavailable');
+   const process=await mp('/v1/orders/'+o.id+'/process',{method:'POST',headers:{'X-Idempotency-Key':'pay-'+r.id}});
+   if(!process.ok)return reply(200,'review',{reservation:r.id});
+   const latest=await mp('/v1/orders/'+o.id);
+   if(!latest.ok)return reply(200,'review',{reservation:r.id});
+   const updated=await latest.json();
+   if(!validOrder(updated,{...r,provider_id:o.id},seller))return reply(409,'order_mismatch');
+   o=updated;
+  }
   if(o.status==='processed'&&o.status_detail==='accredited'){
    const payment=o.transactions?.payments?.[0];
    if(r.expired||o.total_paid_amount!==amount||o.transactions?.payments?.length!==1||
@@ -135,4 +162,5 @@ export async function handle(req,env,send=fetch){
   return reply(200,'pending',{reservation:r.id});
  }catch(e){return reply(e.message==='reserve'?409:503,e.message==='reserve'?'requote':'retry');}
 }
+
 

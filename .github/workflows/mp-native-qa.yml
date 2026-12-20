@@ -50,10 +50,18 @@ jobs:
           grep -aFq 'Lcom/pachaeats/cliente/qa/PachaCardPlugin;' /tmp/qa.dex
           grep -aFq 'MPCheckoutType$CardTransaction;' /tmp/qa.dex
           unzip -p "$apk" assets/public/assets/js/pe-checkout.js | grep -q 'publicKey:data.public_key'
-          cp "$apk" PachaEats-Clientes-Tarjeta-QA.apk
-          sha256sum PachaEats-Clientes-Tarjeta-QA.apk
+          unzip -p "$apk" assets/public/assets/js/pe-checkout.js >/tmp/pay.js
+          node --check /tmp/pay.js
+          if grep -q 'openCheckout' /tmp/pay.js; then exit 1; fi
+          unzip -p "$apk" assets/public/assets/js/customer-cart.js | grep -q 'Yape · Simulación'
+          "$(find "$ANDROID_HOME/build-tools" -name aapt |sort -V|tail -1)" dump badging "$apk" > /tmp/badging
+          grep "application-label:'Pacha Eats Pagos 3'" /tmp/badging
+          grep "versionName='1.0.0-pagos.3'" /tmp/badging
+          cp "$apk" PachaEats-Clientes-Pagos-QA3.apk
+          sha256sum PachaEats-Clientes-Pagos-QA3.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: PachaEats-Clientes-Tarjeta-QA
-          path: PachaEats-Clientes-Tarjeta-QA.apk
+          name: PachaEats-Clientes-Pagos-QA3
+          path: PachaEats-Clientes-Pagos-QA3.apk
           retention-days: 7
+
