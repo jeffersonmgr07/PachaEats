@@ -35,7 +35,7 @@ export async function configureRoleLauncher(root,nativeDir,role){
   await writeFile(join(res,d.name,'ic_launcher_round.png'),round);
  }
  const strings=join(values,'strings.xml');let s=await readFile(strings,'utf8');
- const label={customer:process.env.PE_MP_CARD_BOM?'Pacha Eats Pagos 3':'Pacha Eats',merchant:'Pacha Eats Restaurantes',rider:'Pacha Eats Repartidores',admin:'Pacha Eats Admin'}[role];
+ const label={customer:process.env.PE_MP_CARD_BOM?'Pacha Eats Pagos 4':'Pacha Eats',merchant:'Pacha Eats Restaurantes',rider:'Pacha Eats Repartidores',admin:'Pacha Eats Admin'}[role];
  for(const key of ['app_name','title_activity_main'])s=s.replace(new RegExp('(<string name="'+key+'">)[^<]*(</string>)'),'$1'+label+'$2');
  await writeFile(strings,s);
 }

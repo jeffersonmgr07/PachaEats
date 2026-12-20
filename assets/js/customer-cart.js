@@ -42,6 +42,20 @@
   q.deliveryPhone=number;
  }
  if($('cart-confirm-dialog').open||s.cents<2000)return;
+ submitting=true;
+ $('confirm-order').disabled=true;
+ $('order-feedback').textContent='Comprobando tu sesión…';
+ try{
+  const user=await PEAddresses.user();
+  if(!user?.id){
+   $('order-feedback').textContent='Inicia sesión como cliente para pagar.';
+   location.href='clientes/login.html?next=addresses-cart';return;
+  }
+  $('order-feedback').textContent='';
+ }catch{
+  $('order-feedback').textContent='No pudimos comprobar tu sesión. Revisa la conexión.';return;
+ }finally{submitting=false;$('confirm-order').disabled=!orderContext;}
+ if(orderContext?.q!==q||window.PECheckout?.busy?.())return;
  const cap=window.Capacitor;
  if(document.querySelector('meta[name="pe-card-only"]')||cap?.isPluginAvailable?.('PachaCard')){
   const result=ask('¿Cómo quieres pagar?','Solo pruebas. Usa una tarjeta ficticia o simula Yape sin ingresar tu número ni un código real.','Pagar '+money(s.cents+q.fee_cents),true);

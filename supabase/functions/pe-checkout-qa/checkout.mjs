@@ -23,6 +23,11 @@ export async function signedOrder(req,secret,now=Date.now()){
  }
  return null;
 }
+// Sandbox responses can include a ten-character alphanumeric reference.
+function validPaymentRef(ref){
+ if(typeof ref!=='string'&&!Number.isSafeInteger(ref))return false;
+ return /^[1-9]\d*$/.test(ref)||(/^[A-Za-z0-9]{10}$/.test(ref)&&/[a-zA-Z]/.test(ref));
+}
 export function validOrder(o,r,seller){
  return provider.test(o.id)&&o.id===r.provider_id&&o.external_reference==='pe-qa-'+r.id&&
  String(o.user_id)===seller&&o.type==='online'&&o.processing_mode==='manual'&&o.live_mode!==true&&
@@ -128,9 +133,10 @@ export async function handle(req,env,send=fetch){
   }
   if(o.status==='processed'&&o.status_detail==='accredited'){
    const payment=o.transactions?.payments?.[0];
-   if(r.expired||o.total_paid_amount!==amount||o.transactions?.payments?.length!==1||
+   if(r.expired)return reply(200,'review',{reservation:r.id,reason:'late_credit'});
+   if(o.total_paid_amount!==amount||o.transactions?.payments?.length!==1||
       payment.status!=='processed'||payment.status_detail!=='accredited'||Number(payment.amount)!==Number(amount)||
-      !/^[1-9]\d*$/.test(payment.reference_id)||Number(o.total_refunded_amount??0)!==0||o.refunds?.length||o.transactions?.refunds?.length)return reply(409,'review');
+      !validPaymentRef(payment.reference_id)||Number(o.total_refunded_amount??0)!==0||o.refunds?.length||o.transactions?.refunds?.length)return reply(409,'review');
    const order_id=await rpc('settle',{p_id:r.id,p_payment:o});
    return reply(200,'confirmed',{order_id});
   }
@@ -141,14 +147,15 @@ export async function handle(req,env,send=fetch){
   if(['failed','canceled','cancelled','expired'].includes(o.status)&&
      payments.every(p=>['failed','canceled','cancelled','expired'].includes(p.status))){
    const state=o.status_detail==='expired'||o.status==='expired'?'expired':o.status==='failed'?'declined':'cancelled';
+   if(state==='declined'&&payments.some(p=>p.status_detail==='high_risk'))return reply(200,state,{...result,reason:'high_risk'});
    return reply(200,state,result);
   }
   if(o.status==='created'&&!payments.length){
    if(r.expired)return reply(200,'expired',result);
    if(action==='verify')return reply(200,'unpaid',result);
   }
-  if(r.expired||o.status==='processing'||o.status==='action_required'||payments.length)
-   return reply(200,'review',result);
+  if(o.status==='processing'||o.status==='action_required'||payments.length||r.expired)
+   return reply(200,'review',{...result,reason:r.expired?'expired_pending':o.status==='processing'?'processing':'unconfirmed'});
   if(action==='checkout'&&o.status==='created'){
    if(nativeCard && typeof o.client_token==='string' && o.client_token.trim()){
     return reply(200,'card_ready',{reservation:r.id,provider_id:o.id,client_token:o.client_token,public_key:env("PE_MP_QA_PUBLIC_KEY"),total_cents:r.total_cents});

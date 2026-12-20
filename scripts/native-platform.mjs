@@ -26,7 +26,7 @@ const npm=process.platform==='win32'?'npx.cmd':'npx';
 if(existsSync(nativeDir)){const marker=join(nativeDir,'.pe-mobile-role');if(!existsSync(marker)||readFileSync(marker,'utf8').trim()!==role)throw Error('Existing native directory belongs to another build or is unmarked. Use a fresh checkout for '+role+'; do not delete native source.');}
 try{
 const roleSettings=roleConfig(JSON.parse(original),role);
-if(!release&&role==='customer'&&process.env.PE_MP_CARD_BOM)roleSettings.appName='Pacha Eats Pagos 3';
+if(!release&&role==='customer'&&process.env.PE_MP_CARD_BOM)roleSettings.appName='Pacha Eats Pagos 4';
 if(release)Object.assign(roleSettings,{appId:app.appId,appName:app.appName,loggingBehavior:"none",android:{...roleSettings.android,webContentsDebuggingEnabled:false}});
 writeFileSync(configPath,JSON.stringify(platform==='android'?androidSafeConfig(roleSettings):roleSettings,null,2)+'\n');
 process.env.PE_NATIVE_PLATFORM=platform;
@@ -53,8 +53,8 @@ if(platform==='android')await configureRoleLauncher(root,nativeDir,role);
 if(apk){
  if(!release&&role==='customer'&&process.env.PE_MP_CARD_BOM){
   const p=join(nativeDir,'app','build.gradle');
-  const src=readFileSync(p,'utf8').replace(/versionCode\s+1\b/,'versionCode 3').replace('versionName "1.0"','versionName "1.0.0-pagos.3"');
-  if(!src.includes('versionCode 3')||!src.includes('1.0.0-pagos.3'))throw Error('Missing QA version');
+  const src=readFileSync(p,'utf8').replace(/versionCode\s+1\b/,'versionCode 4').replace('versionName "1.0"','versionName "1.0.0-pagos.4"');
+  if(!src.includes('versionCode 4')||!src.includes('1.0.0-pagos.4'))throw Error('Missing QA version');
   writeFileSync(p,src);
  }
  if(release&&process.argv.includes('--pilot')){

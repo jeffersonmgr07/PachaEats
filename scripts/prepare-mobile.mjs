@@ -106,10 +106,10 @@ if(role==='customer'&&process.env.PE_MP_CARD_BOM&&process.env.PE_NATIVE_PLATFORM
  const source=await readFile(script,'utf8');
  const from=source.indexOf('   const url=new URL(data.url);'),to=source.indexOf('  }finally{opened=false;}',from);
  if(from<0||to<0)throw Error('Unknown checkout flow');
- await writeFile(script,source.slice(0,from)+"   throw Error('El pago externo está desactivado en Pagos 3.');\n"+source.slice(to));
+ await writeFile(script,source.slice(0,from)+"   throw Error('El pago externo está desactivado en Pagos 4.');\n"+source.slice(to));
  const file=join(dest,'checkout.html');
  const html=await readFile(file,'utf8');
- await writeFile(file,html.replace('<head>','<head><meta name="pe-card-only" content="3">').replace('Consultar pago','Reintentar verificación').replace('>Confirmar pedido</button>','>Elegir pago · QA 3</button>'));
+ await writeFile(file,html.replace('<head>','<head><meta name="pe-card-only" content="4">').replace('Consultar pago','Reintentar verificación').replace('>Confirmar pedido</button>','>Elegir pago · QA 4</button>'));
 }
 
 

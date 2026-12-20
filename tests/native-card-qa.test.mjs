@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {handle} from '../supabase/functions/pe-checkout-qa/checkout.mjs';
 const id='12345678-1234-1234-1234-123456789012',pid='ORDTST123456789012';
 const payload={p_business:id,p_address:id,p_request:id,p_expected:3190,p_lines:[{}]};
-async function run({status='created',yape=false,native=true,fresh=false,enabled='1',owner=id,amount='31.90',live=false,action='checkout',clientToken='temporary'}={}){
+async function run({details={},expired=false,status='created',yape=false,native=true,fresh=false,enabled='1',owner=id,amount='31.90',live=false,action='checkout',clientToken='temporary'}={}){
  const env={PE_MP_QA_PUBLIC_KEY:'TEST-only-for-simulated-orders',PE_MP_QA_CUSTOMER_ID:id,PE_MP_QA_COLLECTOR_ID:'42',PE_MP_QA_ACCESS_TOKEN:'mock',SUPABASE_SERVICE_ROLE_KEY:'mock',PE_MP_NATIVE_QA:enabled};
  const req=new Request('https://example.org/pe-checkout-qa',{method:'POST',headers:{authorization:'Bearer mock'},body:JSON.stringify({...payload,action,reservation:id,native_card:native,yape_test:yape})});
  let linked=!fresh,posts=0,processed=0;
@@ -15,7 +15,7 @@ async function run({status='created',yape=false,native=true,fresh=false,enabled=
   if(url.endsWith('reserve'))return Response.json(id);
   if(url.endsWith('lookup')){
    if(JSON.parse(opts.body).p_provider===pid)linked=true;
-   return Response.json({id,owner,total_cents:3190,provider_id:linked?pid:null});
+   return Response.json({id,owner,expired,total_cents:3190,provider_id:linked?pid:null});
   }
   if(url.includes('/platforms/pci/yape/')){
     assert.equal(opts.headers.Authorization,undefined);
@@ -34,8 +34,9 @@ async function run({status='created',yape=false,native=true,fresh=false,enabled=
    if(!yape)assert.equal(order.transactions,undefined);else assert.equal(order.transactions.payments[0].payment_method.id,'yape');
    return Response.json({...order,id:pid,user_id:42,country_code:'PER',currency:'PEN',status:'created',client_token:clientToken});
   }
+  if(url.endsWith('settle'))return Response.json(id);
   if(url.endsWith('/me'))return Response.json({id:42,tags:['test_user'],site_id:'MPE'});
-  if(url.endsWith(pid))return Response.json({id:pid,user_id:42,type:'online',processing_mode:'manual',external_reference:'pe-qa-'+id,live_mode:live,country_code:'PER',currency:'PEN',total_amount:amount,status,client_token:clientToken,checkout_url:'https://www.mercadopago.com.pe/checkout/v1/redirect?order_id='+pid+'&pref_id=x'});
+  if(url.endsWith(pid))return Response.json({id:pid,user_id:42,type:'online',processing_mode:'manual',external_reference:'pe-qa-'+id,live_mode:live,country_code:'PER',currency:'PEN',total_amount:amount,status,...details,client_token:clientToken,checkout_url:'https://www.mercadopago.com.pe/checkout/v1/redirect?order_id='+pid+'&pref_id=x'});
   throw Error('unexpected request');
  });
  assert.equal(processed,yape&&fresh?1:0);assert.equal(posts,fresh?1:0);assert.ok(linked);
@@ -106,4 +107,16 @@ test('review → automatic check → confirmed without another checkout',async()
 test('QA Yape processes one bound order and never settles on a pending response',async()=>{
  const r=await run({yape:true,fresh:true,status:'processing'});
  assert.equal(r.state,'review');assert.equal(r.client_token,undefined);
+});
+test('Jijunas checkout: high_risk is terminal even after reservation expiry',async()=>{
+ const details={status_detail:'failed',total_paid_amount:'0.00',transactions:{payments:[{amount:'31.90',reference_id:'123AB4CDE5',status:'failed',status_detail:'high_risk'}]}};
+ const result=await run({action:'verify',status:'failed',expired:true,details});
+ assert.equal(result.state,'declined');assert.equal(result.reason,'high_risk');assert.equal(result.order_id,undefined);
+});
+test('settle only matching, fully accredited, unexpired payments',async()=>{
+ for(const [ref,paid,expired,state] of [['123AB4CDE5','31.90',false,'confirmed'],['12345','31.90',false,'confirmed'],['123AB4CDE5','31.90',true,'review'],['123AB4CDE5','0.00',false,'review'],['bad','31.90',false,'review']]){
+  const details={status_detail:'accredited',total_paid_amount:paid,transactions:{payments:[{amount:'31.90',reference_id:ref,status:'processed',status_detail:'accredited'}]}};
+  const result=await run({action:'verify',status:'processed',expired,details});
+  assert.equal(result.state,state);assert.equal(!!result.order_id,state==='confirmed');
+ }
 });

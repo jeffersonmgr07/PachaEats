@@ -32,6 +32,9 @@
   panel.hidden=true;
  }
  function later(){
+  if(attempt>=12){
+   panel.hidden=false;retry.textContent='Verificar de nuevo';return;
+  }
   if(!root.setTimeout||document.hidden)return;
   root.clearTimeout(timer);
   timer=root.setTimeout(()=>verify(),[3000,5000,10000,15000][Math.min(attempt++,3)]);
@@ -39,9 +42,12 @@
  function state(data,p){
   if(confirm(data,p)){lock(true);return;}
   const terminal={expired:'La orden venció.',declined:'Mercado Pago rechazó el pago.',cancelled:'El pago fue cancelado.'};
-  if(Object.hasOwn(terminal,data.state)){
+  if(Object.prototype.hasOwnProperty.call(terminal,data.state)){
+   attempt=0;
+   if(data.reason==='high_risk')terminal.declined='Mercado Pago rechazó la tarjeta de prueba por seguridad. No se cobró ni se envió el pedido.';
+   if(button)button.textContent='Volver a elegir medio de pago';
    localStorage.removeItem(key);PEOrders.clearAttempt();lock(false);
-   info(terminal[data.state]+' Conservamos tu carrito. Puedes volver a intentarlo.');return;
+   info(terminal[data.state]+' Conservamos tu carrito.');return;
   }
   if(data.state==='unpaid'){
    lock(false);
@@ -49,7 +55,9 @@
    info('El pago no se inició. Puedes volver a abrir el formulario.');return;
   }
   lock(true);
-  info(data.state==='review'?'Mercado Pago está revisando el pago. No vuelvas a pagar.':'Verificando el pago automáticamente…');
+  const messages={processing:'Mercado Pago sigue procesando el pago. No lo repitas.',late_credit:'Pago acreditado fuera de plazo. Contacta a soporte antes de pedir nuevamente.',expired_pending:'La reserva venció sin un resultado definitivo. No repitas el pago. Contacta a soporte.',unconfirmed:'Pago sin confirmar. No repitas el pago.'};
+  info(messages[data.reason]||'Verificando el pago. No lo repitas.');
+  if(data.reason==='late_credit'||data.reason==='expired_pending')attempt=12;
   later();
  }
  async function verify(allowResume=false){
@@ -58,7 +66,11 @@
   if(!p&&!(cardOnly&&allowResume===true&&!resumed))return;
   checking=true;root.clearTimeout?.(timer);
   try{
-   const user=await PEAddresses.user();if(!user?.id)return;
+   const user=await PEAddresses.user();
+   if(!user?.id){
+    if(p){lock(false);info('Inicia sesión como cliente para recuperar el pago.');}
+    return;
+   }
    if(p?.uid!==user.id)p=null;
    if(p)resumed=true;
    if(!p){
@@ -98,7 +110,7 @@
    }
    const cap=root.Capacitor;
    const native=cap?.getPlatform?.()==='android' && cap.isPluginAvailable?.('PachaCard');
-   if(cardOnly&&!native)throw Error('El módulo de tarjeta no se inició. Cierra y abre Pacha Eats Pagos 3.');
+   if(cardOnly&&!native)throw Error('El módulo de tarjeta no se inició. Cierra y abre Pacha Eats Pagos 4.');
    const data=await invoke({...payload,p_request:request,action:'checkout',native_card:!!native,yape_test:!!native&&choice==='yape_test'});
    if(data.state==='confirmed'&&data.order_id){
     localStorage.removeItem(key);
@@ -140,11 +152,11 @@
  }
  root.PECheckout={pay,verify,busy:()=>locked||checking||opened};
  if(cardOnly){
-  if(button)button.textContent='Elegir pago · QA 3';
+  if(button)button.textContent='Elegir pago · QA 4';
  }
 
- document.getElementById('mp-verify').onclick=verify;
- const resume=()=>{if(!opened&&!document.hidden)verify(true);};
+ retry.onclick=()=>{attempt=0;return verify();};
+ const resume=()=>{if(!opened&&!document.hidden){attempt=0;verify(true);}};
  root.addEventListener('pageshow',resume);
  root.addEventListener('online',resume);
  root.addEventListener('focus',resume);
