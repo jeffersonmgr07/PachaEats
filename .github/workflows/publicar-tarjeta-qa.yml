@@ -1,11 +1,11 @@
-name: Publicar Tarjeta QA 2
+name: Verificar Tarjeta QA 2
 on:
   push:
     branches: [feature/checkout-api-orders-android-qa]
     paths: [.github/workflows/publicar-tarjeta-qa.yml]
 permissions:
   actions: read
-  contents: write
+  contents: read
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -20,17 +20,12 @@ jobs:
           apk=PachaEats-Clientes-Tarjeta-QA2.apk
           tag=tarjeta-qa2-20261219
           hash=12c92ff626760a251f96d707a962bf506a89766e5204c46c1542574478cf972b
-          gh run download 50580058387 -n PachaEats-Clientes-Tarjeta-QA
-          mv PachaEats-Clientes-Tarjeta-QA.apk "$apk"
-          echo "$hash  $apk" | sha256sum -c -
-          unzip -p "$apk" assets/public/checkout.html | grep -q 'name="pe-card-only"'
-          unzip -p "$apk" assets/public/assets/js/pe-checkout.js | grep -q 'Verificando el pago automáticamente'
-          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" verify --print-certs "$apk" | grep 'certificate SHA-256'
-          curl -fsSL 'https://github.com/jeffersonmgr07/PachaEats/releases/download/tarjeta-qa-20261219/PachaEats-Clientes-Tarjeta-QA.apk' -o old.apk
-          "$signer" verify --print-certs old.apk | grep 'certificate SHA-256'
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" "$apk" --prerelease --latest=false --target "$GITHUB_SHA" --title 'Clientes · Tarjeta QA 2' --notes "Prueba de pago con verificación automática. Solo tarjetas de prueba. SHA-256 $hash"
-          fi
-          curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/$tag/$apk" -o downloaded
+          for i in {1..16}; do
+            curl -fsSL "https://descargas.pachaeats.com/?v=$i" -o portal
+            if grep -Fq 'href="https://github.com/jeffersonmgr07/PachaEats/releases/download/tarjeta-qa2-20261219/PachaEats-Clientes-Tarjeta-QA2.apk"' portal; then break; fi
+            sleep 10
+          done
+          grep -Fq 'href="https://github.com/jeffersonmgr07/PachaEats/releases/download/tarjeta-qa2-20261219/PachaEats-Clientes-Tarjeta-QA2.apk"' portal
+          echo 'Portal verificado'
+          curl -fsSL "https://github.com/jeffersonmgr07/PachaEats/releases/download/tarjeta-qa2-20261219/PachaEats-Clientes-Tarjeta-QA2.apk" -o downloaded
           echo "$hash  downloaded" | sha256sum -c -
