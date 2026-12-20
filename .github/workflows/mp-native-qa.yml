@@ -1,6 +1,7 @@
 name: Mercado Pago Android QA
 on:
   push:
+    paths-ignore: [".github/workflows/publicar-tarjeta-qa.yml", ".github/workflows/mp-native-qa.yml"]
     branches: [feature/checkout-api-orders-android-qa]
 permissions:
   contents: read

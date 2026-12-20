@@ -1,0 +1,34 @@
+name: Publicar tarjeta QA independiente
+on:
+  push:
+    branches: [feature/checkout-api-orders-android-qa]
+    paths: [.github/workflows/publicar-tarjeta-qa.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verificar y publicar APK del piloto de tarjetas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          apk=PachaEats-Clientes-Tarjeta-QA.apk
+          tag=tarjeta-qa-20261219
+          hash=0c5fe609a90fe96c918ce4507fa8a5d28fe340f995fb42614f4007f48618b36d
+          gh run download 50553728983 -n PachaEats-Clientes-Tarjeta-QA
+          echo "$hash  $apk" | sha256sum -c -
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$apk" --prerelease --latest=false --target 714c9b4f546ad7c1e9d183fb90efa10a5299f395 --title 'Clientes · Prueba de tarjeta en la app' --notes "Android QA. Solo para el comprador autorizado. Usa tarjetas de prueba. SHA-256 $hash"
+          fi
+          curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/$tag/$apk" -o downloaded
+          echo "$hash  downloaded" | sha256sum -c -
+          curl -fsSL https://descargas.pachaeats.com/ -o home -w '%{url_effective}\n'
+          head -c 460 home
+          echo
+          sha256sum home
+          grep -o 'href="[^"]*"' home | head -16
