@@ -46,3 +46,18 @@ test('card rejects test and partial results',()=>{
   for(const change of [{mode:'TEST'},{orderId:'other'},{orderEffectiveAmount:299}])
     assert.equal(paidReference(card,cfg,{...o,orderDetails:{...d,...change}}),null);
 });
+import {startOnce} from './providers.mjs';
+test('a timeout followed by a change of method cannot initiate another charge',async()=>{
+  let calls=0, existing=null;
+  const claim=async r=>{
+    if(existing)return {...existing,start:false};
+    return existing={id:row.id,method:r.method,state:'claimed',start:true};
+  };
+  const send=async()=>{calls++;throw Error('timeout')};
+  const access={...grant,expires:Date.now()+10000};
+  await assert.rejects(startOnce(row,access,cfg,{phone:'900000001',token:'opaque'},claim,send),/timeout/);
+  const resumed=await startOnce({...row,method:'card'},access,cfg,{},claim,send);
+  assert.equal(resumed.start,false);
+  assert.equal(resumed.reservation.method,'yape');
+  assert.equal(calls,1);
+});

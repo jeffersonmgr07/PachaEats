@@ -80,3 +80,17 @@ export function paidReference(row, config, result) {
       !/^PAY[A-Za-z0-9]+$/.test(t.id)) return null;
   return 'mercadopago:'+t.id;
 }
+
+// claim must call pe_live_claim using only server-validated values.
+// An ambiguous provider failure leaves the claim locked for reconciliation.
+export async function startOnce(row, grant, config, data, claim, send) {
+  gateway(row.method);
+  if (!validateCart(row,grant)) throw Error('Requote required');
+  if (row.method==='yape' && (!/^9\d{8}$/.test(data?.phone) || typeof data?.token!=='string' || !data.token.trim()))
+    throw Error('Missing Yape token');
+  const reservation=await claim(row);
+  if (reservation?.start!==true || reservation.state!=='claimed' || reservation.method!==row.method)
+    return {start:false,reservation};
+  const payload=createPayment({...row,id:reservation.id,state:'claimed'},config,data);
+  return send(payload,reservation.id);
+}
