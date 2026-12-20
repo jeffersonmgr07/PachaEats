@@ -91,13 +91,13 @@ begin
  return jsonb_build_object('id',r.id,'amount',r.total_cents,'state',r.state,'started',started,'order_id',r.order_id,'expired',r.expires_at<=clock_timestamp(),'formToken',case when r.expires_at>clock_timestamp() then r.form_token else null end);
 end $$;
 create function private.pe_izipay_cart_qa_lookup(p_owner uuid,p_request uuid)
-returns jsonb language plpgsql security definer set search_path='' as $
+returns jsonb language plpgsql security definer set search_path='' as $$
 declare r private.pe_izipay_cart_qa_reservations%rowtype;
 begin
  select * into r from private.pe_izipay_cart_qa_reservations where customer_id=p_owner and request_id=p_request;
  if not found then return jsonb_build_object('state','not_found');end if;
  return jsonb_build_object('id',r.id,'state',r.state,'order_id',r.order_id,'expired',r.expires_at<=clock_timestamp());
-end $;
+end $$;
 create function private.pe_izipay_cart_qa_settle(p_id uuid,p_shop text,p_payment jsonb)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare r private.pe_izipay_cart_qa_reservations%rowtype; oid uuid:=gen_random_uuid(); b public.pe_businesses%rowtype; tx text;
@@ -151,7 +151,7 @@ returns uuid language sql security invoker set search_path='' as $$ select priva
 create function public.pe_izipay_cart_qa_claim(p_id uuid,p_owner uuid,p_shop text,p_claim boolean,p_token text default null)
 returns jsonb language sql security invoker set search_path='' as $$ select private.pe_izipay_cart_qa_claim(p_id,p_owner,p_shop,p_claim,p_token) $$;
 create function public.pe_izipay_cart_qa_lookup(p_owner uuid,p_request uuid)
-returns jsonb language sql security invoker set search_path='' as $ select private.pe_izipay_cart_qa_lookup(p_owner,p_request) $;
+returns jsonb language sql security invoker set search_path='' as $$ select private.pe_izipay_cart_qa_lookup(p_owner,p_request) $$;
 revoke all on function private.pe_izipay_cart_qa_lookup(uuid,uuid),public.pe_izipay_cart_qa_lookup(uuid,uuid) from public,anon,authenticated;
 grant execute on function private.pe_izipay_cart_qa_lookup(uuid,uuid),public.pe_izipay_cart_qa_lookup(uuid,uuid) to service_role;
 create function public.pe_izipay_cart_qa_settle(p_id uuid,p_shop text,p_payment jsonb)
