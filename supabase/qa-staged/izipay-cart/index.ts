@@ -70,9 +70,11 @@ Deno.serve(async (req:Request)=>{
     if(body?.action==='cart_create'||body?.action==='cart_status'){
       if(!cartOn()) return fail(req,503);
       if(body.action==='cart_status'){
-        if(!UUID_RE.test(body.reservation||''))return fail(req,400);
-        const row=await rpc('pe_izipay_cart_qa_claim',{p_id:body.reservation,p_owner:cfg.tester,p_shop:cfg.shop,p_claim:false,p_token:null});
-        return response(req,200,{qa_only:true,reservation:row.id,state:row.state,order_id:row.order_id,expired:row.expired});
+        let row;
+        if(UUID_RE.test(body.reservation||'')) row=await rpc('pe_izipay_cart_qa_claim',{p_id:body.reservation,p_owner:cfg.tester,p_shop:cfg.shop,p_claim:false,p_token:null});
+        else if(UUID_RE.test(body.requestId||'')) row=await rpc('pe_izipay_cart_qa_lookup',{p_owner:cfg.tester,p_request:body.requestId});
+        else return fail(req,400);
+        return response(req,200,{qa_only:true,reservation:row.id??null,state:row.state,order_id:row.order_id??null,expired:row.expired??false});
       }
       const p=body.cart||{};
       if(!UUID_RE.test(p.p_business||'')||!UUID_RE.test(p.p_address||'')||!UUID_RE.test(p.p_request||'')||!Array.isArray(p.p_lines)||!Number.isSafeInteger(p.p_expected))return fail(req,400);
