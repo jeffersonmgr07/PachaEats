@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pacha Eats | Prueba Izipay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f8;color:#222;font:16px system-ui,sans-serif}header{background:#e21f0c;color:white;padding:18px 24px;font-weight:800}main{max-width:520px;margin:24px auto;padding:20px;background:#fff;border:1px solid #ddd;border-radius:16px}h1{font-size:23px;margin:0 0 10px}p{line-height:1.55}button{background:#e21f0c;color:white;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:700;cursor:pointer;width:100%;margin:6px 0}button:disabled{opacity:.5;cursor:default}button.secondary{background:#fff;color:#222;border:1px solid #ccc}#state{background:#f3f4f6;border-radius:10px;padding:12px;overflow-wrap:anywhere}.amount{font-size:28px;font-weight:800}.notice{color:#714200;background:#fff6de;padding:10px;border-radius:8px}
+</style>
+<link href="https://static.micuentaweb.pe/static/js/krypton-client/V4.0/ext/neon-reset.min.css" rel="stylesheet">
+</head>
+<body>
+<header>Pacha Eats</header>
+<main>
+<h1>Prueba de pago Izipay</h1>
+<p class="notice">Entorno QA. Usa exclusivamente datos de prueba. No crea pedidos ni envía notificaciones al restaurante.</p>
+<p class="amount">S/ 25.00</p>
+<button id="start">Iniciar pago de prueba</button>
+<div id="payment"></div>
+<button id="status" class="secondary" disabled>Consultar confirmación</button>
+<p><a href="login.html">Iniciar sesión en Pacha Eats</a> y volver a esta pantalla si aún no tienes una sesión de prueba activa.</p>
+<p id="state" role="status" aria-live="polite">Inicia sesión con la cuenta de pruebas autorizada.</p>
+</main>
+<script src="../assets/js/pe-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script>
+<script src="../assets/js/pe-backend.js"></script>
+<script src="../assets/js/izipay-qa.js" defer></script>
+</body>
+</html>
