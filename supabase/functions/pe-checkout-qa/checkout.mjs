@@ -71,6 +71,11 @@ export async function handle(req,env,send=fetch){
     const {p_business,p_address,p_request,p_expected,p_lines}=body;
     if(![p_business,p_address,p_request].every(x=>uuid.test(x))||!Number.isSafeInteger(p_expected)||!Array.isArray(p_lines)||p_lines.length>50)return reply(400,'cart_invalid');
     rid=await rpc('reserve',{p_business,p_address,p_request,p_expected,p_lines},true);
+   }else if(action==='resume'){
+    if(customer!==tester)return reply(403,'tester_required');
+    rid=await rpc('resume',{p_owner:customer});
+    if(!rid)return reply(200,'none');
+    action='verify';
    }else if(action==='verify'&&uuid.test(body.reservation))rid=body.reservation;
    else return reply(400,'invalid_request');
   }
@@ -102,7 +107,21 @@ export async function handle(req,env,send=fetch){
    const order_id=await rpc('settle',{p_id:r.id,p_payment:o});
    return reply(200,'confirmed',{order_id});
   }
-  if(r.expired||o.status==='expired')return reply(200,'expired');
+  const result={reservation:r.id,total_cents:r.total_cents};
+  const payments=o.transactions?.payments??[];
+  const paid=Number(o.total_paid_amount??0)>0||payments.some(p=>p.status==='processed'||p.status_detail==='accredited');
+  if(paid)return reply(200,'review',result);
+  if(['failed','canceled','cancelled','expired'].includes(o.status)&&
+     payments.every(p=>['failed','canceled','cancelled','expired'].includes(p.status))){
+   const state=o.status_detail==='expired'||o.status==='expired'?'expired':o.status==='failed'?'declined':'cancelled';
+   return reply(200,state,result);
+  }
+  if(o.status==='created'&&!payments.length){
+   if(r.expired)return reply(200,'expired',result);
+   if(action==='verify')return reply(200,'unpaid',result);
+  }
+  if(r.expired||o.status==='processing'||o.status==='action_required'||payments.length)
+   return reply(200,'review',result);
   if(action==='checkout'&&o.status==='created'){
    if(nativeCard && typeof o.client_token==='string' && o.client_token.trim()){
     return reply(200,'card_ready',{reservation:r.id,provider_id:o.id,client_token:o.client_token,public_key:env("PE_MP_QA_PUBLIC_KEY"),total_cents:r.total_cents});
@@ -116,3 +135,4 @@ export async function handle(req,env,send=fetch){
   return reply(200,'pending',{reservation:r.id});
  }catch(e){return reply(e.message==='reserve'?409:503,e.message==='reserve'?'requote':'retry');}
 }
+

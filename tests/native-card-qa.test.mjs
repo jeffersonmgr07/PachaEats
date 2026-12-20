@@ -34,7 +34,7 @@ async function run({native=true,fresh=false,enabled='1',owner=id,amount='31.90',
 }
 test('only matching QA checkout receives the SDK token',async()=>{
  assert.equal((await run()).state,'card_ready');
- for(const [args,state] of [[{enabled:'0'},'native_disabled'],[{native:false},'ready'],[{action:'verify'},'pending'],[{owner:'bad'},'owner_mismatch'],[{amount:'1.00'},'order_mismatch'],[{live:true},'order_mismatch'],[{clientToken:null},'card_unavailable']]){
+ for(const [args,state] of [[{enabled:'0'},'native_disabled'],[{native:false},'ready'],[{action:'verify'},'unpaid'],[{owner:'bad'},'owner_mismatch'],[{amount:'1.00'},'order_mismatch'],[{live:true},'order_mismatch'],[{clientToken:null},'card_unavailable']]){
   const r=await run(args);assert.equal(r.state,state);assert.equal(r.client_token,undefined);
  }
 });
@@ -72,3 +72,4 @@ for(const installed of [true,false])test('Checkout Pro redirect only for legacy 
  assert.equal(opened,installed?0:1);
  assert.deepEqual(PE.cart,[1]);
 });
+

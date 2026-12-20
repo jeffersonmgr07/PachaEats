@@ -22,24 +22,68 @@
   PEOrders.clearAttempt();
   location.assign('seguimiento-pedido.html?order='+encodeURIComponent(data.order_id));return true;
  }
- async function verify(){
-  const p=cached();if(!p||checking||document.hidden)return;
-  checking=true;
+ const cardOnly=!!document.querySelector?.('meta[name="pe-card-only"]');
+ const panel=document.getElementById('mp-payment'),retry=document.getElementById('mp-verify');
+ const button=document.getElementById('confirm-order');
+ let timer,attempt=0,locked=false,resumed=false;
+ function lock(active){
+  locked=active;
+  if(button?.style)button.style.display=active?'none':'';
+  panel.hidden=true;
+ }
+ function later(){
+  if(!root.setTimeout||document.hidden)return;
+  root.clearTimeout(timer);
+  timer=root.setTimeout(()=>verify(),[3000,5000,10000,15000][Math.min(attempt++,3)]);
+ }
+ function state(data,p){
+  if(confirm(data,p)){lock(true);return;}
+  const terminal={expired:'La orden venció.',declined:'Mercado Pago rechazó el pago.',cancelled:'El pago fue cancelado.'};
+  if(Object.hasOwn(terminal,data.state)){
+   localStorage.removeItem(key);PEOrders.clearAttempt();lock(false);
+   info(terminal[data.state]+' Conservamos tu carrito. Puedes volver a intentarlo.');return;
+  }
+  if(data.state==='unpaid'){
+   lock(false);
+   localStorage.removeItem(key);PEOrders.clearAttempt();
+   info('El pago no se inició. Puedes volver a abrir el formulario.');return;
+  }
+  lock(true);
+  info(data.state==='review'?'Mercado Pago está revisando el pago. No vuelvas a pagar.':'Verificando el pago automáticamente…');
+  later();
+ }
+ async function verify(allowResume=false){
+  if(checking||document.hidden)return;
+  let p=cached();
+  if(!p&&!(cardOnly&&allowResume===true&&!resumed))return;
+  checking=true;root.clearTimeout?.(timer);
   try{
-   const user=await PEAddresses.user();if(user?.id!==p.uid)return;
-   const panel=document.getElementById('mp-payment');panel.hidden=false;
-   const data=await invoke({action:'verify',reservation:p.id});
-   if(confirm(data,p))return;
-   if(data.state==='expired'){
-    info('La orden venció. Si pagaste, contacta a soporte antes de repetir el pago.');
-    localStorage.removeItem(key);PEOrders.clearAttempt();panel.hidden=true;return;
+   const user=await PEAddresses.user();if(!user?.id)return;
+   if(p?.uid!==user.id)p=null;
+   if(p)resumed=true;
+   if(!p){
+    if(!cardOnly||resumed||allowResume!==true)return;
+    const data=await invoke({action:'resume'});
+    resumed=true;
+    if(!data.reservation){if(data.state==='none')info('');return;}
+    p={uid:user.id,id:data.reservation,recovered:true};
+    localStorage.setItem(key,JSON.stringify(p));state(data,p);return;
    }
-   info('Pago pendiente.');
-  }catch{info('No pudimos confirmar el pago. Consulta de nuevo antes de pagar otra vez.');}
-  finally{checking=false;}
+   lock(true);
+   const data=await invoke({action:'verify',reservation:p.id});
+   if(cached()?.id===p.id)state(data,p);
+  }catch(e){
+   if(!p){info(e.message);return;}
+   lock(true);info('No se pudo verificar el pago. No vuelvas a pagar.');panel.hidden=false;
+   retry.textContent='Reintentar verificación';later();
+  }finally{checking=false;}
  }
  async function pay(payload,uid,phone){
-  if(opened||checking)return null;
+  if(opened||checking||locked){info('Verificando el pago automáticamente…');return null;}
+  if(cardOnly&&!resumed&&!cached()){
+   await verify(true);
+   if(locked||!resumed)return null;
+  }
   opened=true;
   try{
    const pending=cached();
@@ -54,6 +98,7 @@
    }
    const cap=root.Capacitor;
    const native=cap?.getPlatform?.()==='android' && cap.isPluginAvailable?.('PachaCard');
+   if(cardOnly&&!native)throw Error('El módulo de tarjeta no se inició. Cierra y abre Pacha Eats QA.');
    const data=await invoke({...payload,p_request:request,action:'checkout',native_card:!!native});
    if(data.state==='confirmed'&&data.order_id){
     localStorage.removeItem(key);
@@ -67,27 +112,22 @@
    if(!data.reservation)throw Error('Consulta el resultado del pago antes de reintentar.');
    const record={uid,id:data.reservation,basket,request,context};
    localStorage.setItem(key,JSON.stringify(record));
-   document.getElementById('mp-payment').hidden=false;
+   panel.hidden=true;attempt=0;
    if(data.state==='card_unavailable'||(native&&data.state==='ready')){
-    info('No pudimos abrir el pago con tarjeta. Consulta el estado antes de reintentar.');return null;
+    await verify();return null;
    }
    if(data.state==='card_ready'){
     if(!native||data.total_cents!==payload.p_expected||!/^ORDTST[A-Z0-9]{10,58}$/.test(data.provider_id)||!data.client_token)
      throw Error('No se pudo validar la orden de prueba.');
     info('Pago con tarjeta · S/ '+(data.total_cents/100).toFixed(2));
-    let result;
+    
     try{
-     result=await cap.Plugins.PachaCard.pay({orderId:data.provider_id,publicKey:data.public_key,clientToken:data.client_token});
-    }catch{result={state:'error'};}
-    // The SDK result is never proof of settlement.
+     await cap.Plugins.PachaCard.pay({orderId:data.provider_id,publicKey:data.public_key,clientToken:data.client_token});
+    }catch{info('No se pudo abrir la tarjeta. Verificando el pago…');}
     await verify();
-    if(cached()?.id===data.reservation && document.getElementById('order-feedback').textContent==='Pago pendiente.'){
-     if(result?.state==='cancelled')info('Cerraste el pago. Conservamos tu carrito.');
-     if(result?.state==='error')info('No se confirmó el pago. Consulta su estado antes de volver a pagar.');
-    }
     return null;
    }
-   if(data.state!=='ready'){await verify();return null;}
+   if(data.state!=='ready'){state(data,record);return null;}
    const url=new URL(data.url);
    if(url.username||url.password||url.hash||url.searchParams.getAll('order_id').length!==1||url.origin!=='https://www.mercadopago.com.pe'||url.pathname!=='/checkout/v1/redirect'||
      !/^ORDTST[A-Z0-9]+$/.test(url.searchParams.get('order_id'))||!url.searchParams.get('pref_id'))throw Error('Enlace de prueba inválido');
@@ -97,8 +137,16 @@
    return null;
   }finally{opened=false;}
  }
- root.PECheckout={pay,verify};
+ root.PECheckout={pay,verify,busy:()=>locked||checking||opened};
+ if(cardOnly){
+  if(button)button.textContent='Pagar con tarjeta · QA 2';
+ }
+
  document.getElementById('mp-verify').onclick=verify;
- root.addEventListener('pageshow',verify);
- document.addEventListener('visibilitychange',verify);
+ const resume=()=>{if(!opened&&!document.hidden)verify(true);};
+ root.addEventListener('pageshow',resume);
+ root.addEventListener('online',resume);
+ root.addEventListener('focus',resume);
+ document.addEventListener('visibilitychange',resume);
 })(window);
+

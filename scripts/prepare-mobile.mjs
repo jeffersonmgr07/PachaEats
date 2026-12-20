@@ -100,3 +100,10 @@ const html=await readFile(join(dest,'index.html'),'utf8');if(!html.includes(app.
 if(!(await stat(join(dest,app.entry.slice(1)))).isFile())throw Error('Missing role entry');
 console.log('QA bundle ready: '+role+' '+dest+' ('+pages.filter(p=>includePage(p,role)).length+' entry files)');
 
+
+if(role==='customer'&&process.env.PE_MP_CARD_BOM&&process.env.PE_NATIVE_PLATFORM==='android'){
+ const file=join(dest,'checkout.html');
+ const html=await readFile(file,'utf8');
+ await writeFile(file,html.replace('<head>','<head><meta name="pe-card-only" content="2">').replace('Consultar pago','Reintentar verificación').replace('>Confirmar pedido</button>','>Pagar con tarjeta · QA 2</button>'));
+}
+
