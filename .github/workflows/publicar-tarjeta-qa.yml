@@ -1,31 +1,27 @@
-name: Publicar Pagos 3 de pruebas
+name: Verificar descargas y versiones de Clientes
 on:
   push:
     branches: [feature/checkout-api-orders-android-qa]
     paths: [.github/workflows/publicar-tarjeta-qa.yml]
 permissions:
-  actions: read
-  contents: write
+  contents: read
 jobs:
-  publish:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verificar archivo antes y después de publicar
+      - name: Comprobar datos de publicación y rutas de pago
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
           set -eu
-          apk=PachaEats-Clientes-Pagos-QA3.apk
-          tag=pagos-qa3-20261219
-          hash=6463a62ce234dbc1eaadce05b0fb526ea234f417c3132b99ceb0272dce7cd905
-          gh run download 50582469126 -n PachaEats-Clientes-Pagos-QA3
-          echo "$hash  $apk" | sha256sum -c -
-          "$(find "$ANDROID_HOME/build-tools" -name apksigner |sort -V|tail -1)" verify "$apk"
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" "$apk" --prerelease --latest=false --target "$GITHUB_SHA" --title 'Pacha Eats Pagos 3 · QA' --notes "Tarjeta de prueba y simulación de Yape. Solo para la cuenta QA autorizada. SHA-256 $hash"
-          fi
-          gh api "repos/$GH_REPO/releases/tags/$tag" --jq '.published_at'
-          curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/$tag/$apk" -o downloaded
-          echo "$hash  downloaded" | sha256sum -c -
+          for i in {1..20}; do
+            curl -fsSL "https://descargas.pachaeats.com/?v=$i" -o portal
+            if grep -Fq 'PachaEats-Clientes-Pagos-QA3.apk' portal; then break; fi
+            sleep 9
+          done
+          grep -Fq 'PachaEats-Clientes-Pagos-QA3.apk' portal
+          test "$(grep -o '<time id="published-' portal | wc -l)" -eq 5
+          grep -o 'Publicada el [^<]*' portal | head -5
+          curl -fsSL 'https://github.com/jeffersonmgr07/PachaEats/releases/download/pagos-qa3-20261219/PachaEats-Clientes-Pagos-QA3.apk' -o downloaded
+          echo '6463a62ce234dbc1eaadce05b0fb526ea234f417c3132b99ceb0272dce7cd905  downloaded' | sha256sum -c -
