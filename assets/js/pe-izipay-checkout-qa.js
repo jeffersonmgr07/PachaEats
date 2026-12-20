@@ -6,7 +6,7 @@
  function note(t){$('order-feedback').textContent=t;}
  function read(){try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}}
  function save(p){localStorage.setItem(key,JSON.stringify(p));}
- function lock(on){locked=on;panel.hidden=!on;payButton.hidden=on;}
+ function lock(on){locked=on;panel.hidden=!on;payButton.hidden=on; const clear=$('cart-clear');if(clear)clear.disabled=on;}
  async function invoke(body){
   const {data,error}=await client().functions.invoke('pe-izipay-qa',{body});
   if(error||data?.qa_only!==true)throw Error(error?.context?.status===503?'Integración del carrito QA deshabilitada.':'No hay una respuesta segura de Izipay. No repitas el pago.');
@@ -23,12 +23,14 @@
  }
  async function verify(){
   if(checking)return;
-  const p=read();if(!p||!uuid.test(p.reservation||''))return;
+  const p=read();if(!p||!uuid.test(p.payload?.p_request||''))return;
   const u=await PEAddresses.user();if(u?.id!==p.uid)return;
   checking=true;
   try{
-   const d=await invoke({action:'cart_status',reservation:p.reservation});
-   if(d.reservation!==p.reservation)throw Error('La reserva no coincide.');
+   const d=await invoke({action:'cart_status',...(uuid.test(p.reservation||'')?{reservation:p.reservation}:{requestId:p.payload.p_request})});
+   if(d.state==='not_found'&&!p.reservation){localStorage.removeItem(key);PEOrders.clearAttempt();lock(false);note('No se inició un pago. Revisa el carrito y vuelve a intentarlo.');return;}
+   if(!uuid.test(d.reservation||'')||(p.reservation&&d.reservation!==p.reservation))throw Error('La reserva no coincide.');
+   if(!p.reservation){p.reservation=d.reservation;save(p);}
    if(confirm(d,p))return;
    if(d.expired){note('Reserva vencida sin confirmación. No repitas el pago; solicita revisión a soporte.');return;}
    note('Esperando la confirmación segura de Izipay. No repitas el pago.');schedule();
@@ -70,12 +72,12 @@
    }else{p={uid,payload,basket:JSON.stringify(PE.cart)};save(p);}
    if(phone){const r=await client().rpc('pe_delivery_contact_pilot',{p_request:p.payload.p_request,p_phone:phone});if(r.error)throw Error('No se pudo guardar el contacto de entrega.');}
    lock(true);await start(p);return null;
-  }catch(e){note(e.message);lock(!!read()&&read().uid===uid);return null;}
+  }catch(e){note(e.message);lock(!!read()&&read().uid===uid);if(read()?.uid===uid)void verify();return null;}
   finally{active=false;}
  }
  verifyBtn.onclick=()=>{tries=0;void verify();};
- $('izi-reopen').onclick=async()=>{if(active)return;const p=read();const u=await PEAddresses.user();if(!p||u?.id!==p.uid)return;active=true;try{await start(p);}catch(e){note(e.message);}finally{active=false;}};
- async function resume(){const p=read();if(!p)return;const u=await PEAddresses.user();if(u?.id!==p.uid)return;lock(true);note('Consulta el estado de tu pago de prueba antes de continuar.');if(p.reservation)await verify();}
+ $('izi-reopen').onclick=async()=>{if(active||checking)return;const p=read();const u=await PEAddresses.user();if(!p||u?.id!==p.uid)return;active=true;try{await start(p);}catch(e){note(e.message);}finally{active=false;}};
+ async function resume(){const p=read();if(!p)return;const u=await PEAddresses.user();if(u?.id!==p.uid)return;lock(true);note('Consulta el estado de tu pago de prueba antes de continuar.');await verify();}
  root.PECheckout=Object.freeze({pay,busy:()=>active||checking||locked,verify});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void verify();});
  void resume().catch(()=>note('Inicia sesión para consultar el pago pendiente.'));
