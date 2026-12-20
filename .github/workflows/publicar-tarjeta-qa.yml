@@ -1,17 +1,17 @@
-name: Publicar tarjeta QA independiente
+name: Verificar tarjeta QA independiente
 on:
   push:
     branches: [feature/checkout-api-orders-android-qa]
     paths: [.github/workflows/publicar-tarjeta-qa.yml]
 permissions:
   actions: read
-  contents: write
+  contents: read
 jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verificar y publicar APK del piloto de tarjetas
+      - name: Verificar portal y APK de tarjeta
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -20,15 +20,13 @@ jobs:
           apk=PachaEats-Clientes-Tarjeta-QA.apk
           tag=tarjeta-qa-20261219
           hash=0c5fe609a90fe96c918ce4507fa8a5d28fe340f995fb42614f4007f48618b36d
-          curl -fsSL https://descargas.pachaeats.com/ -o home -w '%{url_effective}\n'
-          head -c 460 home
-          echo
-          sha256sum home
-          grep -o 'href="[^"]*"' home | head -16
-          gh run download 50553728983 -n PachaEats-Clientes-Tarjeta-QA
-          echo "$hash  $apk" | sha256sum -c -
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" "$apk" --prerelease --latest=false --target "$GITHUB_SHA" --title 'Clientes · Prueba de tarjeta en la app' --notes "Android QA. Solo para el comprador autorizado. Usa tarjetas de prueba. SHA-256 $hash"
-          fi
+          for i in {1..14}; do
+            curl -fsSL "https://descargas.pachaeats.com/?ver=$GITHUB_RUN_ID-$i" -o home
+            if grep -Fq 'id="apk-customer-card" href="https://github.com/jeffersonmgr07/PachaEats/releases/download/tarjeta-qa-20261219/PachaEats-Clientes-Tarjeta-QA.apk"' home; then break; fi
+            sleep 10
+          done
+          grep -Fq 'id="apk-customer-card" href="https://github.com/jeffersonmgr07/PachaEats/releases/download/tarjeta-qa-20261219/PachaEats-Clientes-Tarjeta-QA.apk"' home
+          for role in customer merchant rider admin; do grep -Fq "id=\"apk-$role\"" home; done
+          echo "Portal verificado"
           curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/$tag/$apk" -o downloaded
           echo "$hash  downloaded" | sha256sum -c -
