@@ -1,0 +1,2 @@
+alter table private.pe_live_mp_events add constraint pe_live_mp_events_order_format check (provider_id ~ '^ORD(PE[A-Z0-9]{10,58}|[0-9][A-Z0-9]{25})$');
+alter table private.pe_live_mp_events drop constraint pe_live_mp_events_provider_id_check;

@@ -1,4 +1,4 @@
-const provider=/^ORDPE[A-Z0-9]{10,58}$/;
+export const provider=/^ORD(PE[A-Z0-9]{10,58}|[0-9][A-Z0-9]{25})$/;
 const enc=new TextEncoder();
 export async function signedOrder(req,secret,now=Date.now()){
  const query=new URL(req.url).searchParams,ids=query.getAll('data.id');

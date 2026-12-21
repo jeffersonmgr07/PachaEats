@@ -1,4 +1,4 @@
-import {evidence} from './events.mjs';
+import {evidence,provider} from './events.mjs';
 const uuid=/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,x-client-info,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store'};
 const reply=(state,rest={})=>Response.json({state,...rest},{headers});
@@ -24,7 +24,7 @@ export async function handle(req,env,send=fetch){
   if(!['config','pay','status'].includes(action)||action!=='config'&&!uuid.test(request))return reply('unavailable');
   const pickup=a=>rpc('pe_yape_pickup',{p_user:user.id,p_request:request||null,p_action:a});
   const observe=async id=>{
-    if(!/^ORDPE[A-Z0-9]{10,58}$/.test(id))return;
+    if(!provider.test(id))return;
     const r=await mp('/'+id);
     if(!r.ok)return;
     const result=evidence(await r.json(),id,seller);
@@ -51,10 +51,15 @@ export async function handle(req,env,send=fetch){
     transactions:{payments:[{amount,payment_method:{id:'yape',type:'debit_card',token}}]}
   })});
   const result=await r.json();
-  const id=/^ORDPE[A-Z0-9]{10,58}$/.test(result.id||'')?result.id:null;
+  const id=provider.test(result.id||'')?result.id:null;
   const rejected=!id&&[400,422].includes(r.status)&&Array.isArray(result.errors)&&result.errors.length>0;
   await rpc('pe_yape_result',{p_attempt:claim.id,p_provider:id,p_rejected:rejected});
-  if(id)await observe(id);
+  if(id){
+    const evidenceNow=evidence(result,id,seller);
+    if(evidenceNow?.p_credited&&evidenceNow.p_ref===claim.id&&evidenceNow.p_cents===300){
+      await rpc('pe_live_mp_observe',evidenceNow);
+    }else await observe(id);
+  }
   return reply('check',{request});
  }catch{return reply(started?'pending':'unavailable')}
 }

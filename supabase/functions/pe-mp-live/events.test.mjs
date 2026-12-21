@@ -2,7 +2,7 @@ import {receive,evidence} from './events.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-const id='ORDPE0123456789AB', seller='1234', total='3.00';
+const id='ORD01ABCDEFGHIJKLMNOPQRSTUVWX', seller='1234', total='3.00';
 const tx={payment_method:{id:'yape'},id:'PAYPE1234',amount:total,paid_amount:total,status:'processed',status_detail:'accredited'};
 const o={id,user_id:seller,live_mode:true,processing_mode:'automatic',currency:'PEN',type:'online',
 external_reference:'00000000-0000-4000-8000-000000000002',total_amount:total,total_paid_amount:total,
@@ -25,4 +25,11 @@ test('signature and independent GET precede sanitized record',async()=>{
  assert.equal(r.status,200);
  assert.equal(events[0][0],'https://api.mercadopago.com/v1/orders/'+id);
  assert.equal(JSON.parse(events[1][1]).p_credited,true);
+});
+
+test('live Orders ID and app binding when live_mode is omitted',()=>{
+ const real={...o,live_mode:undefined,country_code:'PER',integration_data:{application_id:'1773989468549174'}};
+ assert.equal(evidence(real,id,seller).p_credited,true);
+ assert.equal(evidence({...real,integration_data:{}},id,seller),null);
+ for(const bad of ['ORDTST0123456789ABCDEFGHJKL','ORD01','ORD01/../../me',id+'Z'])assert.equal(evidence({...real,id:bad},bad,seller),null);
 });

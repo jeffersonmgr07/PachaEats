@@ -1,7 +1,7 @@
 import {handle} from './orders.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const id='00000000-0000-4000-8000-000000000001', provider='ORDPE0123456789ABC';
+const id='00000000-0000-4000-8000-000000000001', provider='ORD01ABCDEFGHIJKLMNOPQRSTUVWX';
 const config={PE_MP_PROD_PUBLIC_KEY:'APP_USR-example',PE_MP_PROD_ACCESS_TOKEN:'APP_USR-private',PE_MP_PROD_COLLECTOR_ID:'123',PE_MP_PROD_WEBHOOK_SECRET:'secret',SUPABASE_URL:'https://db.invalid',SUPABASE_SERVICE_ROLE_KEY:'service'};
 const response=async (body,send,auth=true)=>handle(new Request('https://example.org',{method:'POST',headers:auth?{authorization:'Bearer example'}:{},body:JSON.stringify(body)}),k=>config[k],send);
 const pay={action:'pay',request:id,phone:'900000001',token:'example123456',cents:1};
