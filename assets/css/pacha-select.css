@@ -42,3 +42,14 @@ body .pe-score span{font-size:18px;color:#f5ac09;letter-spacing:1px}
 .pe-favorites .pe-empty{font-size:14px;margin:8px 0 0;color:#666670}
 .pe-favorites .pe-empty:before{content:'♡';color:#e21f0c;margin-right:6px;font-size:18px}
 .pe-favorites section:nth-of-type(4),.pe-favorites section:nth-of-type(5){background:#fff9f6}
+
+body .admin-heading{flex-wrap:wrap;gap:10px}
+body .admin-heading>.pe-pacha-select{flex:1 0 min(13em,100%);min-width:min(13em,100%);max-width:100%;box-sizing:border-box}
+body .pe-pacha-select-button,body .pe-pacha-select-panel .pe-pacha-option{box-sizing:border-box;word-break:normal!important;overflow-wrap:normal!important;white-space:normal!important}
+@media(max-width:480px){
+ body .admin-heading>.pe-pacha-select{flex-basis:100%;width:100%;grid-column:1/-1;margin:0}
+}
+body[data-orders-role]{overscroll-behavior-y:contain}
+.pe-pull-status{position:fixed;top:calc(72px + env(safe-area-inset-top));left:50%;z-index:5000;width:24px;height:24px;border:4px solid #ffdfdc;border-top-color:#e21f0c;border-radius:50%;background:white;box-shadow:0 2px 12px #0002;animation:pe-loading .8s linear infinite}
+@keyframes pe-loading{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.pe-pull-status{animation:none}}

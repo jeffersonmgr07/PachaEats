@@ -1,0 +1,52 @@
+const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+(async()=>{
+ const {addNativeSettings}=await import('../scripts/native-ui.mjs');
+ const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
+ try{
+ for(const [role,path,last] of [
+ ['customer','seguimiento-pedido.html','Ayuda y soporte'],
+ ['merchant','restaurantes/pedidos-qa.html','Términos y políticas'],
+ ['rider','repartidores/portal.html','Términos y políticas'],
+ ['admin','admin/portal.html','Centro de aprendizaje']]){
+ const p=await browser.newPage({viewport:{width:320,height:640}});
+ p.on('pageerror',e=>console.error(e.message));
+ await p.route('**/*',route=>route.fulfill({contentType:'text/html',body:addNativeSettings(fs.readFileSync(path,'utf8'),role,path).replace(/<script\b[^>]*>[\s\S]*?<\/script>|<link[^>]+>/gi,'')}));
+ await p.goto('https://pe.local/'+path);
+ for(const f of ['module-nav','pacha-select'])await p.addStyleTag({path:'assets/css/'+f+'.css'});
+ for(const f of ['module-nav','pacha-select'])await p.addScriptTag({path:'assets/js/'+f+'.js'});
+ const labels=await p.locator('.pe-module-nav nav :is(a,button)').allTextContents();
+ assert.deepEqual(labels.slice(-2),[last,'Cerrar sesión']);
+ assert(!labels.includes('Explorar restaurantes'));
+ if(role==='admin'){
+ assert(labels.includes('Libro de reclamaciones'));
+ await p.evaluate(()=>{document.querySelector('#dashboard').hidden=false;document.querySelectorAll('[data-view]').forEach(n=>n.hidden=n.dataset.view!=='orders');document.body.style.fontSize='24px'});
+ for(const width of [320,390,768]){
+ await p.setViewportSize({width,height:720});
+ const box=await p.locator('#filter').locator('..').locator('.pe-pacha-select-button').boundingBox({timeout:2500});
+ assert(box&&box.width>180&&box.x+box.width<=width+1,JSON.stringify(box));
+ }
+ }else if(role==='customer'||role==='merchant'){
+ await p.evaluate(()=>{
+ window.PEBackend={client:()=>({auth:{getUser:async()=>({data:{user:{}}})},rpc:async name=>({data:name==='pe_my_role'?'customer':[{business_id:'a'}]}),from:()=>({select:()=>({in:()=>({order:async()=>({data:[{id:'a',name:'Local'}]})})})})})};
+ window.PEDeliveryUX={customerHeader:o=>document.createTextNode(o.code)};
+ window.PEOrders={labels:{},actions:()=>[],list:async()=>window.rows};
+ window.row=(id,status,day)=>({id,code:id,status,items:[],business_name:'Local',created_at:'2026-12-'+day+'T15:00:00Z',pickup_local:true,address:{latitude:-12.2,longitude:-76.9,service:'pickup'}});
+ window.rows=[row('old','cancelled',10),row('recent','rejected',12)];
+ });
+ await p.addScriptTag({path:'assets/js/orders-page.js'});
+ const ids=()=>p.locator('#order-list article').evaluateAll(nodes=>nodes.map(a=>a.dataset.orderId));
+ assert.deepEqual(await ids(),['recent','old'],await p.locator('#status').textContent());
+ await p.evaluate(()=>{rows.push(row('new','ready',13));document.querySelector('#refresh').click()});
+ assert.deepEqual(await ids(),['new']);
+ if(role==='customer')assert.equal(await p.getByText('Ver en el mapa').count(),1);
+ await p.locator('#order-view-toggle').click();
+ assert.deepEqual(await ids(),['recent','old']);
+ await p.evaluate(()=>document.querySelector('#refresh').click());
+ assert.deepEqual(await ids(),['recent','old']);
+ await p.evaluate(()=>{rows.push(row('next','ready',14));document.querySelector('#refresh').click()});
+ assert.deepEqual(await ids(),['new','next']);
+ }
+ console.log(role,'OK');await p.close();
+ }
+ }finally{await browser.close()}
+})();
