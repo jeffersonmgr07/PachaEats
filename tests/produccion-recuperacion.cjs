@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'),test=require('node:test'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('assets/js/pe-checkout.js','utf8');
+const key='pe.live.pickup.customer';
+function scenario(check){
+ const data=new Map([[key,'first']]),calls=[],window={};
+ const localStorage={getItem:k=>data.get(k),removeItem:k=>data.delete(k)};
+ const invoke=async(_, {body})=>{calls.push(body);return {data:await check(data)}};
+ vm.runInNewContext(source,{localStorage,window,PEBackend:{client:()=>({functions:{invoke}})}});
+ return {calls,data,recover:window.PECheckout.recover};
+}
+test('reabrir consulta el intento anterior sin enviar un cobro',async()=>{
+ const {recover,calls,data}=scenario(()=>({state:'confirmed',order:'o1'}));
+ assert.equal(await recover('another'),null);
+ assert.equal((await recover('customer')).order,'o1');
+ assert.equal(calls.length,1);assert.equal(calls[0].action,'status');assert.equal(calls[0].request,'first');
+ assert(!data.has(key));
+});
+test('sin red, en revisión o respuesta incompleta conserva el identificador',async()=>{
+ for(const state of ['offline','review','pending','confirmed']){
+  const {recover,data}=scenario(()=>{if(state==='offline')throw Error();return {state}});
+  await recover('customer');assert.equal(data.get(key),'first');
+ }
+});
+test('rechazo permite reintentar y la comprobación simultánea se descarta',async()=>{
+ const {recover,calls,data}=scenario(()=>({state:'declined'}));
+ const [r,second]=await Promise.all([recover('customer'),recover('customer')]);
+ assert.equal(second,null);assert.equal(r.state,'declined');assert(!data.has(key));assert.equal(calls.length,1);
+});
+test('una respuesta anterior no borra un intento más reciente',async()=>{
+ const {recover,data}=scenario(store=>{store.set(key,'next');return {state:'confirmed',order:'o1'}});
+ assert.equal((await recover('customer')).state,'changed');assert.equal(data.get(key),'next');
+});

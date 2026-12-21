@@ -45,17 +45,41 @@ function payForm(publicKey){
  d.showModal();
  });
 }
+const keyFor=user=>'pe.live.pickup.'+user;
+function forget(key,request){
+ if(localStorage.getItem(key)===request)localStorage.removeItem(key);
+}
+async function checkAttempt(key,request){
+ const r=await api({action:'status',request});
+ if(localStorage.getItem(key)!==request)return {state:'changed'};
+ if(r.request&&r.request!==request)return {state:'review'};
+ if(r.state==='confirmed'&&typeof r.order==='string'&&r.order.length){
+  forget(key,request);
+  return {state:'confirmed',order:r.order};
+ }
+ if(r.state==='declined'){forget(key,request);return {state:'declined'};}
+ return {state:r.state==='review'?'review':'pending'};
+}
+async function recover(user){
+ if(!user||lock)return null;
+ const key=keyFor(user),request=localStorage.getItem(key);
+ if(!request)return null;
+ lock=true;
+ try{return await checkAttempt(key,request);}
+ catch{return {state:'offline'};}
+ finally{lock=false;}
+}
 async function pay(payload,user){
  if(lock)return null;
  lock=true;
  try{
- const key='pe.live.pickup.'+user;
+ const key=keyFor(user);
  let request=localStorage.getItem(key);
  const check=async()=>{
-   const r=await api({action:'status',request});
-   if(r.state==='confirmed'&&r.order){localStorage.removeItem(key);return r.order}
-   if(r.state==='declined'){localStorage.removeItem(key);throw Error('Yape rechazó el pago. Puedes volver a intentarlo.')}
-   if(r.state==='review')throw Error('Estamos revisando el pago. No vuelvas a pagar.');
+   const r=await checkAttempt(key,request);
+   if(r.state==='confirmed')return r.order;
+   if(r.state==='declined')throw Error('Yape rechazó el pago. Puedes volver a intentarlo.');
+   if(r.state==='review'||r.state==='changed')throw Error('Revisa Mis pedidos antes de volver a pagar.');
    return null;
  };
  if(!request){
@@ -67,8 +91,8 @@ async function pay(payload,user){
   note('Confirmando el pago…');
   try{
     const result=await api({action:'pay',request,...values});
-    if(result.state==='unavailable'){localStorage.removeItem(key);note('No se inició el cobro. Revisa la disponibilidad del local.');return null}
-    if(result.request&&result.request!==request){request=result.request;localStorage.setItem(key,request)}
+    if(result.state==='unavailable'){forget(key,request);note('No se inició el cobro. Revisa la disponibilidad del local.');return null}
+    if(result.request&&result.request!==request&&localStorage.getItem(key)===request){request=result.request;localStorage.setItem(key,request)}
   }catch{note('Comprobando el resultado del pago…')}
  }
  for(let i=0;i<8;i++){
@@ -79,5 +103,5 @@ async function pay(payload,user){
  throw Error('Pago por verificar. Al pulsar Pagar se revisará el mismo intento sin otro cobro.');
  }finally{lock=false}
 }
-window.PECheckout={pay,eligible,busy:()=>lock};
+window.PECheckout={pay,recover,eligible,busy:()=>lock};
 })();
