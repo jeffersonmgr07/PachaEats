@@ -145,6 +145,8 @@ begin
  if public.pe_active_contact(id1,'customer',true) is not null then raise exception 'cancelled';end if;
 end $test$;
 select 'Contact rules passed' as result;
+create table public.pe_payout_accounts(bank_name text,bank_holder text,cci text,yape_number text,plin_number text,business_id uuid);
+create table private.pe_rider_payout_qa(bank_name text,bank_holder text,cci text,yape text,plin text,user_id uuid);
 create schema cron;
 create function cron.schedule(text,text,text) returns int language sql as $$ select 1 $$;
 alter table private.pe_live_attempts add customer_id uuid, add business_id uuid,add provider_id text,add payment_ref text;
@@ -172,6 +174,8 @@ begin
  if private.pe_weekly_close()<>0 then raise exception 'replay';end if;
  select id into b from private.pe_weekly where kind='merchant';
  select id into d from private.pe_weekly where kind='rider';
+ if public.pe_transfer_destination(d) is not null then raise exception 'missing destination';end if;
+ begin update private.pe_finance_qa set paid_simulated_at=now() where order_id=oid;raise exception 'legacy write' using errcode='XX000';exception when raise_exception then null;end;
  if jsonb_array_length(public.pe_my_batches(true))<>2 then raise exception 'admin';end if;
  update private.pe_live_mp_events set needs_review=true;
  begin perform public.pe_transfer_record(b,1764,'OP-001',img);raise exception 'dispute' using errcode='XX000';exception when raise_exception then null;end;
