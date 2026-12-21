@@ -48,5 +48,27 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  }
  console.log(role,'OK');await p.close();
  }
+ const page=await browser.newPage({viewport:{width:320,height:700}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent(fs.readFileSync('admin/finanzas.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>|<link[^>]+>/gi,''));
+ await page.addStyleTag({path:'assets/css/admin-qa.css'});
+ await page.evaluate(()=>{
+  window.calls=[];
+  window.PEBackend={client:()=>({rpc:async name=>{
+   window.calls.push(name);
+   const line={gross_cents:300,commission_cents:30,igv_cents:5,net_cents:265,reason:'legacy',code:'PE-A'};
+   return {data:[{...line,detail:[line],name:'Comercio',kind:'merchant',services:1,week:'2026-S51',start:'2026-12-14',end:'2026-12-20',state:'review'}]};
+  }})};
+ });
+ await page.addScriptTag({path:'assets/js/admin-settlements.js'});
+ await page.locator('.weekly summary').click({timeout:3000});
+ assert(await page.getByText('Registro histórico sin comprobante verificado').isVisible());
+ assert.deepEqual(await page.evaluate(()=>window.calls),['pe_admin_weekly_review']);
+ assert.equal(await page.locator('#finance-totals').getByText('S/ 0.00').count(),2);
+ await page.selectOption('#settlement-kind','rider');
+ assert.equal(await page.locator('.weekly').count(),0);
+ assert.deepEqual(errors,[]);
+ console.log('conciliación OK');
  }finally{await browser.close()}
 })();

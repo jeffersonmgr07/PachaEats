@@ -1,1 +1,69 @@
-(async()=>{'use strict';const $=id=>document.getElementById(id),db=PEBackend.client(),el=(t,v,c)=>{const a=document.createElement(t);if(v!==undefined)a.textContent=v;if(c)a.className=c;return a;},money=n=>'S/ '+(Number(n||0)/100).toFixed(2),status=t=>$('finance-feedback').textContent=t;let groups=[],batches=[],target=null,busy=false;async function rpc(n,args={}){const r=await db.rpc(n,args);if(r.error)throw Error(r.error.message);return r.data;}const key=x=>[x.kind,x.recipient,x.week_start].join('|');const sum=(xs,k)=>xs.reduce((a,x)=>a+Number(x[k]||0),0);function state(x){return x.batch?.status==='paid_simulated'||!Number(x.pending_cents)?'paid':x.batch?'ready':'pending';}function render(){const filter=$('settlement-filter').value,kind=$('settlement-kind').value,rows=groups.filter(x=>kind==='all'||x.kind===kind).map(x=>({...x,batch:batches.find(b=>key(b)===key(x))})).filter(x=>filter==='all'||state(x)===filter);$('finance-totals').replaceChildren(...[['Neto registrado',sum(rows,'net_cents')],['Pendiente de cierre',sum(rows,'pending_cents')],['Comisión sin IGV',sum(rows,'commission_cents')],['IGV',sum(rows,'igv_cents')]].map(([k,v])=>{const a=el('article');a.append(el('small',k),el('strong',money(v)));return a;}));$('finance-rows').replaceChildren(...rows.map(x=>{const a=el('article'),h=el('div',undefined,'pe-card-heading'),s=state(x);h.append(el('h2',x.name||'Cuenta'),el('span',({pending:'Por preparar',ready:'Preparado',paid:'Confirmado'})[s],'pe-state '+(s==='paid'?'good':'')));a.append(h,el('small',(x.kind==='rider'?'Repartidor':'Restaurante')+' · Semana '+x.week_start+' · '+x.services+' servicios'));for(const [k,v] of [['Bruto',x.gross_cents],['Comisión',x.commission_cents],['IGV',x.igv_cents],['Neto registrado',x.net_cents],['Pendiente',x.pending_cents]]){const r=el('div',undefined,'pe-data-row');r.append(el('span',k),el('strong',money(v)));a.append(r);}if(x.batch){a.append(el('small','Cierre: '+x.batch.id.slice(0,8).toUpperCase()));if(x.batch.reference)a.append(el('small','Referencia: '+x.batch.reference));}if(s!=='paid'){const b=el('button',s==='ready'?'Confirmar pago simulado':'Preparar liquidación','primary wide');b.type='button';b.onclick=()=>open(x,s);a.append(b);}return a;}));status(rows.length?'':'No hay liquidaciones para estos filtros.');}function open(x,s){target={x,s};$('settlement-form').reset();$('settlement-error').textContent='';$('settlement-title').textContent=s==='ready'?'Confirmar pago simulado':'Preparar liquidación';$('settlement-detail').textContent=x.name+' · '+x.week_start+' · '+money(x.pending_cents)+'. No se transfiere dinero.';$('settlement-label').firstChild.textContent=s==='ready'?'Referencia de prueba (ej. QA-0001)':'Motivo de preparación';$('settlement-dialog').showModal();}async function load(){try{[groups,batches]=await Promise.all([rpc('pe_admin_finance_qa'),rpc('pe_settlement_list_qa')]);$('finance-content').hidden=false;render();}catch(e){status(e.message);}}$('settlement-filter').onchange=render;$('settlement-kind').onchange=render;$('reload').onclick=load;$('settlement-close').onclick=()=>$('settlement-dialog').close();$('settlement-form').onsubmit=async e=>{e.preventDefault();if(busy||!target)return;busy=true;$('settlement-submit').disabled=true;const {x,s}=target,reason=e.currentTarget.elements.reason.value.trim();try{if(s==='ready')await rpc('pe_confirm_settlement_qa',{p_id:x.batch.id,p_reference:reason});else await rpc('pe_prepare_settlement_qa',{p_kind:x.kind,p_recipient:x.recipient,p_week:x.week_start,p_reason:reason});$('settlement-dialog').close();await load();}catch(e){$('settlement-error').textContent=e.message;}finally{busy=false;$('settlement-submit').disabled=false;}};$('export-settlements').onclick=()=>{const escape=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';const cols=['id','kind','name','week_start','gross_cents','commission_cents','igv_cents','net_cents','line_count','status','reference'];const csv=[cols.join(','),...batches.map(x=>cols.map(k=>escape(x[k])).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'})),a=el('a');a.href=url;a.download='pacha-eats-liquidaciones-qa.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};await load();})();
+(function(){
+ 'use strict';
+ const labels={review:'En revisión',closed:'Semana cerrada',open:'Semana en curso'};
+ const reasons={legacy:'Registro histórico sin comprobante verificado',linked:'Liquidación anterior vinculada',payment:'Comprobar cobro e importe',recipient:'Confirmar beneficiario',amount:'Revisar importes o periodo'};
+ const money=n=>Number.isSafeInteger(n)?'S/ '+(n/100).toFixed(2):'Por verificar';
+ const date=s=>s.split('-').reverse().join('/');
+ const totals=rows=>rows.reduce((a,r)=>{
+  if(r.state==='review')a.review+=r.services;
+  else if(r.state==='closed')a.closed+=r.net_cents;
+  else if(r.state==='open')a.open+=r.net_cents;
+  return a;
+ },{review:0,closed:0,open:0});
+ const csvCell=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"';
+ function csv(rows){
+  const header=['Semana','Inicio','Fin','Beneficiario','Tipo','Estado','Pedido','Bruto (céntimos)','Comisión (céntimos)','IGV (céntimos)','Neto (céntimos)','Revisión'];
+  return [header,...rows.flatMap(r=>r.detail.map(d=>[r.week,r.start,r.end,r.name,r.kind==='merchant'?'Comercio':'Repartidor',labels[r.state],d.code,d.gross_cents,d.commission_cents,d.igv_cents,d.net_cents,reasons[d.reason]||'']))].map(line=>line.map(csvCell).join(',')).join('\r\n');
+ }
+ if(typeof module!=='undefined'&&module.exports){module.exports={totals,csv,money};return;}
+ const $=id=>document.getElementById(id),db=PEBackend.client();
+ const el=(tag,value,cls)=>{const n=document.createElement(tag);if(value!=null)n.textContent=value;if(cls)n.className=cls;return n;};
+ let groups=[],shown=[],busy=false;
+ function amounts(r){
+  const table=el('dl');
+  for(const [name,key] of [['Bruto','gross'],['Comisión','commission'],['IGV','igv'],['Neto','net']])table.append(el('dt',name),el('dd',money(r[key+'_cents'])));
+  return table;
+ }
+ function card(r){
+  const a=el('article',null,'weekly');
+  a.append(el('span',labels[r.state],'flag '+r.state),el('h3',r.name||'Beneficiario por verificar'),el('p',(r.kind==='merchant'?'Comercio':'Repartidor')+' · '+r.week+' · '+r.services+' servicios'),el('small',date(r.start)+' – '+date(r.end)),amounts(r));
+  if(r.state!=='review')a.append(el('small','Fecha prevista de pago · '+date(r.scheduled)));
+  const detail=el('details');detail.append(el('summary','Ver desglose'));
+  for(const line of r.detail){
+   const item=el('section');item.append(el('strong',line.code));
+   if(line.reason)item.append(el('p',reasons[line.reason]||'Revisar servicio'));
+   item.append(amounts(line));detail.append(item);
+  }
+  a.append(detail);return a;
+ }
+ function render(){
+  const state=$('settlement-filter').value,kind=$('settlement-kind').value;
+  shown=groups.filter(r=>(state==='all'||r.state===state)&&(kind==='all'||kind===r.kind));
+  const t=totals(shown);
+  $('finance-totals').replaceChildren(...[['Servicios en revisión',t.review],['Neto de semanas cerradas',money(t.closed)],['Neto en curso',money(t.open)]].map(([k,v])=>{const a=el('article');a.append(el('small',k),el('strong',v));return a;}));
+  $('finance-rows').replaceChildren(...(shown.length?shown.map(card):[el('p','No hay servicios para estos filtros.')]));
+  $('export-settlements').disabled=!shown.length;
+ }
+ async function load(older=false){
+  if(busy)return;
+  busy=true;$('reload').disabled=true;$('finance-feedback').textContent='Consultando…';
+  try{
+   const {data,error}=await db.rpc('pe_admin_weekly_review',{p_before:older?groups.at(-1)?.start:null});
+   if(error||!Array.isArray(data))throw Error();
+   groups=older?groups.concat(data):data;
+   $('earlier').hidden=new Set(data.map(x=>x.start)).size<12;
+   render();$('finance-content').hidden=false;$('finance-feedback').textContent='';
+  }catch{
+   groups=[];shown=[];$('finance-content').hidden=true;$('finance-rows').replaceChildren();$('finance-totals').replaceChildren();
+   $('finance-feedback').textContent='No se pudo consultar la conciliación. Verifica tu sesión y vuelve a intentar.';
+  }finally{busy=false;$('reload').disabled=false;}
+ }
+ $('settlement-kind').onchange=$('settlement-filter').onchange=render;
+ $('reload').onclick=()=>load();$('earlier').onclick=()=>load(true);
+ $('export-settlements').onclick=()=>{
+  if(!shown.length||busy)return;
+  const a=el('a'),url=URL.createObjectURL(new Blob(['\uFEFF'+csv(shown)],{type:'text/csv;charset=utf-8'}));
+  a.href=url;a.download='pacha-eats-conciliacion.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ load();
+})();
