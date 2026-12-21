@@ -59,9 +59,9 @@ if(apk){
  }
  if(release&&process.argv.includes('--pilot')){
   const file=join(nativeDir,'app','build.gradle');
-  const versioned=qaVersion(readFileSync(file,'utf8'),process.env.GITHUB_RUN_NUMBER);
+  const versioned=qaVersion(readFileSync(file,'utf8'),String(100+Number(process.env.GITHUB_RUN_NUMBER)));
   if(!/versionName "1.0"/.test(versioned))throw Error('Check Android versionName');
-  writeFileSync(file,versioned.replace('versionName "1.0"','versionName "1.0.0-piloto.'+process.env.GITHUB_RUN_NUMBER+'"'));
+  writeFileSync(file,versioned.replace('versionName "1.0"','versionName "1.0.1.'+process.env.GITHUB_RUN_NUMBER+'"'));
  }
  if(process.env.PE_QA_RUN_NUMBER){
   const file=join(nativeDir,'app','build.gradle');
