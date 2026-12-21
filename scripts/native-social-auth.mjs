@@ -42,10 +42,12 @@ public class SocialAuthPlugin extends Plugin {
   if(!number.matches("[+][1-9][0-9]{6,14}")||!("whatsapp".equals(mode)||"call".equals(mode))){
    call.reject("Contacto inválido");return;
   }
+  String code=call.getString("code","");
+  String suffix=code.matches("PE-[0-9A-F]{8}")?"?text="+Uri.encode("Hola, te escribo por el pedido "+code+" de Pacha Eats."):"";
   try{
    Intent intent="call".equals(mode)
     ? new Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",number,null))
-    : new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+number.substring(1)));
+    : new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+number.substring(1)+suffix));
    getActivity().startActivity(intent);call.resolve();
   }catch(Exception ex){call.reject("No se pudo abrir la aplicación.");}
  }

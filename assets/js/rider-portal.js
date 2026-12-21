@@ -42,24 +42,8 @@ function assigned(o){
  const amount=el('div','pe-job-amount'),fee=el('div'),stage=el('div');fee.append(el('small','','Ingreso bruto de prueba'),el('strong','',money(o.fee_cents)));stage.append(el('small','','Estado del pedido'),el('strong','pe-job-zone',PEOrders.labels[o.status]||o.status));amount.append(fee,stage);b.append(amount);
  const pickup=block('1 · Lugar de recojo',o.pickup,!picked);pickup.classList.add('pe-pickup-stage');pickup.insertBefore(el('h3','pe-stage-name',storeName(o)),pickup.children[1]);if(picked)pickup.append(el('p','pe-stage-done','✓ Recojo confirmado'));b.append(pickup);
  const items=el('details','pe-service-items');items.append(el('summary','','Contenido del pedido'));for(const i of o.items||[]){const row=el('div','order-line');row.append(el('p','',i.qty+' × '+i.name));if(i.options?.length)row.append(el('small','',i.options.map(x=>x.label).join(' · ')));items.append(row);}b.append(items);
- const delivery=block('2 · Lugar de entrega',o.destination,picked);delivery.classList.add('pe-delivery-stage');if(!picked)delivery.append(el('p','hint','La dirección exacta y la navegación se habilitan al confirmar el recojo.'));if(o.status==='on_the_way'&&o.contact){
-  const number=o.contact;
-  if(/^\+[1-9]\d{6,14}$/.test(number)){
-   const row=el('div','pickup-nav');
-   for(const [mode,label] of [['whatsapp','WhatsApp'],['call','Llamar']]){
-    const go=btn(label,async()=>{
-     try{
-      if(window.Capacitor?.isNativePlatform?.())await window.Capacitor.Plugins.SocialAuth.contactCustomer({mode,number});
-      else location.href=mode==='call'?'tel:'+number:'https://wa.me/'+number.slice(1);
-     }catch{status('No se pudo abrir la aplicación. Usa el número de la entrega.');}
-    });
-    go.style.cssText='flex:1;min-height:44px;border-radius:12px;background:'+(mode==='call'?'#c82416':'#08734a')+';color:white';
-    row.append(go);
-   }
-   row.style.cssText='display:flex;gap:10px;margin-top:10px';
-   delivery.append(el('strong','','Contacto del cliente'),el('p','',number),row);
-  }
- }
+ const delivery=block('2 · Lugar de entrega',o.destination,picked);delivery.classList.add('pe-delivery-stage');if(!picked)delivery.append(el('p','hint','La dirección exacta y la navegación se habilitan al confirmar el recojo.'));
+ window.PEActiveContact?.attach(picked?delivery:pickup,o,'rider');
  b.append(delivery);
  const a=R.nextAction(o);if(o.status==='ready'&&o.pickup_verified_by_merchant){const pin=el('div','pe-rider-pickup-pin');pin.append(el('strong','','Código de recojo'),el('p','','Muéstralo al restaurante cuando te entregue el pedido.'));if(o.pickup_pin_locked)pin.append(el('p','rider-warning','Código bloqueado. Pide al restaurante que genere uno nuevo.'));else if(o.pickup_pin)pin.append(el('strong','pe-rider-pin-value',o.pickup_pin));pin.append(el('p','hint','En espera de confirmación del restaurante.'));b.append(pin);}else if(o.status==='ready'&&o.pickup_pin_locked)b.append(el('p','rider-warning','Código de recojo bloqueado. Pide al restaurante que genere uno nuevo.'));else if(a)b.append(btn(a[1],()=>action(o,a[0])));else b.append(el('p','rider-warning',o.pin_locked?'PIN bloqueado. Contacta administración.':'Espera a que el restaurante marque el pedido como listo.'));
  if(!picked&&['accepted','preparing','ready'].includes(o.status)){const release=btn('Renunciar al servicio',()=>action(o,'release'));release.className='wide pe-release-service';b.append(release);}else if(picked)b.append(el('p','hint','Si tienes una incidencia después del recojo, contacta a administración.'));c.append(b);return c;

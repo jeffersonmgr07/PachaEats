@@ -1,0 +1,5 @@
+.pe-contact-actions[hidden]{display:none!important}
+.pe-contact-actions{display:grid;gap:6px;margin:12px 0;overflow-wrap:anywhere}
+.pe-contact-actions>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));gap:8px}
+.pe-contact-actions>div>button{width:100%;height:auto;min-height:44px;min-width:0;padding:9px 6px;border:0;border-radius:12px;font-size:.95rem;font-weight:700;color:white;background:#bd2111;margin:0}
+.pe-contact-actions>div>button:last-child{background:#08734a}
