@@ -1,0 +1,23 @@
+name: Pruebas de las cuatro aplicaciones
+on:
+  push:
+    branches: [feature/produccion-20261221]
+permissions:
+  contents: read
+jobs:
+  interfaces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/produccion-{admin,catalogo,pedidos,solicitudes,vehiculo}.cjs tests/produccion-portal.mjs
+      - run: python3 tests/test_produccion_apk.py
+      - name: Validar navegación y pedidos en Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROME="$(command -v google-chrome)" node tests/produccion-movil.cjs
