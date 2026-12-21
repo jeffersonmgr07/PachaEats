@@ -1,0 +1,21 @@
+name: Control de Yape
+on:
+  push:
+    branches: [release/clientes-yape]
+    paths: ['.github/workflows/verify-yape.yml','tests/validate-yape.py']
+permissions: {actions: read, contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50703156714 -n cliente-yape
+          mv pacha-eats-customer-unsigned.apk live-unsigned.apk
+          echo '03dda1c685f92090bc4ad49eaec7c299f0349504e87b944e90488e958e5b3b20  live-unsigned.apk' | sha256sum -c -
+          pip install playwright
+          python tests/validate-yape.py
