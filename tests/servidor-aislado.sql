@@ -105,6 +105,49 @@ begin
  if public.pe_admin_weekly_review('2020-12-28')<>'[]'::jsonb then raise exception 'cursor';end if;
 end $test$;
 select 'Weekly review passed' as result;
+alter table private.pe_orders_qa add column request_id uuid;
+alter table private.pe_riders_qa add column whatsapp text;
+create table private.pe_merchant_applications_qa(business_id uuid,phone text,review_status text,reviewed_at timestamptz);
+create table private.pe_customer_details_qa(user_id uuid,whatsapp text,phone text);
+create table private.pe_delivery_contact_pilot(customer_id uuid,request_id uuid,phone text);
+create function private.pe_operational_session_ok_qa(uuid,uuid) returns boolean language sql as $$ select true $$;
+\i /migrations/20261221210000_pe_active_contact.sql
+do $test$
+declare
+ buyer uuid:=gen_random_uuid(); driver uuid:=auth.uid(); shop uuid; id1 uuid:=gen_random_uuid(); req uuid:=gen_random_uuid();
+begin
+ select id into strict shop from pe_businesses where owner_id=driver;
+ insert into pe_profiles values(buyer,'Cliente');
+ insert into private.pe_merchant_applications_qa values(shop,'+51900000001','approved',now());
+ insert into private.pe_customer_details_qa values(buyer,'+51900000002',null);
+ insert into private.pe_delivery_contact_pilot values(buyer,req,'+51900000003');
+ update private.pe_riders_qa set whatsapp='+51900000004' where user_id=driver;
+ insert into private.pe_orders_qa(id,business_id,customer_id,request_id,status,address_snapshot,history)
+ values(id1,shop,buyer,req,'ready','{"service":"pickup"}',jsonb_build_array(jsonb_build_object('status','ready','at',now()-interval '59 seconds')));
+ perform set_config('app.profile','merchant',true);
+ if public.pe_active_contact(id1,'customer',true) is not null then raise exception 'premature access';end if;
+ update private.pe_orders_qa set history=jsonb_build_array(jsonb_build_object('status','ready','at',now()-interval '60 seconds')) where id=id1;
+ if public.pe_active_contact(id1,'customer',true)->>'phone' is distinct from '+51900000003' then raise exception 'temporary phone';end if;
+ perform set_config('app.profile','customer',true);
+ if public.pe_active_contact(id1,'merchant',true) is not null then raise exception 'unrelated buyer';end if;
+ perform set_config('app.actor',buyer::text,true);
+ if public.pe_active_contact(id1,'merchant',true)->>'phone' is distinct from '+51900000001' then raise exception 'store';end if;
+ update private.pe_orders_qa set address_snapshot='{}',fulfillment='platform',rider_id=driver where id=id1;
+ if public.pe_active_contact(id1,'rider',true) is not null then raise exception 'early rider';end if;
+ perform set_config('app.actor',driver::text,true);
+ perform set_config('app.profile','merchant',true);
+ if public.pe_active_contact(id1,'rider',true)->>'phone' is distinct from '+51900000004' then raise exception 'assigned rider';end if;
+ perform set_config('app.profile','rider',true);
+ if public.pe_active_contact(id1,'merchant',true) is null then raise exception 'pickup contact';end if;
+ update private.pe_orders_qa set status='on_the_way' where id=id1;
+ if public.pe_active_contact(id1,'customer')->>'phone' is not null then raise exception 'premature disclosure';end if;
+ if public.pe_active_contact(id1,'customer',true)->>'phone' is distinct from '+51900000003' then raise exception 'delivery contact';end if;
+ update private.pe_orders_qa set rider_id=gen_random_uuid() where id=id1;
+ if public.pe_active_contact(id1,'customer',true) is not null then raise exception 'old rider';end if;
+ update private.pe_orders_qa set status='cancelled',rider_id=driver where id=id1;
+ if public.pe_active_contact(id1,'customer',true) is not null then raise exception 'cancelled';end if;
+end $test$;
+select 'Contact rules passed' as result;
 \i /rollback/produccion_20261221.sql
 do $verify$
 begin

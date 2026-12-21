@@ -3,6 +3,7 @@
 -- did not exist at preflight. No previous function definitions are replaced.
 begin;
 set local lock_timeout='3s';
+drop function if exists public.pe_active_contact(uuid,text,boolean);
 drop function if exists public.pe_admin_weekly_review(date);
 drop function if exists public.pe_rider_vehicle_color(text,text);
 drop function if exists public.pe_rider_register_vehicle(text,text,text,text,jsonb,text,text);
