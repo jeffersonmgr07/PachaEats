@@ -7,7 +7,222 @@ function mapCoordinates(a,b){if(String(a??'').trim()===''||String(b??'').trim()=
 function groupKind(g){if(g?.min!==1||g?.max!==1)return 'custom';if(g.kind==='custom'||g.kind==='variant')return g.kind;return /tama[nñ]o|cantidad|porci[oó]n|presentaci[oó]n|versi[oó]n/i.test(g.label||'')?'variant':'custom';}
 function selectionMode(g){if(g.min===1&&g.max===1)return 'required';if(g.min===0&&g.max===1)return 'optional';return 'multiple';}
 function choiceLimits(kind,mode,min,max){if(kind==='variant'||mode==='required')return {min:1,max:1};if(mode==='optional')return {min:0,max:1};return {min:Number(min),max:Number(max)};}
-if(typeof module!=='undefined'&&module.exports){module.exports={cents,scopePayload,validWeek,mapCoordinates,groupKind,selectionMode,choiceLimits};return;}
+const catalogFamilies={
+ "market": [
+  "Abarrotes",
+  "Arroz y menestras",
+  "Aceites",
+  "Pastas",
+  "Conservas",
+  "Salsas",
+  "Condimentos",
+  "Azúcar",
+  "Harinas",
+  "Repostería",
+  "Cereales",
+  "Desayunos",
+  "Café",
+  "Infusiones",
+  "Panadería",
+  "Frutas",
+  "Verduras",
+  "Carnes",
+  "Aves",
+  "Pescados",
+  "Mariscos",
+  "Huevos",
+  "Lácteos",
+  "Quesos",
+  "Embutidos",
+  "Congelados",
+  "Helados",
+  "Snacks",
+  "Galletas",
+  "Chocolates",
+  "Golosinas",
+  "Aguas",
+  "Gaseosas",
+  "Jugos",
+  "Energéticas",
+  "Rehidratantes",
+  "Cuidado personal",
+  "Higiene bucal y femenina",
+  "Cabello",
+  "Bebés",
+  "Pañales",
+  "Papel",
+  "Detergentes",
+  "Limpieza",
+  "Desinfectantes",
+  "Lavandería",
+  "Lavavajillas",
+  "Útiles de limpieza",
+  "Cocina",
+  "Descartables",
+  "Mascotas",
+  "Útiles escolares",
+  "Pilas",
+  "Otros"
+ ],
+ "pharmacy": [
+  "Medicamentos",
+  "Genéricos",
+  "Dolor y fiebre",
+  "Gripe",
+  "Respiratorio",
+  "Digestivo",
+  "Alergias",
+  "Salud cardiovascular",
+  "Diabetes",
+  "Músculos y articulaciones",
+  "Salud ocular e íntima",
+  "Botiquín",
+  "Primeros auxilios",
+  "Vitaminas",
+  "Minerales",
+  "Suplementos",
+  "Nutrición infantil y de adultos",
+  "Mamá y bebé",
+  "Pañales",
+  "Lactancia",
+  "Cuidado infantil",
+  "Facial",
+  "Corporal y capilar",
+  "Dermocosmética",
+  "Protección solar",
+  "Higiene personal",
+  "Bucal y femenina",
+  "Cuidado masculino",
+  "Belleza",
+  "Adulto mayor",
+  "Equipos médicos",
+  "Ortopedia",
+  "Heridas",
+  "Productos sanitarios"
+ ],
+ "restaurant": [
+  "Entradas",
+  "Sopas",
+  "Fondos",
+  "Especialidades",
+  "Menú del día",
+  "Combos",
+  "Adicionales",
+  "Bebidas",
+  "Postres"
+ ],
+ "pollo": [
+  "Pollo a la brasa",
+  "Porciones",
+  "Parrillas",
+  "Ensaladas",
+  "Guarniciones"
+ ],
+ "ceviche": [
+  "Ceviches",
+  "Entradas",
+  "Platos fríos",
+  "Platos calientes",
+  "Arroces",
+  "Jaleas",
+  "Chicharrones",
+  "Leche de tigre"
+ ],
+ "chifa": [
+  "Chaufa",
+  "Tallarines",
+  "Sopas",
+  "Aeropuerto",
+  "Combinados",
+  "Especiales"
+ ],
+ "criolla": [
+  "Entradas",
+  "Guisos",
+  "Saltados",
+  "Fondos",
+  "Menú del día"
+ ],
+ "burger": [
+  "Hamburguesas",
+  "Alitas",
+  "Broaster",
+  "Salchipapas",
+  "Papas",
+  "Sándwiches",
+  "Combos"
+ ],
+ "pizza": [
+  "Pizzas clásicas",
+  "Pizzas especiales",
+  "Pizzas familiares",
+  "Pastas",
+  "Pan al ajo"
+ ],
+ "parrilla": [
+  "Carnes",
+  "Parrillas",
+  "Anticuchos",
+  "Piqueos",
+  "Guarniciones"
+ ],
+ "cafe": [
+  "Cafés",
+  "Bebidas frías",
+  "Bebidas calientes",
+  "Desayunos",
+  "Sándwiches",
+  "Pasteles"
+ ],
+ "pan": [
+  "Panes",
+  "Pasteles",
+  "Bocaditos",
+  "Empanadas"
+ ],
+ "jugo": [
+  "Jugos",
+  "Extractos",
+  "Batidos",
+  "Ensaladas de frutas"
+ ],
+ "helado": [
+  "Helados",
+  "Copas",
+  "Paletas",
+  "Milkshakes"
+ ],
+ "venezuela": [
+  "Arepas",
+  "Cachapas",
+  "Tequeños",
+  "Empanadas",
+  "Patacones"
+ ],
+ "saludable": [
+  "Ensaladas",
+  "Bowls",
+  "Wraps",
+  "Platos de fondo"
+ ]
+};
+function catalogText(shop,label){
+ if(!shop||!isRetail(shop))return label;
+ return label.replaceAll('Personaliza tu plato','Personaliza este producto')
+  .replaceAll('la carta','el catálogo').replaceAll('carta','catálogo').replaceAll('plato','producto');
+}
+function isRetail(shop){
+ return /^(market|pharmacy|store|drugstore|grocery|retail)$/.test(shop.business_type)||/mercado|bodega|minimarket|farmacia|botica/i.test(shop.category||'');
+}
+function defaultsFor(shop){
+ const category=(shop.category||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ if(shop.business_type==='pharmacy'||/botica|farmacia/.test(category))return [...catalogFamilies.pharmacy];
+ if(isRetail(shop))return [...catalogFamilies.market];
+ const patterns={pollo:/polleria|brasa/,ceviche:/ce[bv]iche|marisc/,chifa:/chifa|wok|china/,criolla:/crioll/,burger:/hamburg|alitas|rapida|broaster/,pizza:/pizza|pizzeria/,parrilla:/parrill|anticuch/,cafe:/cafe/,pan:/panader/,jugo:/juguer|jugos/,helado:/helad/,venezuela:/venez/,saludable:/saludable|vegetarian/};
+ const list=Object.entries(patterns).filter(([,re])=>re.test(category)).flatMap(([key])=>catalogFamilies[key]);
+ return [...new Set([...list,...catalogFamilies.restaurant])];
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={catalogText,defaultsFor,cents,scopePayload,validWeek,mapCoordinates,groupKind,selectionMode,choiceLimits};return;}
 const $=id=>document.getElementById(id),el=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n;},status=t=>$('status').textContent=t,money=c=>'S/ '+(c/100).toFixed(2);
 let db,stores=[],store=null,products=[],categories=[],extras=[],edit=null,busy=false,approvalCheck=false,restoring=false;
 const intakeController=window.PEMerchantRegistration.mount($('intake-form')),pickupController=window.PEMerchantRegistration.mountPickup($('location-form'));
@@ -18,20 +233,90 @@ function options(s,opts,value){s.replaceChildren();for(const [v,t] of opts){cons
 function clear(){intakeController.reset();$('merchant-intake').hidden=true;$('retry-session').hidden=true;$('pickup-map-wrap').hidden=true;resetPickupMap();document.querySelectorAll('.save-feedback').forEach(x=>{x.textContent='';delete x.dataset.state;});$('payout-form').reset();$('location-form').reset();$('hours-form').reset();$('delivery-form').reset();$('weekly-hours').replaceChildren();$('payout-status').textContent='';$('gps-status').textContent='';if($('editor').open)$('editor').close();$('fields').replaceChildren();edit=null;store=null;stores=[];products=[];categories=[];extras=[];$('dashboard').hidden=true;$('logout').hidden=true;$('login').hidden=false;document.body.classList.add('merchant-login');document.body.classList.remove('merchant-restoring');}
 async function auth(){const u=checked(await db.auth.getUser())?.user;if(!u){clear();return;}
  const single=await db.rpc('pe_operational_session_qa');if(!single.error&&single.data===false){sessionStorage.setItem('pe_operational_closed','1');await db.auth.signOut({scope:'local'});location.replace('portal.html');return;}const ids=checked(await db.rpc('pe_my_businesses')).map(x=>x.business_id);if(!ids.length){await intake();return;}
- stores=checked(await db.from('pe_businesses').select('id,name,slug,is_open').in('id',ids).order('name'));if(!stores.length)throw Error('Sin restaurantes autorizados.');
+ stores=checked(await db.from('pe_businesses').select('id,name,slug,business_type,category,is_open').in('id',ids).order('name'));if(!stores.length)throw Error('Sin restaurantes autorizados.');
  $('merchant-intake').hidden=true;store=stores[0];setTab('products');options($('store-select'),stores.map(s=>[s.id,s.name]),store.id);$('store-label').hidden=stores.length===1;
  await load();setTab(merchantView());$('login').hidden=true;document.body.classList.remove('merchant-login','merchant-restoring');$('dashboard').hidden=false;$('logout').hidden=false;$('retry-session').hidden=true;status('');}
+const initialized=new Set();
+$('category-cancel').onclick=()=>$('category-remove').close();
+async function initializeCategories(shop){
+ if(initialized.has(shop.id))return false;
+ const response=await db.rpc('pe_catalog_manage',{p_business:shop.id,p_action:'initialize',p_names:defaultsFor(shop)});
+ if(response.error){
+  if(store?.id===shop.id)$('category-note').textContent='No se pudieron cargar las categorías iniciales. Conservamos las existentes.';
+  return false;
+ }
+ initialized.add(shop.id);
+ return response.data>0;
+}
+async function changeCategory(c,action,target=null){
+ if(busy||!store||c.business_id!==store.id)return;
+ busy=true;
+ try{
+  checked(await db.rpc('pe_catalog_manage',{p_business:c.business_id,p_category:c.id,p_action:action,p_target:target}));
+  await load();
+  status(action==='delete'?'Categoría eliminada.':'Orden actualizado.');
+ }catch{status('No se pudo actualizar la categoría. Revisa sus productos y vuelve a intentarlo.');}
+ finally{busy=false;}
+}
+function removeCategory(c){
+ const count=products.filter(p=>p.category_id===c.id).length;
+ const dialog=$('category-remove'),target=$('category-target');
+ const destinations=categories.filter(d=>d.business_id===c.business_id&&d.id!==c.id&&d.active);
+ $('category-remove-title').textContent='¿Eliminar «'+c.name+'»?';
+ $('category-remove-info').textContent=!count?'Esta categoría no tiene productos.':
+  destinations.length?'Reasigna los productos ('+count+') antes de eliminar la categoría.':'Crea o activa otra categoría para trasladar los productos.';
+ target.replaceChildren(new Option('Selecciona una categoría',''),...destinations.map(d=>new Option(d.name,d.id)));
+ target.hidden=!count||!destinations.length;
+ target.required=!target.hidden;
+ $('category-confirm').disabled=!!count&&!destinations.length;
+ $('category-remove-form').onsubmit=e=>{
+  e.preventDefault();
+  if(count&&!target.value)return;
+  dialog.close();
+  changeCategory(c,'delete',count?target.value:null);
+ };
+ dialog.showModal();
+}
+function categoryRow(c){
+ const controls=[];
+ if(c.business_id===store.id){
+  controls.push(btn('Editar',()=>open('category',c)),btn(c.active?'Ocultar':'Activar',()=>mutate('pe_categories',c.id,{active:!c.active})));
+  const own=categories.filter(d=>d.business_id===store.id);
+  if(c!==own[0])controls.push(btn('Subir',()=>changeCategory(c,'up')));
+  if(c!==own.at(-1))controls.push(btn('Bajar',()=>changeCategory(c,'down')));
+  controls.push(btn('Eliminar',()=>removeCategory(c)));
+ }
+ return row(c.name,(c.business_id?'Propia':'General')+' · '+(c.active?'Activa':'Oculta'),controls);
+}
+
 async function load(){if(!store)return;const bid=store.id;
- const [s,p,c]=await Promise.all([db.from('pe_businesses').select('id,name,slug,is_open,logo_url,cover_url,public_address,district,department,province,service_week,delivery_mode,pickup_lat,pickup_lng').eq('id',bid).single(),db.from('pe_products').select('id,business_id,category_id,name,description,price_cents,image_url,available,option_groups,created_at').eq('business_id',bid).order('name'),db.from('pe_categories').select('id,business_id,name,active,sort_order').or('business_id.is.null,business_id.eq.'+bid).order('name')]);
- const pp=checked(p),cc=checked(c),ss=checked(s);const ee=checked(await db.from('pe_shared_extras').select('id,business_id,label,price_cents,available,scope,product_ids').eq('business_id',bid).order('label'));
- const live=checked(await db.from('pe_business_open_state').select('is_open_now,is_paused').eq('id',bid).single());if(store?.id!==bid)return;store={...ss,is_open:!live.is_paused,is_open_now:live.is_open_now};products=pp;categories=cc.slice().sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'}));extras=ee;render();}
+ const [s,p,c]=await Promise.all([db.from('pe_businesses').select('id,name,slug,business_type,category,is_open,logo_url,cover_url,public_address,district,department,province,service_week,delivery_mode,pickup_lat,pickup_lng').eq('id',bid).single(),db.from('pe_products').select('id,business_id,category_id,name,description,price_cents,image_url,available,option_groups,created_at').eq('business_id',bid).order('name'),db.from('pe_categories').select('id,business_id,name,active,sort_order').or('business_id.is.null,business_id.eq.'+bid).order('name')]);
+ const pp=checked(p),ss=checked(s);
+ let cc=checked(c);
+ if(store?.id!==bid)return;
+ $('category-note').textContent='Personaliza las categorías de este local. Las generales vinculadas a productos se conservan.';
+ if(await initializeCategories(ss)){
+  cc=checked(await db.from('pe_categories').select('id,business_id,name,active,sort_order').or('business_id.is.null,business_id.eq.'+bid));
+ }
+ const ee=checked(await db.from('pe_shared_extras').select('id,business_id,label,price_cents,available,scope,product_ids').eq('business_id',bid).order('label'));
+ const live=checked(await db.from('pe_business_open_state').select('is_open_now,is_paused').eq('id',bid).single());if(store?.id!==bid)return;store={...ss,is_open:!live.is_paused,is_open_now:live.is_open_now};products=pp;categories=cc.filter(c=>c.business_id===bid||pp.some(p=>p.category_id===c.id)).sort((a,b)=>a.sort_order-b.sort_order||a.name.localeCompare(b.name,'es',{sensitivity:'base'}));extras=ee;render();}
 async function mutate(table,id,payload){if(busy)return;busy=true;try{checked(await db.from(table).update(payload).eq('id',id).select('id').single());await load();status('');}catch(e){status('No se pudo completar: '+e.message);}finally{busy=false;}}
-function render(){renderCompletion();settingSummaries(); $('business-name').textContent=store.name;renderPresence();$('orders-link').href='pedidos-qa.html?business='+encodeURIComponent(store.id);$('customer-preview').href='#merchant-preview';
+const catalogLabels=new Map();
+function renderCatalogLabels(){
+ if(!catalogLabels.size){
+  for(const node of document.querySelectorAll('#summary-products h2,#customer-preview,#tab-products h2,#csv-open,#new-product,#tab-extras .section-hint,#group-help h2,#group-help h3,#group-help p,#csv-dialog h2,#csv-dialog p:not([id]),#csv-form button:not([type=button])')){
+   if(!node.childElementCount)catalogLabels.set(node,node.textContent);
+  }
+ }
+ for(const [node,label] of catalogLabels)node.textContent=catalogText(store,label);
+ $('search').placeholder=catalogText(store,'Buscar plato');
+}
+function render(){renderCatalogLabels();renderCompletion();settingSummaries(); $('business-name').textContent=store.name;renderPresence();$('orders-link').href='pedidos-qa.html?business='+encodeURIComponent(store.id);$('customer-preview').href='#merchant-preview';
  $('metrics').replaceChildren(...[['Productos',products.length],['Disponibles',products.filter(p=>p.available).length],['Complementos',extras.length]].map(([t,n])=>{const d=el('div');d.append(el('span',t),el('strong',String(n)));return d;}));
- renderProducts();renderRecent();$('category-list').replaceChildren(...categories.map(c=>row(c.name,(c.business_id?'Propia':'General')+' · '+(c.active?'Activa':'Oculta'),c.business_id?[btn('Editar',()=>open('category',c)),btn(c.active?'Ocultar':'Activar',()=>mutate('pe_categories',c.id,{active:!c.active}))]:[])));
+ renderProducts();renderRecent();$('category-list').replaceChildren(...categories.map(categoryRow));
  renderExtras();}
 function renderPresence(){const badge=$('live-state'),button=$('toggle-open');badge.textContent=store.is_open_now?'Disponible':store.is_open?'Fuera de horario':'Pausado';badge.className='status-pill '+(store.is_open_now?'available live-dot':'hidden-state');$('merchant-presence').classList.toggle('online',store.is_open_now);button.innerHTML=store.is_open?'<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg> Pausar local':'<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l12-7z"/></svg> Habilitar local';button.classList.toggle('is-open',store.is_open);$('store-hours-hint').textContent=store.service_week?'Según tu horario de atención':'Apertura manual';}
-function renderRecent(){const list=products.slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))).slice(0,3);$('recent-products').replaceChildren(...(list.length?list.map(productCard):[el('p','Aún no tienes platos.')]))}
+function renderRecent(){const list=products.slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))).slice(0,3);$('recent-products').replaceChildren(...(list.length?list.map(productCard):[el('p',catalogText(store,'Aún no tienes platos.'))]))}
 function productCard(p){const card=row(p.name,money(p.price_cents)+' · '+(categories.find(c=>c.id===p.category_id)?.name||'Sin categoría'),[btn('Editar',()=>open('product',p)),btn(p.available?'Ocultar':'Activar',()=>mutate('pe_products',p.id,{available:!p.available}))]);if(p.image_url&&(p.image_url.startsWith('https://')||(p.image_url.startsWith('assets/img/')&&!p.image_url.includes('..')))){const img=el('img');img.className='merchant-thumb';img.alt='';img.loading='lazy';img.src=p.image_url.startsWith('assets/img/')?'../'+p.image_url:p.image_url;img.onerror=()=>img.remove();card.prepend(img);}const badge=el('span',p.available?'Disponible':'Oculto');badge.className='status-pill '+(p.available?'available':'hidden-state');card.querySelector('.info').append(badge);return card;}
 function renderProducts(){const term=$('search').value.toLowerCase(),rows=products.filter(p=>p.name.toLowerCase().includes(term)).map(productCard);$('product-list').replaceChildren(...(rows.length?rows:[el('p','No hay productos.')]));}
 function renderExtras(){const term=$('extra-search').value.trim().toLowerCase();const rows=extras.filter(x=>x.label.toLowerCase().includes(term)).map(x=>{const selected=products.filter(p=>x.product_ids.includes(p.id));const scope=x.scope==='all'?'Todos los productos':selected.length+' productos seleccionados';const card=row(x.label,money(x.price_cents)+' · '+(x.available?'Disponible':'Oculto'),[btn('Editar',()=>open('extra',x)),btn(x.available?'Ocultar':'Activar',()=>mutate('pe_shared_extras',x.id,{available:!x.available}))]);const tag=el('span',scope);tag.className='scope-chip';card.querySelector('.info').append(tag);if(x.scope==='selected'){const names=el('p',selected.map(p=>p.name).join(' · '));names.className='scope-names';card.querySelector('.info').append(names);}return card;});$('extra-list').replaceChildren(...(rows.length?rows:[el('p',term?'No se encontraron complementos.':'Aún no tienes complementos.')]));}
@@ -41,27 +326,27 @@ for(const p of products){const label=el('label');label.className='product-check'
 const update=()=>{count.textContent=checks.filter(x=>x.check.checked).length+' de '+checks.length+' productos seleccionados';};
 const filter=()=>{const q=search.value.trim().toLowerCase();checks.forEach(x=>x.label.hidden=!x.p.name.toLowerCase().includes(q));};search.oninput=filter;
 tools.append(btn('Marcar visibles',()=>{checks.filter(x=>!x.label.hidden).forEach(x=>x.check.checked=true);update();}),btn('Desmarcar todo',()=>{checks.forEach(x=>x.check.checked=false);update();}));checks.forEach(x=>x.check.onchange=update);
-selectedBox.append(search,tools,count,list);if(!products.length)selectedBox.append(el('p','Todavía no hay platos. Puedes aplicar a todos los futuros productos.'));
-for(const [value,title,desc] of [['all','Todos los productos','Incluye también los platos que crees después.'],['selected','Productos seleccionados','Elige los platos de tu carta.']]){const label=el('label');label.className='scope-option';const radio=el('input');radio.type='radio';radio.name='scope';radio.value=value;radio.checked=(data.scope||'all')===value;const text=el('span');text.append(el('strong',title),el('small',desc));label.append(radio,text);choice.append(label);radio.onchange=()=>{selectedBox.hidden=value!=='selected';checks.forEach(x=>x.check.disabled=value!=='selected');};}
+selectedBox.append(search,tools,count,list);if(!products.length)selectedBox.append(el('p',catalogText(store,'Todavía no hay platos. Puedes aplicar a todos los futuros productos.')));
+for(const [value,title,desc] of [['all','Todos los productos',catalogText(store,'Incluye también los platos que crees después.')],['selected','Productos seleccionados',catalogText(store,'Elige los platos de tu carta.')]]){const label=el('label');label.className='scope-option';const radio=el('input');radio.type='radio';radio.name='scope';radio.value=value;radio.checked=(data.scope||'all')===value;const text=el('span');text.append(el('strong',title),el('small',desc));label.append(radio,text);choice.append(label);radio.onchange=()=>{selectedBox.hidden=value!=='selected';checks.forEach(x=>x.check.disabled=value!=='selected');};}
 selectedBox.hidden=(data.scope||'all')!=='selected';checks.forEach(x=>x.check.disabled=selectedBox.hidden);box.append(choice,selectedBox);$('fields').append(box);update();}
-function inlineExtras(data){const box=el('fieldset');box.className='scope-field inline-extras';box.append(el('legend','Complementos del plato'));box.append(el('p','Los complementos generales se aplican automáticamente. También puedes añadir los que ya existen o crear uno nuevo.'));const list=el('div');list.className='selection-list';for(const x of extras){const label=el('label');label.className='product-check';const check=el('input');check.type='checkbox';check.name='attach_extra';check.value=x.id;const linked=x.scope==='all'||(data.id&&x.product_ids.includes(data.id));check.checked=!!linked;check.disabled=!!linked;const detail=el('span',x.label+' · '+money(x.price_cents));if(linked)detail.append(el('small',x.scope==='all'?' · Todos los platos':' · Ya asociado'));if(!x.available)detail.append(el('small',' · Oculto'));label.append(check,detail);list.append(label);}if(extras.length)box.append(list);const newList=el('div');newList.className='new-extra-list';box.append(newList);box.append(btn('+ Crear complemento',()=>{if(newList.children.length>=20)return;const line=el('div');line.className='new-extra-row';const a=el('label','Nombre'),n=el('input');n.name='new_extra_label';n.required=true;n.maxLength=100;n.placeholder='Ej. Extra queso';a.append(n);const b=el('label','Precio S/'),p=el('input');p.name='new_extra_price';p.type='number';p.min='0';p.max='1000';p.step='.01';p.required=true;b.append(p);const scopeLabel=el('label','Aplicar a'),scope=el('select');scope.name='new_extra_scope';for(const [v,t] of [['current','Solo este plato'],['selected','Este plato y otros productos'],['all','Todos los productos']])scope.append(new Option(t,v));scopeLabel.append(scope);const targets=el('div');targets.className='selection-list';targets.hidden=true;for(const product of products.filter(x=>x.id!==data.id)){const label=el('label');label.className='product-check';const check=el('input');check.type='checkbox';check.dataset.extraTarget=product.id;label.append(check,el('span',product.name));targets.append(label);}scope.onchange=()=>targets.hidden=scope.value!=='selected';line.append(a,b,scopeLabel,targets,btn('Quitar',()=>line.remove()));newList.append(line);n.focus();}));box.append(el('p','Para quitar una asociación existente o cambiar su precio global, utiliza la sección Complementos.'));$('fields').append(box);}
+function inlineExtras(data){const box=el('fieldset');box.className='scope-field inline-extras';box.append(el('legend',catalogText(store,'Complementos del plato')));box.append(el('p','Los complementos generales se aplican automáticamente. También puedes añadir los que ya existen o crear uno nuevo.'));const list=el('div');list.className='selection-list';for(const x of extras){const label=el('label');label.className='product-check';const check=el('input');check.type='checkbox';check.name='attach_extra';check.value=x.id;const linked=x.scope==='all'||(data.id&&x.product_ids.includes(data.id));check.checked=!!linked;check.disabled=!!linked;const detail=el('span',x.label+' · '+money(x.price_cents));if(linked)detail.append(el('small',x.scope==='all'?catalogText(store,' · Todos los platos'):' · Ya asociado'));if(!x.available)detail.append(el('small',' · Oculto'));label.append(check,detail);list.append(label);}if(extras.length)box.append(list);const newList=el('div');newList.className='new-extra-list';box.append(newList);box.append(btn('+ Crear complemento',()=>{if(newList.children.length>=20)return;const line=el('div');line.className='new-extra-row';const a=el('label','Nombre'),n=el('input');n.name='new_extra_label';n.required=true;n.maxLength=100;n.placeholder='Ej. Extra queso';a.append(n);const b=el('label','Precio S/'),p=el('input');p.name='new_extra_price';p.type='number';p.min='0';p.max='1000';p.step='.01';p.required=true;b.append(p);const scopeLabel=el('label','Aplicar a'),scope=el('select');scope.name='new_extra_scope';for(const [v,t] of [['current',catalogText(store,'Solo este plato')],['selected',catalogText(store,'Este plato y otros productos')],['all','Todos los productos']])scope.append(new Option(t,v));scopeLabel.append(scope);const targets=el('div');targets.className='selection-list';targets.hidden=true;for(const product of products.filter(x=>x.id!==data.id)){const label=el('label');label.className='product-check';const check=el('input');check.type='checkbox';check.dataset.extraTarget=product.id;label.append(check,el('span',product.name));targets.append(label);}scope.onchange=()=>targets.hidden=scope.value!=='selected';line.append(a,b,scopeLabel,targets,btn('Quitar',()=>line.remove()));newList.append(line);n.focus();}));box.append(el('p','Para quitar una asociación existente o cambiar su precio global, utiliza la sección Complementos.'));$('fields').append(box);}
 function photoEditor(data){const box=el('div');box.className='photo-editor';const pic=el('img');pic.alt='Vista previa de la foto';const safe=src=>typeof src==='string'&&(src.startsWith('assets/img/')&&!src.includes('..')||src.startsWith('https://'));const show=src=>{pic.hidden=!safe(src);if(!pic.hidden)pic.src=src.startsWith('assets/img/')?'../'+src:src;};show(data.image_url);const label=el('label','Subir foto desde el celular');const input=el('input');input.type='file';input.name='photo_file';input.accept='image/webp,image/jpeg,image/png';label.append(input);box.append(pic,label,el('p','JPG, PNG o WebP · hasta 2 MB.'));input.onchange=()=>{const file=input.files[0];if(!file)return;if(file.size>2097152){input.value='';$('editor-error').textContent='La foto debe pesar hasta 2 MB.';return;}const reader=new FileReader();reader.onload=()=>{if(input.isConnected){pic.src=reader.result;pic.hidden=false;}};reader.readAsDataURL(file);};$('fields').append(box);}
 function groupEditor(data){
  const root=el('fieldset');root.className='scope-field group-editor';root.id='product-groups';
- const legend=el('legend');legend.append(el('span','Personaliza tu plato'),helpButton('Cómo configurar variantes y personalizaciones'));root.append(legend);
- root.append(el('p','Añade las presentaciones o elecciones que el cliente podrá seleccionar antes de agregar el plato al carrito.'));
- const tools=el('div');tools.className='group-tools';const list=el('div');list.className='group-list';const empty=el('p','Este plato no tiene variantes ni personalizaciones. Puedes dejarlo así si se vende tal cual.');empty.className='group-empty';
+ const legend=el('legend');legend.append(el('span',catalogText(store,'Personaliza tu plato')),helpButton('Cómo configurar variantes y personalizaciones'));root.append(legend);
+ root.append(el('p',catalogText(store,'Añade las presentaciones o elecciones que el cliente podrá seleccionar antes de agregar el plato al carrito.')));
+ const tools=el('div');tools.className='group-tools';const list=el('div');list.className='group-list';const empty=el('p',catalogText(store,'Este plato no tiene variantes ni personalizaciones. Puedes dejarlo así si se vende tal cual.'));empty.className='group-empty';
  const input=(label,type,value,required=true)=>{const l=el('label',label),i=el('input');i.type=type;i.value=value??'';i.required=required;if(type==='number'){i.min='0';i.step='1';}l.append(i);return {l,i};};
  function select(label,opts,value){const l=el('label',label),i=el('select');options(i,opts,value);l.append(i);return {l,i};}
  function updateEmpty(){empty.hidden=list.children.length>0;tools.querySelectorAll('button').forEach(x=>x.disabled=list.children.length>=12);}
  function addGroup(g,focus=false){if(list.children.length>=12)return;const box=el('section');box.className='modifier-group';box.dataset.group=g.id;
- const header=el('div');header.className='group-heading';const tag=el('strong');tag.className='group-kind-label';const remove=btn('Eliminar grupo',()=>{if(!confirm('¿Eliminar este grupo de opciones del plato?'))return;box.remove();updateEmpty();});remove.className='group-delete';header.append(tag,remove);
+ const header=el('div');header.className='group-heading';const tag=el('strong');tag.className='group-kind-label';const remove=btn('Eliminar grupo',()=>{if(!confirm(catalogText(store,'¿Eliminar este grupo de opciones del plato?')))return;box.remove();updateEmpty();});remove.className='group-delete';header.append(tag,remove);
  const kind=select('Tipo de configuración',[['variant','Variante · tamaño, cantidad o versión'],['custom','Personalización · sabor, bebida u otro']],groupKind(g));kind.i.dataset.field='kind';
  const title=input('¿Qué elegirá el cliente?','text',g.label);title.i.dataset.field='label';title.i.maxLength=100;title.i.placeholder='Ej. Cantidad de alitas';
  const mode=select('¿Cuántas alternativas puede elegir?',[['required','Una, obligatoria'],['optional','Una, opcional'],['multiple','Varias, con límite de selección']],selectionMode(g));mode.i.dataset.field='mode';
  const limits=el('div');limits.className='two-cols group-limits';for(const key of ['min','max']){const x=input(key==='min'?'Mínimo de elecciones':'Máximo de elecciones','number',g[key]);x.i.dataset.field=key;x.i.max='30';limits.append(x.l);}
  const hint=el('p');hint.className='group-rule';const opts=el('div');opts.className='modifier-options';
- function refresh(){const variant=kind.i.value==='variant';tag.textContent=variant?'Variante del plato':'Personalización';title.i.placeholder=variant?'Ej. Cantidad de alitas':'Ej. Elige tus salsas';mode.l.hidden=variant;mode.i.disabled=variant;const advanced=!variant&&mode.i.value==='multiple';limits.hidden=!advanced;limits.querySelectorAll('input').forEach(i=>i.disabled=!advanced);const q=choiceLimits(kind.i.value,mode.i.value,limits.querySelector('[data-field=min]').value,limits.querySelector('[data-field=max]').value);hint.textContent=variant?'El cliente elige una presentación. El precio del plato es el precio base; cada alternativa puede sumar un importe.':q.min===0&&q.max===1?'El cliente puede elegir una alternativa o ninguna.':q.min===1&&q.max===1?'El cliente debe elegir una alternativa.':'El cliente elige entre '+q.min+' y '+q.max+' alternativas distintas. Puedes usar mínimo 0 para hacer el grupo opcional.';opts.querySelectorAll('[data-option]').forEach(r=>r.refreshPrice?.());}
+ function refresh(){const variant=kind.i.value==='variant';tag.textContent=variant?catalogText(store,'Variante del plato'):'Personalización';title.i.placeholder=variant?'Ej. Cantidad de alitas':'Ej. Elige tus salsas';mode.l.hidden=variant;mode.i.disabled=variant;const advanced=!variant&&mode.i.value==='multiple';limits.hidden=!advanced;limits.querySelectorAll('input').forEach(i=>i.disabled=!advanced);const q=choiceLimits(kind.i.value,mode.i.value,limits.querySelector('[data-field=min]').value,limits.querySelector('[data-field=max]').value);hint.textContent=variant?catalogText(store,'El cliente elige una presentación. El precio del plato es el precio base; cada alternativa puede sumar un importe.'):q.min===0&&q.max===1?'El cliente puede elegir una alternativa o ninguna.':q.min===1&&q.max===1?'El cliente debe elegir una alternativa.':'El cliente elige entre '+q.min+' y '+q.max+' alternativas distintas. Puedes usar mínimo 0 para hacer el grupo opcional.';opts.querySelectorAll('[data-option]').forEach(r=>r.refreshPrice?.());}
  kind.i.onchange=refresh;mode.i.onchange=refresh;limits.addEventListener('input',refresh);
  function addOpt(o={id:'v:'+crypto.randomUUID(),label:'',price_cents:0,description:''},focus=false){if(opts.children.length>=30)return;const row=el('div');row.className='modifier-option';row.dataset.option=o.id;
  const top=el('div');top.className='group-option-heading';top.append(el('strong','Alternativa'),btn('Quitar',()=>{row.remove();refresh();}));const a=input('Nombre de la alternativa','text',o.label);a.i.dataset.field='option-label';a.i.maxLength=100;a.i.placeholder='Ej. 16 alitas';
@@ -79,8 +364,8 @@ function helpButton(label){const b=btn('i',()=>{$('group-help').showModal();});b
 function collectGroups(){return Array.from($('product-groups').querySelectorAll('[data-group]'),g=>{const get=k=>g.querySelector('[data-field="'+k+'"]').value;const label=get('label').trim(),kind=get('kind'),{min,max}=choiceLimits(kind,get('mode'),get('min'),get('max'));const options=Array.from(g.querySelectorAll('[data-option]'),o=>{const description=o.querySelector('[data-field="option-description"]').value.trim();return {id:o.dataset.option,label:o.querySelector('[data-field="option-label"]').value.trim(),price_cents:cents(o.querySelector('[data-field="price"]').value),...(description?{description}:{} )};});if(!['variant','custom'].includes(kind)||!label||!Number.isInteger(min)||!Number.isInteger(max)||min<0||max<1||min>max||max>options.length||options.some(o=>!o.label||o.price_cents>100000||o.description?.length>300))throw Error('Revisa "'+(label||'grupo sin nombre')+'": añade alternativas válidas y verifica el mínimo y máximo de elecciones.');return {id:g.dataset.group,label,kind,min,max,options};});}
 $('close-group-help').onclick=()=>$('group-help').close();$('group-help-ok').onclick=()=>$('group-help').close();
 $('csv-open').onclick=()=>{$('csv-feedback').textContent='';$('csv-dialog').showModal();};
- $('csv-download').onclick=async()=>{const out=$('csv-feedback');try{const content='\uFEFF'+window.PEMerchantCSV.template;const native=window.Capacitor?.Plugins?.TemplateDownload;if(window.Capacitor?.isNativePlatform?.()&&native){const r=await native.saveCsv({content});out.textContent=r.saved?'Plantilla guardada.':'Descarga cancelada.';}else{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='plantilla-platos-pacha-eats.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);out.textContent='Plantilla lista para descargar.';}}catch(e){out.textContent=e.message||'No se pudo descargar la plantilla.';}};
- $('csv-form').onsubmit=async e=>{e.preventDefault();if(busy||!store)return;const f=$('csv-file').files[0],out=$('csv-feedback');if(!f||f.size>1000000){out.textContent='Selecciona un CSV de hasta 1 MB.';return;}busy=true;const button=e.currentTarget.querySelector('button');button.disabled=true;try{const items=window.PEMerchantCSV.validate(await f.text(),categories,products,store.id);checked(await db.from('pe_products').insert(items));await load();out.textContent=items.length+' platos importados. Agrega las fotos y activa los platos.';$('csv-form').reset();}catch(err){out.textContent=err.message;}finally{busy=false;button.disabled=false;}};
+ $('csv-download').onclick=async()=>{const out=$('csv-feedback');try{const content='\uFEFF'+window.PEMerchantCSV.template;const native=window.Capacitor?.Plugins?.TemplateDownload;if(window.Capacitor?.isNativePlatform?.()&&native){const r=await native.saveCsv({content});out.textContent=r.saved?'Plantilla guardada.':'Descarga cancelada.';}else{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.href=url;a.download=catalogText(store,'plantilla-platos-pacha-eats.csv');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);out.textContent='Plantilla lista para descargar.';}}catch(e){out.textContent=e.message||'No se pudo descargar la plantilla.';}};
+ $('csv-form').onsubmit=async e=>{e.preventDefault();if(busy||!store)return;const f=$('csv-file').files[0],out=$('csv-feedback');if(!f||f.size>1000000){out.textContent='Selecciona un CSV de hasta 1 MB.';return;}busy=true;const button=e.currentTarget.querySelector('button');button.disabled=true;try{const items=window.PEMerchantCSV.validate(await f.text(),categories,products,store.id);checked(await db.from('pe_products').insert(items));await load();out.textContent=items.length+catalogText(store,' platos importados. Agrega las fotos y activa los platos.');$('csv-form').reset();}catch(err){out.textContent=err.message;}finally{busy=false;button.disabled=false;}};
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=() => $(b.dataset.close).close());
  $('register-open').onclick=()=>$('merchant-register').showModal();
  $('register-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,button=f.querySelector('button[type=submit]');button.disabled=true;try{if(!window.PEPasswordPolicy?.valid(f.elements.password.value))throw Error('Cumple los requisitos de contraseña.');const data=Object.fromEntries(new FormData(f));const r=await db.auth.signUp({email:data.email.trim(),password:data.password,options:{data:{signup_app:'merchant'},emailRedirectTo:'https://pachaeats.com/preview/restaurantes/portal.html'}});if(r.error)throw r.error;if(r.data.session){$('merchant-register').close();await restorePortal();}else{$('merchant-register').close();window.PEConfirmEmail(data.email.trim());f.reset();}}catch(err){$('register-feedback').textContent=err.message;}finally{button.disabled=false;}};
@@ -99,14 +384,14 @@ $('csv-open').onclick=()=>{$('csv-feedback').textContent='';$('csv-dialog').show
  $('customer-preview').onclick=e=>{e.preventDefault();if(!store)return;const content=$('merchant-preview-content');content.replaceChildren();for(const k of ['cover_url','logo_url']){const url=imageUrl(store[k]);if(url){const img=el('img');img.src=url;img.alt='';img.className=k==='cover_url'?'pe-brand-cover':'merchant-thumb';content.append(img);}}content.append(el('h2',store.name));for(const p of products.filter(x=>x.available)){const a=el('article');a.className='pe-finance-card';const url=imageUrl(p.image_url);if(url){const img=el('img');img.src=url;img.alt='';img.className='merchant-thumb';a.append(img);}a.append(el('h3',p.name),el('p',p.description||''),el('strong',money(p.price_cents)));content.append(a);}$('merchant-preview').showModal();};
  
 
-function open(type,data={}){if(busy||!store)return;edit={type,data,bid:store.id};$('fields').replaceChildren();$('editor-error').textContent='';$('editor-title').textContent=(data.id?'Editar ':'Crear ')+({product:'plato',category:'categoría',extra:'complemento'}[type]);
- if(type==='product'){field('name','Nombre','text',data.name,{required:true,max:150});field('description','Descripción','textarea',data.description,{max:3000});field('price','Precio S/','number',data.price_cents===undefined?'':(data.price_cents/100).toFixed(2),{required:true,min:0,step:'.01'});field('category','Categoría','select',data.category_id||'',{options:[['','Sin categoría'],...categories.map(c=>[c.id,c.name+(c.active?'':' (oculta)')])]});photoEditor(data);field('image','URL de imagen (opcional)','text',data.image_url,{max:1000});groupEditor(data);field('active','Disponible al cliente','checkbox',data.available??true);const avail=$('fields').lastElementChild;avail.classList.add('pe-availability-badge');const help=btn('i',()=>{$('availability-help').hidden=!$('availability-help').hidden;help.setAttribute('aria-expanded',String(!$('availability-help').hidden));});help.className='group-help-button pe-availability-help';help.setAttribute('aria-label','Información de disponibilidad');help.setAttribute('aria-controls','availability-help');help.setAttribute('aria-expanded','false');const availRow=el('div');availRow.className='pe-availability-row';avail.before(availRow);availRow.append(avail,help);const explanation=el('p','Marcado: el plato aparece en la carta del cliente (si el local y categoría están disponibles). Desmarcado: se oculta sin borrarlo.');explanation.id='availability-help';explanation.hidden=true;$('fields').append(explanation);inlineExtras(data);}
+function open(type,data={}){if(busy||!store)return;edit={type,data,bid:store.id};$('fields').replaceChildren();$('editor-error').textContent='';$('editor-title').textContent=(data.id?'Editar ':'Crear ')+({product:catalogText(store,'plato'),category:'categoría',extra:'complemento'}[type]);
+ if(type==='product'){field('name',catalogText(store,'Nombre del plato'),'text',data.name,{required:true,max:150});field('description','Descripción','textarea',data.description,{max:3000});field('price','Precio S/','number',data.price_cents===undefined?'':(data.price_cents/100).toFixed(2),{required:true,min:0,step:'.01'});field('category','Categoría','select',data.category_id||'',{options:[['','Sin categoría'],...categories.map(c=>[c.id,c.name+(c.active?'':' (oculta)')])]});photoEditor(data);field('image','URL de imagen (opcional)','text',data.image_url,{max:1000});groupEditor(data);field('active','Disponible al cliente','checkbox',data.available??true);const avail=$('fields').lastElementChild;avail.classList.add('pe-availability-badge');const help=btn('i',()=>{$('availability-help').hidden=!$('availability-help').hidden;help.setAttribute('aria-expanded',String(!$('availability-help').hidden));});help.className='group-help-button pe-availability-help';help.setAttribute('aria-label','Información de disponibilidad');help.setAttribute('aria-controls','availability-help');help.setAttribute('aria-expanded','false');const availRow=el('div');availRow.className='pe-availability-row';avail.before(availRow);availRow.append(avail,help);const explanation=el('p',catalogText(store,'Marcado: el plato aparece en la carta del cliente (si el local y categoría están disponibles). Desmarcado: se oculta sin borrarlo.'));explanation.id='availability-help';explanation.hidden=true;$('fields').append(explanation);inlineExtras(data);}
  if(type==='category'){field('name','Nombre','text',data.name,{required:true,max:100});field('active','Visible','checkbox',data.active??true);}
  if(type==='extra'){field('name','Nombre del complemento','text',data.label,{required:true,max:100});field('price','Precio adicional S/','number',data.price_cents===undefined?'':(data.price_cents/100).toFixed(2),{required:true,min:0,step:'.01'});scopeFields(data);field('active','Disponible al cliente','checkbox',data.available??true);}
  $('editor').showModal();}
 $('edit-form').onsubmit=async e=>{e.preventDefault();if(busy||!edit||store?.id!==edit.bid)return;busy=true;$('save-editor').disabled=true;$('editor-error').textContent='';try{const {type,data,bid}=edit,f=new FormData(e.currentTarget),name=String(f.get('name')||'').trim();if(!name)throw Error('Escribe un nombre.');let table,payload;
  if(type==='product'){table='pe_products';const image=String(f.get('image')||'').trim();if(image&&!image.startsWith('https://')&&!image.startsWith('assets/img/'))throw Error('Usa HTTPS o assets/img/.');payload={name,description:String(f.get('description')||''),price_cents:cents(f.get('price')),category_id:f.get('category')||null,image_url:image||null,available:f.has('active')};if(!data.id)payload.business_id=bid;}
- if(type==='category'){table='pe_categories';payload={name,active:f.has('active')};if(!data.id)Object.assign(payload,{business_id:bid,slug:'menu-'+crypto.randomUUID()});}
+ if(type==='category'){table='pe_categories';payload={name,active:f.has('active')};if(!data.id)Object.assign(payload,{business_id:bid,sort_order:1+Math.max(0,...categories.map(c=>c.sort_order||0)),slug:'menu-'+crypto.randomUUID()});}
  if(type==='extra'){table='pe_shared_extras';payload={label:name,price_cents:cents(f.get('price')),available:f.has('active'),...scopePayload(f.get('scope'),f.getAll('target'),products.map(p=>p.id))};if(payload.price_cents>100000)throw Error('Complemento fuera de rango.');if(!data.id)payload.business_id=bid;}
  if(type==='product'){payload.option_groups=collectGroups();const photo=f.get('photo_file');const created=Array.from($('fields').querySelectorAll('.new-extra-row')).map(r=>{const scope=r.querySelector('[name=new_extra_scope]').value;return {label:r.querySelector('[name=new_extra_label]').value.trim(),price_cents:cents(r.querySelector('[name=new_extra_price]').value),scope:scope==='all'?'all':'selected',product_ids:scope==='selected'?Array.from(r.querySelectorAll('[data-extra-target]:checked')).map(x=>x.dataset.extraTarget):[]};});if(created.some(x=>!x.label||x.price_cents>100000))throw Error('Revisa nombre y precio de los nuevos complementos.');if(photo?.size)payload.image_url=await window.PEMerchantImages.upload(db,bid,photo);checked(await db.rpc('pe_save_product_with_extras',{p_business:bid,p_id:data.id||null,p_product:payload,p_attach:f.getAll('attach_extra'),p_new:created}));}else{const query=data.id?db.from(table).update(payload).eq('id',data.id):db.from(table).insert(payload);checked(await query.select('id').single());}$('editor').close();try{await load();status('Cambios guardados en Supabase.');}catch{status('Cambios guardados. Recarga para verlos.');}
  }catch(err){$('editor-error').textContent=err.message;}finally{busy=false;$('save-editor').disabled=false;}};

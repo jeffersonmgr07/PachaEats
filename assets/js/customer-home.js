@@ -9,16 +9,18 @@
   function selectCatalog(restaurants, products, term, filter) {
     const byId = new Map(restaurants.map(r => [r.id, r]));
     const searchable = p => [p.name,p.category,p.description,byId.get(p.restaurantId)?.name].join(' ');
-    const active = products.filter(p => p.available !== false);
+    const active = products.filter(p => byId.has(p.restaurantId) && p.available !== false);
+    const stocked = new Set(active.map(p=>p.restaurantId));
     const chosen = active.filter(p => matches(searchable(p),term) && (!filter || (filter === 'prime' ? p.primeDeal : (['Mercado','Farmacia'].includes(filter)?categoryMatch(byId.get(p.restaurantId)?.category,filter):categoryMatch([searchable(p),filter==='Chifa'?byId.get(p.restaurantId)?.category:''].join(' '),filter)))));
     const related = new Set(chosen.map(p=>p.restaurantId));
-    const stores = restaurants.filter(r => related.has(r.id) || (!filter && matches([r.name,r.category,r.address,...(r.tags||[])].join(' '),term)));
+    const stores = restaurants.filter(r => related.has(r.id) || stocked.has(r.id) && (!filter && matches([r.name,r.category,r.address,...(r.tags||[])].join(' '),term)));
     return {stores,products:chosen};
   }
   function resolveMenu(restaurants,products,key){
     const store=restaurants.find(r=>r.id===key||r.slug===key)||null;
     const menu=store?products.filter(p=>p.restaurantId===store.id&&p.available!==false):[];
-    return {store,menu,categories:[...new Set(menu.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'}))};
+    const positions=new Map(menu.map(p=>[p.category,p.categoryOrder||0]));
+    return {store:menu.length?store:null,menu,categories:[...new Set(menu.map(p=>p.category).filter(Boolean))].sort((a,b)=>positions.get(a)-positions.get(b)||a.localeCompare(b,'es',{sensitivity:'base'}))};
   }
   if (typeof module !== 'undefined' && module.exports) { module.exports = { normalize, selectCatalog, resolveMenu, homeCategories }; return; }
   const $ = id => document.getElementById(id);
@@ -124,7 +126,7 @@
     const row=node('div','pe-price-row'),button=node('button','','+');button.type='button';button.setAttribute('aria-label','Agregar '+p.name+' al carrito');button.disabled=!r?.isOpen;
     button.addEventListener('click',()=>{
       const other=PE.cart.some(i=>PE.data.products.find(x=>x.id===i.id)?.restaurantId!==p.restaurantId);
-      if(other){notice('Tu carrito contiene platos de otro local. Revísalo antes de agregar.');return;}
+      if(other){notice('Tu carrito contiene productos de otro local. Revísalo antes de agregar.');return;}
       if(live){openProduct(p);return;}
       if(PE.add(p.id)===false)notice('No se pudo agregar el producto.');
     });
@@ -150,15 +152,15 @@
     if(isMenu){
       const {store,menu}=resolveMenu(data.restaurants,data.products,selectedStore);
       const result=selectCatalog(store?[store]:[],menu,state.term,state.filter);
-      $('offers-title').textContent='Menú del local';
-      fill('products',result.products,productCard,store?'No encontramos platos disponibles.':'Este local no está disponible.');
+      $('offers-title').textContent=store && ['Mercado','Farmacia'].some(k=>categoryMatch(store.category,k))?'Catálogo del local':'Menú del local';
+      fill('products',result.products,productCard,store?'No encontramos productos disponibles.':'Este local no está disponible.');
       document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===state.filter)));
       return;
     }
     const result=selectCatalog(data.restaurants,data.products,state.term,state.filter);
     fill('restaurants',result.stores,storeCard,'No encontramos locales con esos filtros.');
     const featured=!live&&!state.term&&!state.filter?result.products.filter(p=>p.primeDeal):result.products;
-    fill('products',featured,productCard,'No encontramos platos disponibles.');
+    fill('products',featured,productCard,'No encontramos productos disponibles.');
     document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===state.filter)));
   }
   function updateBasketBar(){const bar=$('basket-bar');if(!PE.data.products){bar.hidden=true;return;}const s=window.PEBasket.summary(PE.cart,PE.data.products);bar.hidden=s.count===0;document.body.classList.toggle('has-basket',s.count>0);$('basket-count').textContent=s.count+' '+(s.count===1?'producto':'productos');$('basket-subtotal').textContent=PE.money(s.cents/100);const r=PE.data.restaurants.find(x=>x.id===s.restaurantId);$('basket-local').textContent=r?.name||'';}
@@ -168,7 +170,7 @@
     try {
       await PE.load();
       PE.data.restaurants=PE.data.restaurants.map(r=>({...r,name:r.name.replace(/\s*\(prueba\)\s*$/i,'')}));
-      if(live){$('offers-title').textContent='Platos disponibles';}
+      if(live){$('offers-title').textContent='Productos disponibles';}
       $('categories').replaceChildren(...homeCategories.map(c=>{const real=PE.data.categories.find(x=>normalize(x.name)===normalize(c.name)&&x.image&&!x.image.includes('Logo1.png'));return filterButton(c.name,c.name,real?{...c,image:real.image}:c);}));
       $('home-filters').replaceChildren(...[['Todos',''],...homeCategories.map(c=>[c.name,c.name]),...(live?[]:[['Promociones','prime']])].map(([n,v])=>filterButton(n,v)));
       if(isMenu){
