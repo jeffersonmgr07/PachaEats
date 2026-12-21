@@ -152,7 +152,7 @@ create function cron.schedule(text,text,text) returns int language sql as $$ sel
 alter table private.pe_live_attempts add customer_id uuid, add business_id uuid,add provider_id text,add payment_ref text;
 alter table private.pe_orders_qa add commission_bps int;
 create table private.pe_live_mp_events(provider_id text,external_ref uuid,credited boolean,needs_review boolean,provider_state text,seller text,payment_id text,amount_cents bigint);
-\i /migrations/20261221222000_pe_cierre_semanal.sql
+\i /migrations/20261221220725_pe_cierre_semanal.sql
 begin;
 set local app.profile='superadmin';
 set local app.aal='aal2';
