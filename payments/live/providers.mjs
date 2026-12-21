@@ -17,20 +17,26 @@ export function validateCart(row, grant, now = Date.now()) {
     row.service === 'pickup' && shipping === 0 && cents === 300 &&
     lines.length === 1 && l.qty === 1 && l.unit_cents === 300 && l.options?.length === 0;
 }
-export function settings(get) {
+export function settings(get, method = "yape") {
+  gateway(method);
   const required = name => {
     const v = get('PE_'+name);
     if (!v || /^(TEST-|testpassword_)|:testpublickey_/i.test(v)) throw Error('Missing production credential '+name);
     return v;
   };
   const config = {
-    shop:required('IZI_PROD_SHOP_ID'), password:required('IZI_PROD_API_PASSWORD'),
-    cardKey:required('IZI_PROD_PUBLIC_KEY'), seller:required('MP_PROD_COLLECTOR_ID'),
+    seller:required('MP_PROD_COLLECTOR_ID'),
     access:required('MP_PROD_ACCESS_TOKEN'), publicKey:required('MP_PROD_PUBLIC_KEY'),
     webhook:required('MP_PROD_WEBHOOK_SECRET')
   };
-  if (!/^\d{8}$/.test(config.shop) || !config.cardKey.startsWith(config.shop+':publickey_') ||
-      !/^password_/.test(config.password) || !/^\d+$/.test(config.seller) ||
+  if (method==='card') {
+    config.shop=required('IZI_PROD_SHOP_ID');
+    config.password=required('IZI_PROD_API_PASSWORD');
+    config.cardKey=required('IZI_PROD_PUBLIC_KEY');
+    if (!/^\d{8}$/.test(config.shop) || !config.cardKey.startsWith(config.shop+':publickey_') ||
+      !/^password_/.test(config.password) || get('PE_IZI_LIVE_ENABLED')!=='1') throw Error('Cards disabled');
+  }
+  if (!/^\d+$/.test(config.seller) ||
       !config.access.startsWith('APP_USR-') || !config.publicKey.startsWith('APP_USR-') ||
       get('PE_LIVE_PAYMENTS_ENABLED') !== '1') throw Error('Production disabled');
   return config;
@@ -94,3 +100,4 @@ export async function startOnce(row, grant, config, data, claim, send) {
   const payload=createPayment({...row,id:reservation.id,state:'claimed'},config,data);
   return send(payload,reservation.id);
 }
+

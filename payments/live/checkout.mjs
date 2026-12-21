@@ -50,6 +50,7 @@ export function attachCheckout(button, session) {
     button.disabled=true;
     try {
       const quote=await session.quote();
+      for(const b of choices) b.hidden=b.dataset.method!=='yape' && quote.cardsEnabled!==true;
       if(quote.pending)return await session.resume();
       if(!Number.isSafeInteger(quote.cents)||quote.cents<300)throw Error('Invalid quote');
       dialog.querySelector('strong').textContent='Total S/ '+(quote.cents/100).toFixed(2);
@@ -68,3 +69,4 @@ export async function tokenizeYape(mp, phoneNumber, otpInput) {
   if(!id)throw Error('Código no válido');
   return {phone:phoneNumber,token:id};
 }
+
