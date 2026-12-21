@@ -1,5 +1,15 @@
 # Pacha Eats · 21 de diciembre de 2026 · Lima
 
+## Estado actualizado · Supabase activo
+
+El 21 de diciembre a las 16:57 de Lima se instaló la versión 20261221215747. Reúne los seis cambios previamente probados por separado. Las referencias posteriores a migraciones pendientes corresponden al historial de entregas anteriores. No aplicar de nuevo los seis archivos antiguos.
+
+- El SQL del [servidor](https://github.com/jeffersonmgr07/PachaEats/commit/90be48df9dc29981a647994676de61ead22aab01) coincide con el guardado en el historial de Supabase. Se comprobó la igualdad mediante SHA-256.
+- Se validó la restricción de publicación de políticas y la protección de la tabla privada de inicialización de categorías. Las seis funciones de catálogo, panel, vehículos, conciliación y contactos bloquean ejecución anónima. Falta probar los recorridos con usuarios reales por rol.
+- La verificación anterior y posterior registró dos pedidos y dos cobros confirmados por S/ 6.00 en total. Se conservan los antecedentes de cierre simulado. La revisión comercial de la transferencia sigue pendiente.
+- Se conserva la reversión en supabase/rollback/produccion_20261221.sql. [Comprobación aislada de la versión instalada](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50909057098). Guardar la definición previa de restricciones y probar la reversión no equivale a verificar una copia completa de la base.
+- La instalación es de servidor. No se publicaron las aplicaciones ni se habilitaron nuevos medios de pago.
+
 ## Registro de cambios y notas para capacitación
 
 - Clientes y comercios. Mis pedidos y Pedidos abren los activos. Ver historial conserva la selección hasta que llega un nuevo pedido activo. Sin activos se ordena el historial por fecha descendente. Deslizar desde arriba actualiza la lista. La consulta actual devuelve hasta 100 pedidos.
