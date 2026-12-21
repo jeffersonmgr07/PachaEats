@@ -7,7 +7,9 @@ test('cuatro roles, hora de Lima y doce acciones',()=>{
  const html=portal({credit,records});
  assert.equal(html.match(/<article>/g).length,4);
  assert.equal(html.match(/<a /g).length,13);
- assert.match(html,/20\/12\/2025/);assert.match(html,/A &amp; B/);
+ assert.match(html,/20\/12\/2025/);assert.match(html,/Desarrollado por Pacha Eats SAC/);
+ assert.match(html,/mailto:contact@pachaeats.com/);
+ assert.equal(portal({records}),html);
 });
 test('conserva la estable anterior ante piloto, borrador o versión menor',()=>{
  for(const change of [{draft:true},{prerelease:true},{verified:false},{url:records[0].url.replace('v1.1','qa-piloto')},{versionCode:9}]){
@@ -15,8 +17,8 @@ test('conserva la estable anterior ante piloto, borrador o versión menor',()=>{
  assert(!html.includes('Versión 1.2'));
  }
 });
-test('impide portal parcial, duplicado o sin autoría',()=>{
+test('impide portal parcial, duplicado',()=>{
  assert.throws(()=>portal({credit,records:records.slice(1)}));
- assert.throws(()=>portal({records}));
+
  assert.throws(()=>portal({credit,records:[{...records[0],url:records[1].url},...records.slice(1)]}));
 });

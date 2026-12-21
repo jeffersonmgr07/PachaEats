@@ -34,4 +34,4 @@ def verify(entry):
 
 if __name__ == "__main__":
     manifest = json.loads(Path(sys.argv[1]).read_text())
-    print(json.dumps({"credit":manifest["credit"],"records":[verify(e) for e in manifest["records"]]}))
+    print(json.dumps({"records":[verify(e) for e in manifest["records"]]}))

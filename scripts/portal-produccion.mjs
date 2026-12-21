@@ -15,8 +15,8 @@ function valid(r,key){
  return !/(piloto|pilot|[-_.\/]qa|test|debug|beta|sandbox|demo)/i.test(r.url);
 }
 // The release verifier supplies the signed APK metadata and last known good records.
-export function portal({credit,records,previous=[]}){
- if(typeof credit!=='string'||!credit.trim())throw Error('Falta autoría');
+export function portal({records,previous=[]}){
+ const credit='Pacha Eats SAC';
  const seen=new Set();
  const cards=roles.map(([key,name,img,web,suffix])=>{
   const r=[...previous,...records].filter(x=>valid(x,key)).sort((a,b)=>b.versionCode-a.versionCode)[0];
