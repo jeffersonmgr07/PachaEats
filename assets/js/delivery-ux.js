@@ -1,6 +1,12 @@
 (function(root){
 'use strict';
 const STEPS=[['Recibido',['pending_restaurant']],['Cocina',['accepted','preparing']],['Recojo',['ready','picked_up']],['En camino',['on_the_way']],['Entrega',['delivered']]];
+const isLocal=o=>o.pickup_local===true||o.address?.service==='pickup';
+const LOCAL_STEPS=[['Recibido',['pending_restaurant']],['En preparación',['accepted','preparing']],['Listo',['ready']],['Recogido',['delivered']]];
+const LOCAL_STATUS={
+ ready:['¡Listo para recoger!','Acércate al local y muestra tu código de recojo.'],
+ delivered:['¡Pedido recogido!','Gracias por elegir Pacha Eats.']
+};
 const STATUS={
  pending_restaurant:['Pedido recibido','El restaurante está revisando tu pedido.'],
  accepted:['Tu pedido fue aceptado','El restaurante confirmó tu solicitud.'],
@@ -14,8 +20,8 @@ const STATUS={
 };
 const terminal=s=>['delivered','rejected','cancelled'].includes(s);
 const picked=s=>['picked_up','on_the_way','delivered'].includes(s);
-const stepIndex=s=>STEPS.findIndex(([,states])=>states.includes(s));
-function customerProgress(o){const idx=stepIndex(o.status),ended=o.status==='delivered';return STEPS.map(([label],i)=>({label,done:idx>=0&&(i<idx||ended),current:!ended&&i===idx}));}
+const stepIndex=(s,steps=STEPS)=>steps.findIndex(([,states])=>states.includes(s));
+function customerProgress(o){const steps=isLocal(o)?LOCAL_STEPS:STEPS,idx=stepIndex(o.status,steps),ended=o.status==='delivered';return steps.map(([label],i)=>({label,done:idx>=0&&(i<idx||ended),current:!ended&&i===idx}));}
 function riderPhase(o){if(o.status==='on_the_way')return {index:2,title:'En camino al cliente',text:'Entrega el pedido y solicita su código.',target:'destination'};if(o.status==='picked_up')return {index:1,title:'Recojo verificado',text:'El pedido ya está contigo. Inicia la entrega cuando estés listo.',target:'destination'};if(o.status==='ready')return {index:0,title:'Pedido listo para recoger',text:'Verifica el pedido con el restaurante.',target:'pickup'};return {index:0,title:'Dirígete al restaurante',text:'El restaurante está preparando el pedido.',target:'pickup'};}
 const point=p=>p&&typeof p.latitude==='number'&&typeof p.longitude==='number'&&Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&Math.abs(p.latitude)<=90&&Math.abs(p.longitude)<=180;
 function mapPoints(o,location,assigned){const target=assigned&&picked(o.status)?o.destination:o.pickup;return {target:point(target)?target:null,location:point(location)?location:null,targetKind:assigned&&picked(o.status)?'destination':'pickup'};}
@@ -24,10 +30,10 @@ if(typeof module!=='undefined'&&module.exports){module.exports={STEPS,STATUS,ter
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
 function customerHeader(o,meta){
  const header=el('section','pe-journey-heading');const row=el('div','pe-journey-top');row.append(el('span','pe-journey-reference',meta),el('span','pe-journey-status '+o.status,terminal(o.status)?(o.status==='delivered'?'Completado':'Finalizado'):'En curso'));header.append(row);
- const [title,desc]=STATUS[o.status]||['Estado del pedido','Consulta el historial para más información.'];
+ const [title,desc]= (isLocal(o)&&LOCAL_STATUS[o.status])||STATUS[o.status]||['Estado del pedido','Consulta el historial para más información.'];
  header.append(el('h2','pe-journey-title',title),el('p','pe-journey-description',desc));
  if(!['cancelled','rejected'].includes(o.status)){
-  const line=el('ol','pe-journey-progress');line.setAttribute('aria-label','Progreso del pedido');
+  const line=el('ol','pe-journey-progress');if(isLocal(o))line.style.gridTemplateColumns='repeat(4,minmax(0,1fr))';line.setAttribute('aria-label','Progreso del pedido');
   customerProgress(o).forEach((s,i)=>{const item=el('li',s.done?'is-done':s.current?'is-current':'');if(s.current)item.setAttribute('aria-current','step');const mark=el('span','pe-progress-mark',s.done?'✓':String(i+1));mark.setAttribute('aria-hidden','true');item.append(mark,el('span','pe-progress-label',s.label));if(!s.current)item.append(el('span','pe-sr-only',s.done?'Completado':'Pendiente'));line.append(item);});header.append(line);
  }
  return header;
