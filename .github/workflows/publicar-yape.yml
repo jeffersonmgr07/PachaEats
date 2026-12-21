@@ -1,35 +1,24 @@
-name: Publicar Clientes Yape
+name: Verificar publicación de Clientes
 on:
   push:
     branches: [release/clientes-yape]
     paths: ['.github/workflows/publicar-yape.yml']
-permissions: {actions: read, contents: write}
+permissions: {contents: read}
 jobs:
-  publish:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/yape
       - run: |
-          set -euo pipefail
-          tag=clientes-yape-1.0.1.3
-          gh run download 50720373950 -n cliente-yape --dir unsigned
-          python3 .github/yape/assemble.py unsigned verified
-          apk=PachaEats-Clientes-1.0.1.3.apk
-          cp verified/pacha-eats-customer-qa.apk "$apk"
-          hash=5f8dc964f8386e05a63202c5083e915919e80e9a6c2b16dd5f32f6c5022d4e2c
-          echo "$hash  $apk" | sha256sum -c -
-          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$verifier" verify --print-certs "$apk" | grep 'certificate SHA-256 digest: 331c3558c0c67959b0961f2bcd722e9456bb3161b81a7da1995276fb37d68c54'
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" "$apk" --prerelease --latest=false --target "$GITHUB_SHA" --title 'Pacha Eats Clientes 1.0.1.3 · Yape' --notes "Pago REAL limitado a una cuenta autorizada. Solo una porción de papas fritas en Jijunas, S/ 3, recojo en local. SHA-256 $hash"
-          fi
-          gh api "repos/$GH_REPO/releases/tags/$tag" --jq '.published_at'
-          curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/$tag/$apk" -o downloaded
-          echo "$hash  downloaded" | sha256sum -c -
+          set -eu
+          for i in {1..22}; do
+            curl -fsSL --retry 2 "https://descargas.pachaeats.com/?v=1.0.1.3-$i" -o portal
+            if grep -Fq 'https://github.com/jeffersonmgr07/PachaEats/releases/download/clientes-yape-1.0.1.3/PachaEats-Clientes-1.0.1.3.apk' portal; then break; fi
+            sleep 9
+          done
+          grep -Fq 'https://github.com/jeffersonmgr07/PachaEats/releases/download/clientes-yape-1.0.1.3/PachaEats-Clientes-1.0.1.3.apk' portal
+          grep -Fq 'Yape cobra dinero real' portal
+          grep -o 'Publicada el [^<]*' portal | head -4
+          test "$(grep -o '<article' portal | wc -l)" -eq 4
+          curl -fsSL 'https://github.com/jeffersonmgr07/PachaEats/releases/download/clientes-yape-1.0.1.3/PachaEats-Clientes-1.0.1.3.apk' -o downloaded
+          echo '5f8dc964f8386e05a63202c5083e915919e80e9a6c2b16dd5f32f6c5022d4e2c  downloaded' | sha256sum -c -
