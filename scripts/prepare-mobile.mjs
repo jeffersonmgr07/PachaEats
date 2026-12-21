@@ -3,7 +3,8 @@ import {dirname,resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {getRole,includePage} from './native-roles.mjs';
 import {androidSafeViewport} from './native-system-bars.mjs';
-import {addNativeSettings,settingsHome,settingsMenu,increaseOperationalFonts} from './native-ui.mjs';
+import {ringBytes} from './native-ring.mjs';
+import {soundSettings,addNativeSettings,settingsHome,settingsMenu,increaseOperationalFonts} from './native-ui.mjs';
 const role=process.env.PE_MOBILE_ROLE||'customer';const app=getRole(role);
 const root=fileURLToPath(new URL('../',import.meta.url)),dest=resolve(root,'dist/mobile');
 const pages=[
@@ -82,7 +83,8 @@ for(const p of pages.filter(p=>p.endsWith('.html')&&includePage(p,role))){
 }
 const menuSources={customer:'clientes/perfil.html',merchant:'restaurantes/portal.html',rider:'repartidores/portal.html',admin:'admin/portal.html'};
 const source=menuSources[role],menu=settingsMenu(await readFile(join(dest,source),'utf8'),source,role);
-const diagnostic=(await readFile(join(root,'firebase','diagnostico.html'),'utf8')).replaceAll('__PE_ENTRY__',settingsHome[role]).replace('__PE_ROLE__',role==='admin'?'superadmin':role).replace('__PE_MENU__',menu).replace('__PE_PROFILE_SETTINGS__','').replace('__PE_TEST_BUTTON__',['merchant','rider'].includes(role)?'<button class="primary" id="send-test" type="button" disabled>Enviar notificación de prueba</button>':'');
+const diagnostic=(await readFile(join(root,'firebase','diagnostico.html'),'utf8')).replaceAll('__PE_ENTRY__',settingsHome[role]).replace('__PE_ROLE__',role==='admin'?'superadmin':role).replace('__PE_MENU__',menu).replace('__PE_PROFILE_SETTINGS__','').replace('__PE_SOUND__',soundSettings);
+await writeFile(join(dest,'assets','pe_order_ring.wav'),ringBytes());
 await writeFile(join(dest,'firebase-diagnostico.html'),diagnostic.replace('</head>','<link rel="stylesheet" href="/assets/css/pacha-select.css?v=20261217-ui3"><script defer src="/assets/js/pacha-select.js?v=20261217-ui3"></script></head>'));
 if(role==='merchant'||role==='rider'){
  for(const name of ['orders.css','rider.css','merchant.css','merchant-dialogs.css','module-nav.css','login-refined.css']){

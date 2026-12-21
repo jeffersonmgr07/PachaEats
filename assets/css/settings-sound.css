@@ -1,0 +1,9 @@
+.pe-sound .settings-switch,#rider-location-settings .settings-switch{display:flex;align-items:center;justify-content:space-between;gap:14px;font-weight:650;padding:12px 0}
+.settings-switch input[role=switch]{appearance:none!important;-webkit-appearance:none!important;box-sizing:border-box!important;position:relative;flex:0 0 52px;width:52px!important;height:30px!important;min-height:30px!important;border:0!important;border-radius:30px!important;padding:0!important;margin:0!important;background:#85868b!important;cursor:pointer}
+.settings-switch input[role=switch]::before{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003;transition:transform .18s}
+.settings-switch input[role=switch]:checked{background:#198754!important}
+.settings-switch input[role=switch]:checked::before{transform:translateX(22px)}
+.settings-switch input[role=switch]:disabled{opacity:.6}
+.settings-switch input[role=switch]:focus-visible{outline:3px solid #e21f0c;outline-offset:3px}
+.pe-sound #check-sound{width:100%;min-height:44px;border:1px solid #e21f0c;color:#b91f10;background:white;border-radius:12px;font-weight:700}
+.pe-sound small{display:block;color:#57575e;margin-top:12px;line-height:1.45}

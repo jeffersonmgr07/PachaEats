@@ -2,11 +2,21 @@
 export const settingsPath='/firebase-diagnostico.html';
 export const settingsHome=Object.freeze({customer:'/clientes/perfil.html',merchant:'/restaurantes/portal.html?view=settings',rider:'/repartidores/portal.html',admin:'/admin/portal.html'});
 const settingsLink='<a href="'+settingsPath+'">Configuración</a>';
+export const soundSettings=`<article class="settings-card pe-sound"><h3>Notificaciones y sonido</h3>
+<label class="settings-switch" for="push-toggle">Recibir notificaciones<input type="checkbox" role="switch" id="push-toggle" disabled></label>
+<p id="push-status" role="status">Consultando configuración…</p>
+<p id="push-received" role="status"></p>
+<button type="button" class="secondary" id="check-sound">Comprobar sonido</button>
+<small id="sound-message" role="status">El volumen y el modo No molestar se ajustan en Android.</small></article>`;
 export function stripInstallLinks(html){return html.replace(/<a\b[^>]*\bclass=["'][^"']*\bpe-install-menu\b[^"']*["'][^>]*>[\s\S]*?<\/a>/gi,'');}
 export function addNativeSettings(html,role,page){
  let out=stripInstallLinks(html);
  if(role==='merchant'){
-  if(page==='restaurantes/portal.html')out=out.replace('<div class="heading"><h2>Configuración del local</h2></div>','<div class="heading"><h2>Configuración del local</h2></div><div class="settings-card"><h3>Notificaciones y sonido</h3><a class="pe-detail-link" href="'+settingsPath+'">Configurar notificaciones ›</a></div>');
+  if(page==='restaurantes/portal.html'){
+   const heading='<div class="heading"><h2>Configuración del local</h2></div>';
+   if(!out.includes(heading))throw Error('No se encontró la configuración del local');
+   out=out.replace(heading,heading+soundSettings).replace('</head>','<link rel="stylesheet" href="/assets/css/settings-sound.css"></head>');
+  }
  }else if(role==='admin'){
   out=out.replace(/(<div class="pe-nav-group"><strong>Configuración<\/strong>[\s\S]*?)(<\/div>)/,'$1<a href="'+settingsPath+'">Notificaciones y sonido</a>$2');
  }else{

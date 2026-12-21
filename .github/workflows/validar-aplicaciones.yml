@@ -17,6 +17,7 @@ jobs:
           node-version: '22'
       - run: node --test tests/produccion-{admin,catalogo,conciliacion,pedidos,solicitudes,vehiculo}.cjs tests/produccion-portal.mjs
       - run: python3 tests/test_produccion_apk.py
+      - run: node tests/paquetes-moviles.mjs
       - name: Validar navegación y pedidos en Chrome
         run: |
           npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
