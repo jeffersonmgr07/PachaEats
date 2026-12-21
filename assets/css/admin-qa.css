@@ -25,3 +25,11 @@
 .pe-order-details summary{color:#b4200e;cursor:pointer;font-weight:700;min-height:36px}
 .pe-order-details p{line-height:1.45}
 .pe-review-alert{padding:10px;background:#fff3dd;border-radius:12px}
+
+#request-page .pe-filter-row{display:block}
+.pe-request-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.pe-request-tools>*{box-sizing:border-box;min-width:0;width:100%;min-height:44px;height:auto;white-space:normal;overflow-wrap:break-word;margin:0}
+.pe-request-tools a,.pe-request-tools button{display:flex;justify-content:center;align-items:center;text-align:center;padding:10px;border-radius:12px;background:#fff1ee;color:#ad2112;font-weight:650}
+#request-page .reject{margin-top:16px;background:white;color:#b91e11;border:1px solid currentColor}
+#request-page .approve{background:#117546;color:white}
+@media(max-width:340px){.pe-request-tools{grid-template-columns:minmax(0,1fr)}}

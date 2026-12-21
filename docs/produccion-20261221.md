@@ -14,8 +14,8 @@ Se cuenta una observación completa por número y un criterio adicional para el 
 
 |Fase|Con cambios parciales|Pendiente de completar o verificar|Cierre integral|
 |---|---|---|---|
-|A|6, 7, 10, 12, 13, 14, 15, 16, 17, 19, 24, 25, 34, 45, 46, 47|4, 5, 8, 9, 18, 20, 21, 22, 35, 36, 37, 41, 42, 43, 44|0/31|
-|B|1, 2, 28|3, 23, 26, 27, 29, 30, 31, 38, 48|0/12|
+|A|4, 6, 7, 10, 12, 13, 14, 15, 16, 17, 19, 24, 25, 34, 35, 36, 37, 45, 46, 47|5, 8, 9, 18, 20, 21, 22, 41, 42, 43, 44|0/31|
+|B|1, 2, 23, 26, 27, 28|3, 29, 30, 31, 38, 48|0/12|
 |C|Ninguno|11, 32, 33, 39, 40 y cobros transversales|0/5|
 |D|Generador y control de APK|Publicación, actualización y PWA de los cuatro roles|0/1|
 
@@ -37,3 +37,13 @@ Base de aplicaciones de1271d8. Servidor 28aea538 y portal 8cce5719 permanecen se
 - Administración. No habilitar la aplicación nueva sin validar antes la migración 20261221143000_pe_catalog_by_store.sql en la rama de servidor. Confirmar que el usuario de un local no puede gestionar otro, que se conservan productos y que el segundo inicio no recupera categorías eliminadas. Una categoría de farmacia no autoriza la venta de productos restringidos.
 - Pruebas. Se repitieron diez pruebas de Node, incluyendo tests/produccion-catalogo.cjs, y una de Python. Las once pasaron con datos de prueba. La confirmación de la prueba SQL con tablas temporales caducó. Quedan pendientes esa prueba, la verificación con sesiones de dos locales y la comprobación visual. No se desplegaron cambios en producción.
 - Reversión. Mantener la aplicación anterior y conservar las categorías existentes. Si la migración ya estuviera instalada, suspender el acceso a la nueva función antes de retirar el cliente nuevo y conservar el registro de inicialización para evitar duplicados.
+
+## Tercera entrega · administración y vehículo
+
+- Administración. Resumen y Pedidos filtran por fecha de creación en Lima. El rango incluye los dos días elegidos. Los importes son ventas registradas de pedidos entregados. No acreditan conciliación bancaria. La conexión de repartidores aplica la misma ventana de dos minutos del servicio existente. Las tarjetas marcadas «ahora» reflejan el último refresco. La lista de pedidos en curso es actual.
+- Pedidos. El detalle separa productos, complementos, modalidad, comisiones disponibles, pago vinculado, historial y reseñas. Requieren revisión incluye PIN bloqueado, discrepancias del pago vinculado y calificaciones de una o dos estrellas. El umbral es provisional. Faltan las demoras, la revisión de comentarios e incidencias y las alertas de abandono.
+- Solicitudes. Los enlaces de cada rol seleccionan la consulta. Los cambios de vehículo pendientes se consultan en Repartidores o en el acceso general. El filtro Por resolver se conserva aun si no hay resultados.
+- Repartidores. Registrar marca y color. En Mi vehículo completar la marca ausente una vez y editar el color. Para reemplazar el vehículo aprobado usar Solicitar cambio. Se conservan las validaciones de foto y documentos del registro anterior. Las rutas anteriores siguen disponibles por compatibilidad. Revisarlas antes de exigir estas reglas en todas las versiones.
+- Servidor. Aplicar primero en un entorno aislado las migraciones pe_admin_period y pe_vehicle_profile, verificar sesiones por rol y segundo factor, revocaciones y cuentas anteriores. Las consultas de lectura internas del informe devolvieron dos entregados, S/ 6.00 en productos y S/ 0.00 en envío. No se instaló ninguna función. La confirmación de la prueba temporal de catálogo volvió a caducar.
+- Pruebas locales. Pasaron 22 casos Node y uno Python. Ejecutar node --test tests/produccion-{admin,catalogo,pedidos,solicitudes,vehiculo}.cjs tests/produccion-portal.mjs y python tests/test_produccion_apk.py. Pendientes la integración con las funciones, el diseño móvil y la verificación física.
+- Publicación. Conservar la versión anterior del portal y de las aplicaciones hasta completar y verificar el conjunto. Para revertir, volver al cliente anterior y retirar los permisos de las funciones nuevas sin eliminar registros de vehículos ni pedidos.
