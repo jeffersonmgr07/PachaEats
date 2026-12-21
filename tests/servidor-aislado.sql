@@ -83,3 +83,25 @@ begin
 end $test$;
 reset role;
 select 'Four migrations passed' as result;
+alter table private.pe_finance_qa add column gross_cents integer, add column net_cents integer, add column delivered_at timestamptz, add column paid_simulated_at timestamptz, add column settlement_id uuid, add column week_start date;
+create table private.pe_settlements_qa(id uuid primary key,status text);
+\i /migrations/20261221205000_pe_weekly_review.sql
+update private.pe_orders_qa set business_id=auth.uid(),business_name='Local';
+insert into private.pe_finance_qa(order_id,kind,recipient,gross_cents,commission_cents,igv_cents,net_cents,delivered_at,week_start)
+select id,'merchant',business_id,subtotal_cents,30,5,subtotal_cents-35,'2021-01-04 04:59:59Z','2020-12-28' from private.pe_orders_qa;
+insert into private.pe_live_attempts(order_id,cents,state) select id,subtotal_cents,'confirmed' from private.pe_orders_qa where subtotal_cents=300;
+set app.aal='aal2';
+do $test$
+declare r jsonb;
+begin
+ r:=public.pe_admin_weekly_review();
+ if jsonb_array_length(r)<>1 or r#>>'{0,week}' is distinct from '2020-S53' or r#>>'{0,scheduled}' is distinct from '2021-01-05' or r#>>'{0,net_cents}' is distinct from '265' or r#>>'{0,state}' is distinct from 'closed' then raise exception 'boundary %',r;end if;
+ insert into private.pe_live_attempts(order_id,cents,state) select id,subtotal_cents,'confirmed' from private.pe_orders_qa where subtotal_cents=300;
+ r:=public.pe_admin_weekly_review();
+ if r#>>'{0,services}' is distinct from '1' or r#>>'{0,detail,0,reason}' is distinct from 'payment' then raise exception 'duplicate %',r;end if;
+ update private.pe_finance_qa set paid_simulated_at=now();
+ r:=public.pe_admin_weekly_review();
+ if r#>>'{0,state}' is distinct from 'review' or r#>>'{0,detail,0,reason}' is distinct from 'legacy' then raise exception 'simulated %',r;end if;
+ if public.pe_admin_weekly_review('2020-12-28')<>'[]'::jsonb then raise exception 'cursor';end if;
+end $test$;
+select 'Weekly review passed' as result;
