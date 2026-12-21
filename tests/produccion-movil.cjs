@@ -95,5 +95,31 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert(!await gps.isChecked());
  assert.deepEqual(errors,[]);
  console.log('Permisos de ubicación sincronizados con el adaptador Android de prueba');
+ for(const role of ['admin','merchant','rider']){
+ const page=await browser.newPage({viewport:{width:320,height:640}});
+ await page.setContent('<body data-finance="'+role+'"><main></main></body>');
+ await page.evaluate(()=>{
+ window.calls=[];window.PEBackend={client:()=>({rpc:async(name,args)=>{
+ window.calls.push(name);
+ if(name==='pe_my_batches')return {data:[{id:'batch',name:'Local',week:'2026-S51',start:'2026-12-14',end:'2026-12-20',scheduled:'2026-12-22',state:calls.includes('pe_transfer_record')?'paid':'pending',paid_at:calls.includes('pe_transfer_record')?'2026-12-22T10:00:00Z':null,net_cents:1764,commission_cents:200,igv_cents:36,gross_cents:2000,detail:[]}]};
+ if(name==='pe_transfer_destination')return {data:{cci:'123'}};
+ if(name==='pe_transfer_record'&&args.p_net===1764&&args.p_operation==='OP-001')return {data:'batch'};
+ return {error:true};
+ }})};
+ });
+ await page.addScriptTag({path:'assets/js/weekly-transfers.js'});
+ await page.getByText('Pendiente de pago · S/ 17.64').waitFor({timeout:3000});
+ const register=page.getByText('Registrar pago');
+ if(role==='admin'){
+ await register.click();await page.locator('input:not([type])').fill('OP-001',{timeout:2500});
+ await page.locator('input[type=file]').setInputFiles({name:'proof.png',mimeType:'image/png',buffer:Buffer.alloc(120)});
+ await page.locator('input[type=checkbox]').check();
+ await page.getByText('Confirmar pago').click();
+ await page.getByText('Ver comprobante').waitFor({timeout:3000});
+ assert.equal(await page.evaluate(()=>calls.filter(c=>c==='pe_transfer_record').length),1);
+ }else assert.equal(await register.count(),0);
+ await page.close();
+ }
+ console.log('Acceso a liquidaciones y confirmación externa por rol');
  }finally{await browser.close()}
 })();
