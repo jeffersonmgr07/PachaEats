@@ -1,6 +1,6 @@
 """Genera una prueba SQL aislada de las tablas y sesiones reales."""
 from pathlib import Path
-sql=next(Path('supabase/migrations').glob('*_pe_catalog_by_store.sql')).read_text()
+sql=next(Path('supabase/migrations').glob('20261221215747_*.sql')).read_text()
 body=sql[sql.index('create function'):sql.index('revoke all on function')]
 body=body.replace('private.pe_managed_business_ids()', 'pg_temp.allowed_businesses()').replace('auth.uid()',"'11111111-1111-1111-1111-111111111111'::uuid").replace('public.pe_', 'pg_temp.pe_').replace('private.pe_', 'pg_temp.pe_').replace('security definer','security invoker')
 print("""

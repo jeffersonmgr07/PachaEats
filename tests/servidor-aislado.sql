@@ -24,10 +24,17 @@ create table private.pe_finance_qa(order_id uuid,kind text,recipient uuid,commis
 -- Stub only the pre-existing submission service.
 create function public.pe_apply_pilot(text,text,text,text,text,jsonb) returns boolean language plpgsql as $$
 begin insert into private.pe_riders_qa(user_id,vehicle,vehicle_plate,status) values(auth.uid(),$2,$3,'pending');return true;end $$;
-\i /migrations/20261221060000_pe_policies_require_approval.sql
-\i /migrations/20261221143000_pe_catalog_by_store.sql
-\i /migrations/20261221170000_pe_admin_period.sql
-\i /migrations/20261221171000_pe_vehicle_profile.sql
+alter table private.pe_finance_qa add column gross_cents integer, add column net_cents integer, add column delivered_at timestamptz, add column paid_simulated_at timestamptz, add column settlement_id uuid, add column week_start date;
+create table private.pe_settlements_qa(id uuid primary key,status text);
+alter table private.pe_orders_qa add column request_id uuid;
+alter table private.pe_riders_qa add column whatsapp text;
+create table private.pe_merchant_applications_qa(business_id uuid,phone text,review_status text,reviewed_at timestamptz);
+create table private.pe_customer_details_qa(user_id uuid,whatsapp text,phone text);
+create table private.pe_delivery_contact_pilot(customer_id uuid,request_id uuid,phone text);
+create function private.pe_operational_session_ok_qa(uuid,uuid) returns boolean language sql as $$ select true $$;
+begin;
+\i /migrations/20261221215747_pe_produccion_politicas_catalogo_panel_vehiculos_conciliacion_contactos.sql
+commit;
 set app.actor='11111111-1111-1111-1111-111111111111';
 set app.profile='merchant';
 do $test$
@@ -83,9 +90,6 @@ begin
 end $test$;
 reset role;
 select 'Four migrations passed' as result;
-alter table private.pe_finance_qa add column gross_cents integer, add column net_cents integer, add column delivered_at timestamptz, add column paid_simulated_at timestamptz, add column settlement_id uuid, add column week_start date;
-create table private.pe_settlements_qa(id uuid primary key,status text);
-\i /migrations/20261221205000_pe_weekly_review.sql
 update private.pe_orders_qa set business_id=auth.uid(),business_name='Local';
 insert into private.pe_finance_qa(order_id,kind,recipient,gross_cents,commission_cents,igv_cents,net_cents,delivered_at,week_start)
 select id,'merchant',business_id,subtotal_cents,30,5,subtotal_cents-35,'2021-01-04 04:59:59Z','2020-12-28' from private.pe_orders_qa;
@@ -105,13 +109,6 @@ begin
  if public.pe_admin_weekly_review('2020-12-28')<>'[]'::jsonb then raise exception 'cursor';end if;
 end $test$;
 select 'Weekly review passed' as result;
-alter table private.pe_orders_qa add column request_id uuid;
-alter table private.pe_riders_qa add column whatsapp text;
-create table private.pe_merchant_applications_qa(business_id uuid,phone text,review_status text,reviewed_at timestamptz);
-create table private.pe_customer_details_qa(user_id uuid,whatsapp text,phone text);
-create table private.pe_delivery_contact_pilot(customer_id uuid,request_id uuid,phone text);
-create function private.pe_operational_session_ok_qa(uuid,uuid) returns boolean language sql as $$ select true $$;
-\i /migrations/20261221210000_pe_active_contact.sql
 do $test$
 declare
  buyer uuid:=gen_random_uuid(); driver uuid:=auth.uid(); shop uuid; id1 uuid:=gen_random_uuid(); req uuid:=gen_random_uuid();
