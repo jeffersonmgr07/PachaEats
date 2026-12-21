@@ -145,6 +145,48 @@ begin
  if public.pe_active_contact(id1,'customer',true) is not null then raise exception 'cancelled';end if;
 end $test$;
 select 'Contact rules passed' as result;
+create schema cron;
+create function cron.schedule(text,text,text) returns int language sql as $$ select 1 $$;
+alter table private.pe_live_attempts add customer_id uuid, add business_id uuid,add provider_id text,add payment_ref text;
+alter table private.pe_orders_qa add commission_bps int;
+create table private.pe_live_mp_events(provider_id text,external_ref uuid,credited boolean,needs_review boolean,provider_state text,seller text,payment_id text,amount_cents bigint);
+\i /migrations/20261221222000_pe_cierre_semanal.sql
+begin;
+set local app.profile='superadmin';
+set local app.aal='aal2';
+do $$
+declare shop uuid:=gen_random_uuid();buyer uuid:=gen_random_uuid();driver uuid:=gen_random_uuid();oid uuid:=gen_random_uuid();a uuid:=gen_random_uuid();b uuid;d uuid;
+ img text:=encode(decode('ffd8ff'||repeat('00',110)||'ffd9','hex'),'base64');
+begin
+ if private.pe_weekly_close()<>0 then raise exception 'legacy';end if;
+ insert into private.pe_orders_qa(id,business_id,customer_id,rider_id,status,subtotal_cents,delivery_cents,commission_bps,fulfillment)
+ values(oid,shop,buyer,driver,'delivered',2000,690,1000,'platform');
+ insert into private.pe_live_attempts(id,order_id,customer_id,business_id,method,state,cents,provider_id,payment_ref)
+ values(a,oid,buyer,shop,'yape','confirmed',2690,'order','mercadopago:pmt');
+ insert into private.pe_live_mp_events values('order',a,true,false,'processed','seller','pmt',2691);
+ insert into private.pe_finance_qa(order_id,kind,recipient,gross_cents,commission_cents,igv_cents,net_cents,delivered_at,week_start)
+ values(oid,'merchant',shop,2000,200,36,1764,'2021-01-04 04:59:59Z','2020-12-28'),(oid,'rider',driver,690,50,9,631,'2021-01-04 04:59:59Z','2020-12-28');
+ if private.pe_weekly_close()<>0 then raise exception 'mismatch';end if;
+ update private.pe_live_mp_events set amount_cents=2690;
+ if private.pe_weekly_close()<>2 then raise exception 'missing';end if;
+ if private.pe_weekly_close()<>0 then raise exception 'replay';end if;
+ select id into b from private.pe_weekly where kind='merchant';
+ select id into d from private.pe_weekly where kind='rider';
+ if jsonb_array_length(public.pe_my_batches(true))<>2 then raise exception 'admin';end if;
+ update private.pe_live_mp_events set needs_review=true;
+ begin perform public.pe_transfer_record(b,1764,'OP-001',img);raise exception 'dispute' using errcode='XX000';exception when raise_exception then null;end;
+ update private.pe_live_mp_events set needs_review=false;
+ perform public.pe_transfer_record(b,1764,'OP-001',img);
+ perform public.pe_transfer_record(b,1764,'OP-001',img);
+ begin perform public.pe_transfer_record(d,631,'OP-002',img);raise exception 'duplicate' using errcode='XX000';exception when raise_exception then null;end;
+ if (select count(*) from private.pe_transfer)<>1 then raise exception 'double';end if;
+ perform set_config('app.profile','rider',true);
+ perform set_config('app.actor',driver::text,true);
+ if jsonb_array_length(public.pe_my_batches())<>1 then raise exception 'privacy';end if;
+ begin perform public.pe_transfer_receipt(b); raise exception 'leak';exception when insufficient_privilege then null;end;
+end $$;
+rollback;
+select 'Weekly batches passed';
 \i /rollback/produccion_20261221.sql
 do $verify$
 begin
