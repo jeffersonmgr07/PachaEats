@@ -191,6 +191,108 @@ begin
 end $$;
 rollback;
 select 'Weekly batches passed';
+create role service_role;
+alter table private.pe_live_attempts add request_id uuid,add snapshot jsonb,alter column created_at set default now(),alter column id set default gen_random_uuid(),alter column state set default 'claimed';
+alter table private.pe_orders_qa add delivery_mode text,add delivery_pin text;
+alter table public.pe_businesses add name text,add status text,add public_address text,add district text,add pickup_lat numeric,add pickup_lng numeric,add delivery_mode text;
+alter table private.pe_customer_details_qa add whatsapp_country text;
+alter table public.pe_products add name text,add available boolean,add price_cents int,add option_groups jsonb;
+create table public.pe_shared_extras(id uuid,label text,available boolean,price_cents int,business_id uuid,scope text,product_ids uuid[]);
+create table public.pe_addresses(id uuid,user_id uuid,label text,address text,reference text,district text,latitude numeric,longitude numeric);
+create table private.pe_checkout_qa_reservations(customer_id uuid,request_id uuid,order_id uuid,paid_at timestamptz,business_id uuid,total_cents bigint);
+create table private.pe_izipay_cart_qa_reservations(like private.pe_checkout_qa_reservations);
+create view public.pe_business_open_state as select id,true is_open_now from public.pe_businesses;
+create function private.pe_valid_whatsapp_qa(text,text) returns boolean language sql as $$select true$$;
+create function private.pe_generate_pin_qa() returns text language sql as $$select '1111'$$;
+create function public.pe_services_pilot() returns jsonb language sql as $$select jsonb_object_agg(id::text,'{"pickup":true,"delivery":true}'::jsonb) from public.pe_businesses$$;
+create function public.pe_quote_delivery_qa(uuid,uuid) returns jsonb language sql as $$select '{"status":"estimated","fee_cents":690,"is_open":true,"delivery_configured":true}'::jsonb$$;
+CREATE OR REPLACE FUNCTION public.pe_live_claim(p_customer uuid, p_business uuid, p_request uuid, p_method text, p_cents bigint, p_snapshot jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare r private.pe_live_attempts%rowtype;
+begin
+ perform pg_advisory_xact_lock(hashtextextended(p_customer::text,0));
+ select * into r from private.pe_live_attempts where customer_id=p_customer
+   and (request_id=p_request or state in ('claimed','pending','credited','review'))
+   order by (request_id=p_request) desc limit 1 for update;
+ if found then
+   return jsonb_build_object('id',r.id,'method',r.method,'state',r.state,'start',false,'order',r.order_id);
+ end if;
+ insert into private.pe_live_attempts(customer_id,business_id,request_id,method,cents,snapshot)
+ values(p_customer,p_business,p_request,p_method,p_cents,p_snapshot) returning * into r;
+ return jsonb_build_object('id',r.id,'method',r.method,'state',r.state,'start',true);
+end $function$
+;
+CREATE OR REPLACE FUNCTION private.pe_price_line_qa(p_business uuid, p_line jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare p public.pe_products%rowtype; g jsonb; o jsonb; x text; ids text[]; opts jsonb:='[]'; n int; qty int; extra bigint:=0; e public.pe_shared_extras%rowtype; found_ids text[]:='{}';
+begin
+ if jsonb_typeof(p_line) is distinct from 'object' or coalesce(p_line->>'qty','') !~ '^[1-9][0-9]?$' or jsonb_typeof(p_line->'extraIds') is distinct from 'array' then raise exception 'Cantidad u opciones inválidas';end if;
+ qty=(p_line->>'qty')::int;
+ if jsonb_array_length(p_line->'extraIds')>100 then raise exception 'Demasiadas opciones';end if;
+ select coalesce(array_agg(value),'{}') into ids from jsonb_array_elements_text(p_line->'extraIds');
+ if (select count(distinct v) from unnest(ids) v)<>cardinality(ids) then raise exception 'Opciones duplicadas';end if;
+ select * into p from public.pe_products where id=(p_line->>'id')::uuid and business_id=p_business and available and (category_id is null or exists(select 1 from public.pe_categories c where c.id=category_id and c.active));
+ if not found then raise exception 'Plato no disponible';end if;
+ for g in select value from jsonb_array_elements(p.option_groups) loop
+ n=0;
+ for o in select value from jsonb_array_elements(g->'options') loop
+ if (o->>'id')=any(ids) then n=n+1;extra=extra+(o->>'price_cents')::int;found_ids=array_append(found_ids,o->>'id');opts=opts||jsonb_build_array(jsonb_build_object('label',(g->>'label')||': '||(o->>'label'),'price_cents',(o->>'price_cents')::int));end if;
+ end loop;
+ if n<(g->>'min')::int or n>(g->>'max')::int then raise exception 'Completa las opciones obligatorias';end if;
+ end loop;
+ foreach x in array ids loop
+ if x=any(found_ids) then continue;end if;
+ if x !~ '^[0-9a-fA-F-]{36}$' then raise exception 'Opción no disponible';end if;
+ select * into e from public.pe_shared_extras where id=x::uuid and business_id=p_business and available and (scope='all' or (scope='selected' and p.id=any(product_ids)));
+ if not found then raise exception 'Complemento no disponible';end if;
+ extra=extra+e.price_cents;opts=opts||jsonb_build_array(jsonb_build_object('label',e.label,'price_cents',e.price_cents));
+ end loop;
+ return jsonb_build_object('id',p.id,'name',p.name,'qty',qty,'unit_cents',p.price_cents+extra,'line_cents',(p.price_cents+extra)*qty,'options',opts);
+end $function$
+;
+\i /migrations/20261221223000_pe_carrito_yape.sql
+create trigger guard_order before insert on private.pe_orders_qa for each row execute function private.pe_checkout_qa_guard();
+create trigger sync_order after insert or update on private.pe_live_mp_events for each row execute function private.pe_sync_live_pickup();
+begin;
+set local app.profile='customer';
+do $$
+declare buyer uuid:=gen_random_uuid();shop uuid:=gen_random_uuid();product uuid:=gen_random_uuid();addr uuid:=gen_random_uuid();req uuid:=gen_random_uuid();lines jsonb;nonce uuid;claim jsonb;attempt uuid;
+begin
+ perform set_config('app.actor',buyer::text,true);
+ insert into public.pe_businesses(id,name,status,delivery_mode) values(shop,'Local','active','platform');
+ insert into private.pe_customer_details_qa(user_id,whatsapp) values(buyer,'+51900000001');
+ insert into public.pe_addresses(id,user_id) values(addr,buyer);
+ insert into public.pe_products(id,business_id,name,available,price_cents,option_groups) values(product,shop,'Plato',true,1000,'[{"min":1,"max":1,"label":"Sabor","options":[{"label":"Extra","id":"one","price_cents":125}]}]');
+ lines:=jsonb_build_array(jsonb_build_object('id',product,'qty',2,'extraIds',jsonb_build_array('one')));
+ begin perform public.pe_cart_quote(shop,addr,lines,req,2250,'+51900000001');raise exception 'fee bypass' using errcode='XX000';exception when raise_exception then null;end;
+ begin perform public.pe_cart_quote(shop,addr,jsonb_set(lines,'{0,extraIds}','[]'),req,2690,'+51900000001');raise exception 'option bypass' using errcode='XX000';exception when raise_exception then null;end;
+ nonce:=public.pe_cart_quote(shop,addr,lines,req,2940,'+51900000001');
+ claim:=public.pe_claim_yape_cart(buyer,req,nonce);
+ if claim->>'cents' is distinct from '2940' or claim->>'start' is distinct from 'true' then raise exception 'amount';end if;
+ if public.pe_claim_yape_cart(buyer,req,nonce)->>'start' is distinct from 'false' then raise exception 'duplicate';end if;
+ attempt:=(claim->>'id')::uuid;
+ insert into private.pe_live_mp_events values('order2',attempt,false,false,'processing','seller','pmt2',2940);
+ if exists(select from private.pe_orders_qa where request_id=req) then raise exception 'early order';end if;
+ update private.pe_live_mp_events set credited=true,provider_state='processed' where external_ref=attempt;
+ update private.pe_live_mp_events set credited=true where external_ref=attempt;
+ if (select count(*) from private.pe_orders_qa where request_id=req and delivery_cents=690 and subtotal_cents=2250 and fulfillment='platform')<>1 then raise exception 'bad delivery';end if;
+ req:=gen_random_uuid();
+ nonce:=public.pe_cart_quote(shop,'00000000-0000-4000-8000-000000000000',lines,req,2250,null);
+ claim:=public.pe_claim_yape_cart(buyer,req,nonce);
+ insert into private.pe_live_mp_events values('order3',(claim->>'id')::uuid,true,false,'processed','seller','pmt3',2250);
+ if (select count(*) from private.pe_orders_qa where request_id=req and delivery_cents=0 and subtotal_cents=2250 and fulfillment='own')<>1 then raise exception 'bad pickup';end if;
+end $$;
+rollback;
+\i /rollback/carrito_yape.sql
+select 'Yape cart passed';
 \i /rollback/produccion_20261221.sql
 do $verify$
 begin
