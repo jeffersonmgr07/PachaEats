@@ -1,0 +1,27 @@
+name: Pruebas aisladas de PostgreSQL
+on:
+  push:
+    branches: [feature/produccion-politicas-20261221]
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Probar categorías con dos comercios ficticios
+        run: |
+          set -euo pipefail
+          docker run --detach --name pe-local --network none --env POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+          for i in {1..30}; do
+            if docker exec pe-local pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 2
+          done
+          python3 tests/catalogo_temporal.py | docker exec -i pe-local psql -X -v ON_ERROR_STOP=1 -U postgres
+          if test -f tests/servidor-aislado.sql; then
+            docker cp supabase/migrations pe-local:/migrations
+            docker exec -i pe-local psql -X -v ON_ERROR_STOP=1 -U postgres < tests/servidor-aislado.sql
+          fi
