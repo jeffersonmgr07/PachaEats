@@ -21,7 +21,7 @@ export async function signedOrder(req,secret,now=Date.now()){
 }
 
 export function evidence(o,id,seller){
- if (!provider.test(id)||o?.id!==id||o.live_mode!==true||o.type!=='online'||o.currency!=='PEN'||
+ if (!provider.test(id)||o?.id!==id||!(o.live_mode===true||(o.live_mode===undefined&&o.country_code==='PER'&&String(o.integration_data?.application_id)==='1773989468549174'))||o.type!=='online'||o.currency!=='PEN'||
      String(o.user_id)!==seller||o.processing_mode!=='automatic'||
      !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(o.external_reference)||
      !/^\d{1,8}\.\d{2}$/.test(o.total_amount))return null;
