@@ -105,3 +105,15 @@ begin
  if public.pe_admin_weekly_review('2020-12-28')<>'[]'::jsonb then raise exception 'cursor';end if;
 end $test$;
 select 'Weekly review passed' as result;
+\i /rollback/produccion_20261221.sql
+do $verify$
+begin
+ if (select count(*) from private.pe_category_initialization)<>1 or
+    (select count(*) from private.pe_finance_qa)<>3 or
+    (select count(*) from private.pe_policies_qa)<>1 or
+    (select count(*) from public.pe_products)<>1 or
+    to_regprocedure('public.pe_admin_weekly_review(date)') is not null then
+  raise exception 'rollback verification failed';
+ end if;
+end $verify$;
+select 'Rollback passed' as result;
