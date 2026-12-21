@@ -14,7 +14,7 @@ Se cuenta una observación completa por número y un criterio adicional para el 
 
 |Fase|Con cambios parciales|Pendiente de completar o verificar|Cierre integral|
 |---|---|---|---|
-|A|6, 7, 15, 16, 17, 19, 24, 25, 34, 45, 46, 47|4, 5, 8, 9, 10, 12, 13, 14, 18, 20, 21, 22, 35, 36, 37, 41, 42, 43, 44|0/31|
+|A|6, 7, 10, 12, 13, 14, 15, 16, 17, 19, 24, 25, 34, 45, 46, 47|4, 5, 8, 9, 18, 20, 21, 22, 35, 36, 37, 41, 42, 43, 44|0/31|
 |B|1, 2, 28|3, 23, 26, 27, 29, 30, 31, 38, 48|0/12|
 |C|Ninguno|11, 32, 33, 39, 40 y cobros transversales|0/5|
 |D|Generador y control de APK|Publicación, actualización y PWA de los cuatro roles|0/1|
@@ -25,6 +25,15 @@ F1 pendiente de cotejar configuración efectiva de compilación con identificado
 
 Ejecutar node --test tests/produccion-pedidos.cjs tests/produccion-portal.mjs y python tests/test_produccion_apk.py. Pasaron seis pruebas Node y una Python con datos locales. La verificación visual requiere Playwright y CHROME configurado para node tests/produccion-movil.cjs. El navegador local no arrancó. Pendientes dispositivos, permisos, sesiones y avisos en segundo plano.
 
-El generador queda aislado de la publicación. Con Python 3.11, aapt y apksigner, ejecutar python scripts/verificar-apk.py entradas.json > verificadas.json y luego node scripts/portal-produccion.mjs verificadas.json salida.html. Entradas contiene credit y records con role, previousApk, downloadedApk, expectedCertificate, sha256, versionCode, version, url, publishedAt UTC, channel, draft y prerelease. Obtener huellas desde fuentes independientes de confianza. Usar el instalador descargado y la versión previa de cada rol. El generador acepta previous con registros verificados de respaldo. Falta conectar la obtención automática desde publicaciones estables y comprobar la instalación por rol. No sustituir las páginas actuales hasta validar las cuatro.
+El generador queda aislado de la publicación. Con Python 3.11, aapt y apksigner, ejecutar python scripts/verificar-apk.py entradas.json > verificadas.json y luego node scripts/portal-produccion.mjs verificadas.json salida.html. La autoría fija es Pacha Eats SAC y el contacto es contact@pachaeats.com. Entradas contiene records con role, previousApk, downloadedApk, expectedCertificate, sha256, versionCode, version, url, publishedAt UTC, channel, draft y prerelease. Obtener huellas desde fuentes independientes de confianza. Usar el instalador descargado y la versión previa de cada rol. El generador acepta previous con registros verificados de respaldo. Falta conectar la obtención automática desde publicaciones estables y comprobar la instalación por rol. No sustituir las páginas actuales hasta validar las cuatro.
 
 Base de aplicaciones de1271d8. Servidor 28aea538 y portal 8cce5719 permanecen separados. Para descartar esta entrega basta conservar las ramas originales. Antes de desplegar guardar artefactos anteriores, verificar respaldo y restauración, comparar nuevamente las ramas y probar la actualización sin perder sesiones. No se ejecutaron migraciones.
+
+## Segunda entrega · catálogo y portal
+
+- Clientes. Se excluyen locales sin productos disponibles y categorías vacías, ocultas o de otro local. El menú respeta el orden de categorías.
+- Restaurantes y comercios. Mi carta para restaurantes y Mi catálogo para mercados y farmacias. Al iniciar el catálogo se proponen familias según rubro y especialidades combinadas. En Categorías usar Subir, Bajar o Eliminar. Si hay productos se requiere una categoría de destino activa del mismo establecimiento. Los grupos generales heredados se mantienen cuando tienen productos.
+- Repartidores. Estrellas amarillas e insignias en español. Los códigos internos de los niveles se conservan.
+- Administración. No habilitar la aplicación nueva sin validar antes la migración 20261221143000_pe_catalog_by_store.sql en la rama de servidor. Confirmar que el usuario de un local no puede gestionar otro, que se conservan productos y que el segundo inicio no recupera categorías eliminadas. Una categoría de farmacia no autoriza la venta de productos restringidos.
+- Pruebas. Se repitieron diez pruebas de Node, incluyendo tests/produccion-catalogo.cjs, y una de Python. Las once pasaron con datos de prueba. La confirmación de la prueba SQL con tablas temporales caducó. Quedan pendientes esa prueba, la verificación con sesiones de dos locales y la comprobación visual. No se desplegaron cambios en producción.
+- Reversión. Mantener la aplicación anterior y conservar las categorías existentes. Si la migración ya estuviera instalada, suspender el acceso a la nueva función antes de retirar el cliente nuevo y conservar el registro de inicialización para evitar duplicados.
