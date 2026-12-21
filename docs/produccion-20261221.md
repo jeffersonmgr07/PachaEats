@@ -15,7 +15,7 @@ Se cuenta una observación completa por número y un criterio adicional para el 
 |Fase|Con cambios parciales|Pendiente de completar o verificar|Cierre integral|
 |---|---|---|---|
 |A|4, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24, 25, 34, 35, 36, 37, 42, 45, 46, 47|5, 9, 21, 22, 41, 43, 44|0/31|
-|B|1, 2, 23, 26, 27, 28|3, 29, 30, 31, 38, 48|0/12|
+|B|1, 2, 23, 26, 27, 28, 48|3, 29, 30, 31, 38|0/12|
 |C|11, 32, 33|39, 40 y cobros transversales|0/5|
 |D|Generador y control de APK|Publicación, actualización y PWA de los cuatro roles|0/1|
 
@@ -59,3 +59,13 @@ Se resolvieron los bloqueos del navegador y del ensayo de categorías con ejecut
 - Repartidor. En Configuración, permitir la ubicación precisa. Para revocarla, el interruptor abre los ajustes de Android y vuelve a comprobar el estado al regresar.
 - Para integrar el reporte se necesita pe_admin_weekly_review con acceso administrativo y segundo factor. Revertir primero la interfaz y retirar el permiso de ejecución de la función nueva si se necesita desactivar el informe. Conservar los registros de cobros, servicios y liquidaciones originales.
 - Pendientes críticos. Verificar respaldo y restauración de la base activa, integrar migraciones con sesiones reales, resolver la conciliación histórica, automatizar cierres y comprobantes, completar cobros generales y reparto, ejecutar pruebas físicas de los cuatro roles y verificar APK, PWA y portal antes de publicar.
+
+## Quinta entrega · contactos, recuperación de pagos y reversión
+
+- Clientes. Al reabrir el carrito, recuperar la conexión o regresar a la pantalla, se consulta el identificador local del intento de pago pendiente. El proceso de recuperación solo consulta el estado. Si se confirma, abre el pedido. Ante una respuesta inconclusa conserva el identificador. No se generalizó la oferta limitada ni se habilitaron tarjetas.
+- Comercios. Durante el recojo en local, los controles de contacto del cliente se habilitan desde un minuto después de Listo. Para reparto por la plataforma, se muestra el contacto del repartidor asignado mientras el pedido está listo.
+- Repartidores. Contactar al local antes de recoger y al cliente en camino. WhatsApp abre un borrador editable que incluye el código del pedido. El marcador requiere la acción del usuario. La aplicación consulta de nuevo el permiso antes de abrir una acción. La foto del repartidor y la apertura de aplicaciones en Android real siguen pendientes.
+- Servidor. Se incorporó pe_active_contact y se verificó la retirada del permiso al cambiar de repartidor, la cancelación, la prioridad del contacto temporal y el límite de 60 segundos. [Pruebas de seis migraciones y reversión](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50901548108). El ensayo usa tablas y sesiones ficticias y verifica que se conserven documentos, productos y registros financieros.
+- Instalación. La solicitud a Supabase para las primeras cinco migraciones caducó y se verificó que las funciones nuevas seguían ausentes. La sexta migración de contactos se incorporó después. El plan de reversión se encuentra en supabase/rollback/produccion_20261221.sql de la rama de servidor. Preparar copia de seguridad de la base activa antes de la instalación.
+- Pruebas locales. Pasaron 32 casos Node y uno Python. La validación de Android con aplicaciones externas y la conciliación desde el servidor tras cierre completo siguen pendientes. No ejecutar cobros para verificar estos controles.
+- [Validación de las aplicaciones](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50902037232). Pasaron la preparación de recursos móviles y las pruebas de Chrome de las cuatro aplicaciones.
