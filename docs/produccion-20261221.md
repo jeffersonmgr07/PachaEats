@@ -14,9 +14,9 @@ Se cuenta una observación completa por número y un criterio adicional para el 
 
 |Fase|Con cambios parciales|Pendiente de completar o verificar|Cierre integral|
 |---|---|---|---|
-|A|4, 6, 7, 10, 12, 13, 14, 15, 16, 17, 19, 24, 25, 34, 35, 36, 37, 45, 46, 47|5, 8, 9, 18, 20, 21, 22, 41, 42, 43, 44|0/31|
+|A|4, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24, 25, 34, 35, 36, 37, 42, 45, 46, 47|5, 9, 21, 22, 41, 43, 44|0/31|
 |B|1, 2, 23, 26, 27, 28|3, 29, 30, 31, 38, 48|0/12|
-|C|Ninguno|11, 32, 33, 39, 40 y cobros transversales|0/5|
+|C|11, 32, 33|39, 40 y cobros transversales|0/5|
 |D|Generador y control de APK|Publicación, actualización y PWA de los cuatro roles|0/1|
 
 F1 pendiente de cotejar configuración efectiva de compilación con identificadores comerciales. F2 servidor activo, dos políticas publicadas con aprobación y fecha, la función pública filtra por estado. Falta comprobar permisos, aprobación obligatoria y restauración. F3 y F4 cambios de interfaz y pedidos con pruebas aisladas. F5 sin prueba física de ubicación, reparto o reasignación. F6 conserva cobros limitados, sin transacciones nuevas. F7 bloqueada hasta verificar APK y web. Ninguna fase recertificada en producción.
@@ -47,3 +47,15 @@ Base de aplicaciones de1271d8. Servidor 28aea538 y portal 8cce5719 permanecen se
 - Servidor. Aplicar primero en un entorno aislado las migraciones pe_admin_period y pe_vehicle_profile, verificar sesiones por rol y segundo factor, revocaciones y cuentas anteriores. Las consultas de lectura internas del informe devolvieron dos entregados, S/ 6.00 en productos y S/ 0.00 en envío. No se instaló ninguna función. La confirmación de la prueba temporal de catálogo volvió a caducar.
 - Pruebas locales. Pasaron 22 casos Node y uno Python. Ejecutar node --test tests/produccion-{admin,catalogo,pedidos,solicitudes,vehiculo}.cjs tests/produccion-portal.mjs y python tests/test_produccion_apk.py. Pendientes la integración con las funciones, el diseño móvil y la verificación física.
 - Publicación. Conservar la versión anterior del portal y de las aplicaciones hasta completar y verificar el conjunto. Para revertir, volver al cliente anterior y retirar los permisos de las funciones nuevas sin eliminar registros de vehículos ni pedidos.
+
+## Cuarta entrega · 21 de diciembre de 2026
+
+Se resolvieron los bloqueos del navegador y del ensayo de categorías con ejecutores aislados en GitHub Actions. Las notas de intentos anteriores se mantienen como historial.
+
+- [Pruebas de interfaz y paquetes](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50895884627). Pasaron 25 casos Node y uno Python, la preparación de los recursos móviles de cuatro roles y las pruebas en Chrome de menús, filtros, pedidos y conciliación. Las sesiones y las respuestas del servidor se sustituyen por datos de prueba. Los paquetes preparados son recursos web, sin compilación ni firma APK.
+- [Pruebas de PostgreSQL 17](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50895248800). Se instalaron cinco migraciones en una instancia desechable con tablas ficticias. Se verificaron aislamiento y reasignación de categorías conservando los dos productos, aprobación documental, segundo factor, fecha de Lima, actualización de color, cambio de año ISO, importes y duplicados. Las dependencias preexistentes de autenticación y registro se simularon. No se modificó Supabase activo.
+- Administración. Liquidaciones permite filtrar, ver desglose y exportar la selección. Los registros con cobros confirmados y antecedentes de cierre simulado se apartan del neto ordinario y se muestran en revisión. La pantalla es de consulta. No admite registrar transferencias. El reporte no cambia la contabilidad anterior ni genera obligaciones.
+- Comercio. En Android, abrir Configuración del local para activar avisos y comprobar el sonido sin enviar un mensaje remoto. La reproducción local no confirma recepción con pantalla bloqueada.
+- Repartidor. En Configuración, permitir la ubicación precisa. Para revocarla, el interruptor abre los ajustes de Android y vuelve a comprobar el estado al regresar.
+- Para integrar el reporte se necesita pe_admin_weekly_review con acceso administrativo y segundo factor. Revertir primero la interfaz y retirar el permiso de ejecución de la función nueva si se necesita desactivar el informe. Conservar los registros de cobros, servicios y liquidaciones originales.
+- Pendientes críticos. Verificar respaldo y restauración de la base activa, integrar migraciones con sesiones reales, resolver la conciliación histórica, automatizar cierres y comprobantes, completar cobros generales y reparto, ejecutar pruebas físicas de los cuatro roles y verificar APK, PWA y portal antes de publicar.

@@ -70,5 +70,30 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.locator('.weekly').count(),0);
  assert.deepEqual(errors,[]);
  console.log('conciliación OK');
+ const settings=await browser.newPage({viewport:{width:320,height:640}});
+ const {soundSettings}=await import('../scripts/native-ui.mjs');
+ await settings.route('**/*',r=>r.fulfill({contentType:'text/html',body:fs.readFileSync('firebase/diagnostico.html','utf8').replace('__PE_ROLE__','rider').replace('__PE_SOUND__',soundSettings).replace(/<script\b[^>]*>[\s\S]*?<\/script>|<link[^>]+>/gi,'')}));
+ await settings.goto('https://pe.local/firebase-diagnostico.html');
+ settings.on('pageerror',e=>errors.push(e.message));
+ await settings.addStyleTag({path:'assets/css/settings-sound.css'});
+ await settings.evaluate(()=>{
+  window.PE_CONFIG={};window.allowed=false;window.opened=0;
+  window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',Plugins:{
+   PushNotifications:{checkPermissions:async()=>({receive:'denied'})},
+   RiderLocation:{checkLocationAccess:async()=>({granted:allowed}),requestLocationAccess:async()=>({granted:allowed=true}),openLocationSettings:async()=>{opened++}}
+  }};
+  window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user:{id:'r'}}}),onAuthStateChange:()=>{}},rpc:async key=>({data:key==='pe_my_role'?'rider':false})})};
+ });
+ await settings.addScriptTag({path:'assets/js/native-push-qa.js'});
+ const gps=settings.locator('#rider-location-enable');
+ await gps.click({timeout:3000});
+ assert(await gps.isChecked());
+ await gps.click();
+ assert(await gps.isChecked());
+ assert.equal(await settings.evaluate(()=>opened),1);
+ await settings.evaluate(()=>{allowed=false;dispatchEvent(new Event('focus'));});
+ assert(!await gps.isChecked());
+ assert.deepEqual(errors,[]);
+ console.log('Permisos de ubicación sincronizados con el adaptador Android de prueba');
  }finally{await browser.close()}
 })();
