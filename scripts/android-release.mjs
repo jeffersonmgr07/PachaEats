@@ -24,6 +24,11 @@ export function prepareCandidate(root,pilot=false){
  if(!pilot)writeFileSync(oauth,readFileSync(oauth,'utf8').replace(/(com\.pachaeats\.[a-z]+)\.qa/g,'$1'));
  const orders=join(dir,'pe-orders.js'),source=readFileSync(orders,'utf8');
  if(source.includes('pe_create_order_qa')||!source.includes('root.PECheckout.pay('))throw Error('Review checkout entry point');
+ if(!pilot && process.env.PE_MOBILE_ROLE==='customer'){
+  const live=readFileSync(join(dir,'pe-checkout.js'),'utf8');
+  if(!live.includes("invoke('pe-yape-cart'")||/pe-checkout-qa|pe-yape-orders|ORDTST/.test(live))throw Error('Check the production cart');
+  return;
+ }
  if(pilot && process.env.PE_YAPE_RELEASE==='1' && process.env.PE_MOBILE_ROLE==='customer'){
   if(!readFileSync(join(dir,'pe-checkout.js'),'utf8').includes("invoke('pe-yape-orders'"))throw Error('Missing live checkout');
   return;

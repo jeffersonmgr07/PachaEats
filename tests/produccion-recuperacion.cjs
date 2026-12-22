@@ -30,3 +30,15 @@ test('una respuesta anterior no borra un intento más reciente',async()=>{
  const {recover,data}=scenario(store=>{store.set(key,'next');return {state:'confirmed',order:'o1'}});
  assert.equal((await recover('customer')).state,'changed');assert.equal(data.get(key),'next');
 });
+test('carrito acepta complementos y separa el mínimo de los gastos de entrega',()=>{
+ const window={};const ctx={window};
+ vm.runInNewContext(source,ctx);
+ vm.runInNewContext(fs.readFileSync('assets/js/pe-orders.js','utf8'),ctx);
+ const s={restaurantId:'shop',cents:2250,lines:[{line:{qty:2,extraIds:['one']}}],count:2};
+ const q={status:'estimated',fee_cents:690,is_open:true,delivery_configured:true};
+ const valid=window.PEOrders.canSubmit;
+ assert(valid(s,q));assert(!valid({...s,cents:1999},q));
+ assert(!valid(s,{...q,is_open:false}));assert(!valid(s,{...q,fee_cents:0}));
+ assert(valid(s,{...q,pickup:true,fee_cents:0}));
+ assert(!valid(s,{...q,pickup:true}));
+});

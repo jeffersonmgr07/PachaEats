@@ -57,6 +57,12 @@ if(apk){
   if(!src.includes('versionCode 4')||!src.includes('1.0.0-pagos.4'))throw Error('Missing QA version');
   writeFileSync(p,src);
  }
+ if(release&&!process.argv.includes('--pilot')){
+  const file=join(nativeDir,'app','build.gradle');
+  const versioned=qaVersion(readFileSync(file,'utf8'),'11000');
+  if(!/versionName "1.0"/.test(versioned))throw Error('Check Android versionName');
+  writeFileSync(file,versioned.replace('versionName "1.0"','versionName "1.1.0"'));
+ }
  if(release&&process.argv.includes('--pilot')){
   const file=join(nativeDir,'app','build.gradle');
   const versioned=qaVersion(readFileSync(file,'utf8'),String(100+Number(process.env.GITHUB_RUN_NUMBER)));

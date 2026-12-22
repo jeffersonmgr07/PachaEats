@@ -1,27 +1,28 @@
 (function(){
 'use strict';
-const product='1d59cce1-5fb7-415d-ad92-adaa81aa5326',store='eaf03000-0000-4000-8000-000000000001';
-const eligible=s=>s?.restaurantId===store&&s.cents===300&&s.lines.length===1&&s.lines[0].line.id===product&&s.lines[0].line.qty===1;
+const eligible=s=>!!s?.restaurantId&&Number.isSafeInteger(s.cents)&&s.cents>=2000&&s.cents<=1000000&&Array.isArray(s.lines)&&s.lines.length>0&&s.lines.length<=50;
 const $=id=>document.getElementById(id);
 const note=t=>{$('order-feedback').textContent=t};
 let lock=false;
 async function api(body){
- const r=await PEBackend.client().functions.invoke('pe-yape-orders',{body});
+ const r=await PEBackend.client().functions.invoke('pe-yape-cart',{body});
  if(r.error||!r.data)throw Error('No pudimos conectar con el servicio de pagos.');
  return r.data;
 }
-function payForm(publicKey){
+function payForm(publicKey,cart){
+ const amount=(cart.p_expected/100).toFixed(2);
+ const service=cart.p_address==='00000000-0000-4000-8000-000000000000'?'Recojo en el local':'Entrega a domicilio';
  return new Promise(resolve=>{
  const d=document.createElement('dialog');
  d.style.cssText='border:0;padding:22px;border-radius:24px;width:min(89vw,400px);max-height:88dvh;overflow:auto;color:#251f20;box-sizing:border-box';
  d.innerHTML=`<style>dialog::backdrop{background:#0008}.yapeBox input,.yapeBox button{font:inherit;width:100%;padding:13px;border:1px solid #ddd;border-radius:14px;margin:6px 0 14px;box-sizing:border-box}.yapeBox input:focus{outline:2px solid #e21f0c}.yapeBox label{font-weight:600}</style>
  <form class="yapeBox"><button aria-label="Cerrar" type="button" style="float:right;border:none;background:#e21f0c;color:white;border-radius:50%;width:34px;height:34px;padding:0;font-size:22px">×</button>
- <h2 style="margin:5px 0">Yape</h2><p>Jijunas · Recojo en el local</p>
- <p>1 × Porción de papas fritas</p><strong style="font-size:22px">Total S/ 3.00</strong>
+ <h2 style="margin:5px 0">Yape</h2><p>${service}</p>
+ <strong style="font-size:22px">Total S/ ${amount}</strong>
  <p>Este pago es real. Genera el código de aprobación en Yape.</p>
  <label>Celular de Yape<input required type="tel" maxlength="9" inputmode="numeric" pattern="9[0-9]{8}" autocomplete="tel-national"></label>
  <label>Código de aprobación<input required type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></label>
- <div role="alert"></div><button type="submit" style="background:#e21f0c;color:white;font-weight:bold">Pagar S/ 3.00</button></form>`;
+ <div role="alert"></div><button type="submit" style="background:#e21f0c;color:white;font-weight:bold">Pagar S/ ${amount}</button></form>`;
  document.body.append(d);
  const [phone,otp]=d.querySelectorAll('input'),form=d.querySelector('form'),btn=form.querySelector('[type=submit]');
  let tokenizing=false,answer=null;
@@ -39,7 +40,7 @@ function payForm(publicKey){
     answer={token:r.id,phone:phoneNumber};d.close();
    }catch{
     form.querySelector('[role=alert]').textContent='No se validó el código. Revisa el celular y genera otro código en Yape.';
-    tokenizing=false;btn.disabled=false;btn.textContent='Pagar S/ 3.00';
+    tokenizing=false;btn.disabled=false;btn.textContent='Pagar S/ '+amount;
    }
  };
  d.showModal();
@@ -83,14 +84,17 @@ async function pay(payload,user){
    return null;
  };
  if(!request){
-  const cfg=await api({action:'config'});
-  if(!cfg.publicKey||cfg.state!=='ready')throw Error('El pago con Yape no está disponible para esta cuenta o el local está cerrado.');
+  const cart={...payload};
+  const next=crypto.randomUUID();
+  const cfg=await api({action:'config',cart,request:next});
+  if(!cfg.publicKey||cfg.state!=='ready'||cfg.cents!==cart.p_expected)throw Error('El pago con Yape no está disponible para este pedido. Revisa precios, dirección y horario del local.');
   if(!window.MercadoPago)throw Error('No se pudo cargar Yape. Verifica tu conexión.');
-  const values=await payForm(cfg.publicKey);if(!values){note('');return null}
-  request=crypto.randomUUID();localStorage.setItem(key,request);
+  const values=await payForm(cfg.publicKey,cart);if(!values){note('');return null}
+  if(localStorage.getItem(key))throw Error("Ya hay un pago en curso.");
+  request=next;localStorage.setItem(key,request);
   note('Confirmando el pago…');
   try{
-    const result=await api({action:'pay',request,...values});
+    const result=await api({action:'pay',request,cart,...values});
     if(result.state==='unavailable'){forget(key,request);note('No se inició el cobro. Revisa la disponibilidad del local.');return null}
     if(result.request&&result.request!==request&&localStorage.getItem(key)===request){request=result.request;localStorage.setItem(key,request)}
   }catch{note('Comprobando el resultado del pago…')}
