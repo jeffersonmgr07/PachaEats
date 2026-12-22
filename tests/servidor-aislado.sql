@@ -335,7 +335,7 @@ select 'Dispatch passed';
 alter table private.pe_orders_qa add pickup_snapshot jsonb;
 alter table private.pe_rider_ratings_qa add rider_id uuid;
 create function private.pe_owned_business_ids() returns setof uuid language sql as $$ select id from public.pe_businesses where owner_id=auth.uid() $$;
-\i /migrations/20261222051000_pe_ingresos_catalogo.sql
+\i /migrations/20261222045352_pe_ingresos_catalogo.sql
 begin;
 do $$
 declare shop uuid:=gen_random_uuid();driver uuid:=gen_random_uuid();
