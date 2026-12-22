@@ -1,3 +1,34 @@
+# Pacha Eats · Candidata 1.1.0 RC1 · 21 de diciembre de 2026, Lima
+
+Los APK se compilaron desde [2e2aea5](https://github.com/jeffersonmgr07/PachaEats/commit/2e2aea5798f65d0488b0d32509b8e390d4616134) con versión Android 11001, sin depuración. Cada instalador se firmó con su identidad original y se verificó con apksigner. El portal conserva Clientes 1.0.1.3 y Piloto 9 en los otros tres roles. RC1 se entrega por separado para pruebas físicas. No se ha publicado una versión comercial.
+
+## Evidencia
+
+- [Compilación de cuatro APK](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50975996693) y [comprobación de certificados anteriores](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50976266210).
+- [34 pruebas Node, control Python, preparación móvil y Chrome](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50975996683). Las pruebas de navegador usan usuarios y servicios simulados.
+- [Validación de PostgreSQL y Orders con respuestas ficticias](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50976103296). En Supabase se instalaron cierre semanal, carrito Yape, tarifas, reasignación, catálogo e ingresos. El servicio pe-yape-cart v1 comprueba la identidad mediante Auth, cotiza con la sesión del cliente y usa credenciales del servidor para reservar el intento. Tarjetas no habilitadas. Falta verificar un pedido comercial completo y el tratamiento operativo de cobros tardíos y pendientes sin conexión.
+- La comprobación de las 23:53 de Lima registró cuatro comercios de prueba, catálogo comercial vacío, dos servicios pagados en simulación y ningún servicio por liquidar. Los dos cobros Yape originales suman S/ 6.00 y se conservaron. Su neto de S/ 5.30 no se incorporó a la deuda real. No se ejecutaron transferencias ni reembolsos.
+- F1 y F2 tienen comprobaciones de identidad y permisos. Queda ensayar la restauración integral. F3 y F4 requieren comprobar toda la interfaz, soporte y alertas. F5 necesita pruebas en campo. F6 requiere validación comercial. F7 tiene cuatro candidatas firmadas y quedan instalación, PWA y publicación.
+ 
+## Operación por rol
+
+- Clientes. El mínimo de productos es S/ 20. El recojo no incluye envío. Ante una confirmación incierta, volver al carrito para consultar el mismo intento. No repetir el pago.
+- Comercios. Mis ingresos separa cobros verificados del historial de prueba. Revisar el desglose y el comprobante de la semana. Antes de abrir pedidos se necesita un comercio real aprobado con productos disponibles y servicio configurado.
+- Repartidores. Al renunciar antes del recojo se reinicia la búsqueda y cambia el PIN. Después del recojo se mantiene la asignación. Informar a Administración ante un problema de custodia.
+- Administración. En Tarifas y cobertura se puede mantener el importe fijo o elegir tramos iniciados o proporcionales. Rige S/ 6.90 fijo con radio de 5 km. Los 3 km incluidos y S/ 1 adicional no se aplican mientras siga la modalidad fija. En Liquidaciones registrar solo una transferencia efectivamente realizada, con número de operación e imagen. La tarea comprueba cada hora si procede cerrar desde el lunes a la 1 a. m. de Lima, con pago previsto para el martes. Falta verificar notificación al beneficiario.
+- Verificación antes de publicar. Actualizar las versiones anteriores en dos tamaños de Android. Confirmar acceso, GPS y alertas con pantalla bloqueada y app cerrada. Verificar ambos recorridos, primera asignación y sustitución, apertura de mapa y contactos, anulación y revocación de datos. Verificar recuperación de sesión, instalación web y los enlaces de cada rol. No utilizar los establecimientos de prueba para un cobro real.
+
+## SHA-256 de los candidatos firmados
+
+- dae000ea00ea0713247c6d94c18d5157b9560789693f496a6897c9f9de86f8a9  PachaEats-Administracion-1.1.0-RC1.apk
+- b8e30f8548396092f9dd37db68f6558d47d0ec44af17ad2b13660e2bcc2f79fa  PachaEats-Clientes-1.1.0-RC1.apk
+- 091d47faedbb3db6e60cb83ce0f07f9cd5a392f9d7b7ca4cbbbfe4340a206013  PachaEats-Repartidores-1.1.0-RC1.apk
+- 2f61c937995c23b1d048537ef155d43b9edb1b6a6fc71ec471739db81f59d597  PachaEats-Restaurantes-1.1.0-RC1.apk
+
+## Historial anterior al cierre de RC1
+
+Los apartados siguientes registran estados intermedios. Prevalece la verificación de RC1 descrita arriba.
+
 # Pacha Eats · 21 de diciembre de 2026 · Lima
 
 ## Estado actualizado · Supabase activo
@@ -26,8 +57,8 @@ Se cuenta una observación completa por número y un criterio adicional para el 
 |---|---|---|---|
 |A|4, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24, 25, 34, 35, 36, 37, 42, 45, 46, 47|5, 9, 21, 22, 41, 43, 44|0/31|
 |B|1, 2, 23, 26, 27, 28, 48|3, 29, 30, 31, 38|0/12|
-|C|11, 32, 33|39, 40 y cobros transversales|0/5|
-|D|Generador y control de APK|Publicación, actualización y PWA de los cuatro roles|0/1|
+|C|11, 32, 33, 39, 40|Validación comercial, notificaciones y cobros transversales|0/5|
+|D|Generador, compilación y firma de cuatro APK|Publicación, actualización y PWA de los cuatro roles|0/1|
 
 F1 pendiente de cotejar configuración efectiva de compilación con identificadores comerciales. F2 servidor activo, dos políticas publicadas con aprobación y fecha, la función pública filtra por estado. Falta comprobar permisos, aprobación obligatoria y restauración. F3 y F4 cambios de interfaz y pedidos con pruebas aisladas. F5 sin prueba física de ubicación, reparto o reasignación. F6 conserva cobros limitados, sin transacciones nuevas. F7 bloqueada hasta verificar APK y web. Ninguna fase recertificada en producción.
 
