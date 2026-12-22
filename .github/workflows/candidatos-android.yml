@@ -37,7 +37,13 @@ jobs:
           set -euo pipefail
           apk="dist/unsigned/pacha-eats-$PE_MOBILE_ROLE-unsigned.apk"
           "$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)" dump badging "$apk" >/tmp/identity
-          grep -F "package: name='com.pachaeats.$APP_PACKAGE' versionCode='11002' versionName='1.1.1'" /tmp/identity
+          version='1.1.1'; code=11002
+          if [ "$PE_MOBILE_ROLE" = merchant ]; then
+            version='1.1.2'; code=11003
+            unzip -p "$apk" assets/public/restaurantes/portal.html >/tmp/portal.html
+            grep -q 'pe-backend.js.*merchant.js.*native-push-qa.js' < <(tr -d '\n' </tmp/portal.html)
+          fi
+          grep -F "package: name='com.pachaeats.$APP_PACKAGE' versionCode='$code' versionName='$version'" /tmp/identity
           if grep -q application-debuggable /tmp/identity; then exit 1; fi
           if [ "$PE_MOBILE_ROLE" = customer ]; then
             unzip -p "$apk" assets/public/assets/js/pe-checkout.js >/tmp/checkout.js

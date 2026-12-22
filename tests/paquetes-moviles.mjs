@@ -15,6 +15,10 @@ for(const role of Object.keys(roles)){
  execFileSync(process.execPath,['--check','dist/mobile/assets/js/native-push-qa.js']);
  if(role==='merchant'){
   const html=read('restaurantes/portal.html');
+  assert.equal(html.match(/pe-backend[.]js/g)?.length,1);
+  assert(html.indexOf('pe-backend.js')<html.indexOf('merchant.js'));
+  assert(html.indexOf('merchant.js')<html.indexOf('native-push-qa.js'));
+  assert(read('assets/js/merchant.js').includes('db=window.PEBackend.client()'));
   assert(!html.includes('Configurar notificaciones ›'));
   assert.equal(html.match(/id="push-toggle"/g)?.length,1);
   assert.equal(html.match(/native-push-qa.js/g)?.length,1);

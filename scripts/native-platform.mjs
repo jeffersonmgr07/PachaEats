@@ -59,9 +59,9 @@ if(apk){
  }
  if(release&&!process.argv.includes('--pilot')){
   const file=join(nativeDir,'app','build.gradle');
-  const versioned=qaVersion(readFileSync(file,'utf8'),'11001');
+  const versioned=qaVersion(readFileSync(file,'utf8'),role==='merchant'?'11002':'11001');
   if(!/versionName "1.0"/.test(versioned))throw Error('Check Android versionName');
-  writeFileSync(file,versioned.replace('versionName "1.0"','versionName "1.1.1"'));
+  writeFileSync(file,versioned.replace('versionName "1.0"',role==='merchant'?'versionName "1.1.2"':'versionName "1.1.1"'));
  }
  if(release&&process.argv.includes('--pilot')){
   const file=join(nativeDir,'app','build.gradle');
