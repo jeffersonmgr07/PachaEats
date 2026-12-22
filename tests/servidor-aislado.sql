@@ -332,7 +332,29 @@ begin
 end $$;
 rollback;
 select 'Dispatch passed';
-\i /rollback/produccion_20261221.sql
+alter table private.pe_orders_qa add pickup_snapshot jsonb;
+alter table private.pe_rider_ratings_qa add rider_id uuid;
+create function private.pe_owned_business_ids() returns setof uuid language sql as $$ select id from public.pe_businesses where owner_id=auth.uid() $$;
+\i /migrations/20261222051000_pe_ingresos_catalogo.sql
+begin;
+do $$
+declare shop uuid:=gen_random_uuid();driver uuid:=gen_random_uuid();
+begin
+ insert into public.pe_businesses(id,owner_id,name,status) values(shop,auth.uid(),'Local','active');
+ insert into private.pe_merchant_applications_qa(business_id,review_status) values(shop,'approved');
+ if not(public.pe_live_services()?shop::text) then raise exception 'missing shop';end if;
+ insert into private.pe_test_shops(business_id) values(shop);
+ if public.pe_live_services()?shop::text then raise exception 'test shop visible';end if;
+ if public.pe_merchant_income(shop,'all')->>'paid_cents' is distinct from '0' then raise exception 'legacy';end if;
+ insert into private.pe_riders_qa(user_id,status) values(driver,'approved');
+ perform set_config('app.actor',driver::text,true);
+ perform set_config('app.profile','rider',true);
+ if public.pe_rider_income('all')->>'pending_cents' is distinct from '0' then raise exception 'debt';end if;
+ begin perform public.pe_merchant_income(shop,'all');raise exception 'access';exception when insufficient_privilege then null;end;
+end $$;
+rollback;
+\i /rollback/ingresos_catalogo.sql
+select 'Income tests passed';\i /rollback/produccion_20261221.sql
 do $verify$
 begin
  if (select count(*) from private.pe_category_initialization)<>1 or
