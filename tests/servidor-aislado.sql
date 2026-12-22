@@ -297,6 +297,41 @@ end $$;
 rollback;
 \i /rollback/carrito_yape.sql
 select 'Yape cart passed';
+create table public.pe_delivery_config_qa(id int primary key,enabled boolean,fee_cents int,radius_m int,rider_radius_m int,updated_at timestamptz);
+insert into public.pe_delivery_config_qa values(1,true,690,5000,7000,now());
+create table private.pe_admin_audit_qa(actor_id uuid, action text,reason text,details jsonb);
+create table private.pe_rider_declined_qa(order_id uuid,rider_id uuid,primary key(order_id,rider_id));
+create table private.pe_push_devices_qa(id uuid,user_id uuid);
+create table private.pe_rider_push_jobs_qa(order_id uuid,device_id uuid,finished_at timestamptz,next_at timestamptz,attempts int,sent_count int,last_result text,lease_id uuid,lease_until timestamptz);
+alter table private.pe_orders_qa add dispatch_restarted_at timestamptz,add rider_assigned_at timestamptz,add pickup_pin text,add pickup_pin_attempts int,add pickup_pin_reset_at timestamptz;
+create function private.pe_distance_m(numeric,numeric,numeric,numeric) returns double precision language sql as $$select 3500::float8$$;
+\i /migrations/20261222050500_pe_tarifas_reasignacion.sql
+begin;
+set local app.profile='superadmin';
+set local app.aal='aal2';
+do $$
+declare oid uuid; driver uuid:=gen_random_uuid();a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();
+begin
+ if public.pe_route_fee(3000,690,3000,100,'started')<>690 or public.pe_route_fee(3001,690,3000,100,'started')<>790
+ or public.pe_route_fee(3500,690,3000,100,'started')<>790 or public.pe_route_fee(4000,690,3000,100,'started')<>790
+ or public.pe_route_fee(5000,690,3000,100,'started')<>890 or public.pe_route_fee(3500,690,3000,100,'proportional')<>740 or public.pe_route_fee(5000,690,3000,100,'flat')<>690 then raise exception 'distance';end if;
+ perform public.pe_admin_route_qa(true,690,5000,7000,'Tarifa por distancia',3000,100,'started');
+ if (select count(*) from private.pe_admin_audit_qa)<>1 then raise exception 'audit';end if;
+ perform set_config('app.profile','customer',true);
+ insert into public.pe_addresses(id,user_id,latitude,longitude,district) values(a,auth.uid(),1,1,'Pachacámac');
+ insert into public.pe_businesses(id,status,district,delivery_mode,pickup_lat,pickup_lng) values(b,'active','Pachacámac','platform',2,2);
+ if public.pe_quote_delivery_qa(b,a)->>'fee_cents' is distinct from '790' then raise exception 'quote';end if;
+ begin perform public.pe_admin_route_qa(true,690,5000,7000,'Tarifa por distancia',3000,100,'started');raise exception 'authorization';exception when insufficient_privilege then null;end;
+ select id into oid from private.pe_orders_qa limit 1;
+ update private.pe_orders_qa set rider_id=driver,status='ready',fulfillment='platform',address_snapshot='{"service":"delivery"}',pickup_pin='1111' where id=oid;
+ update private.pe_orders_qa set rider_id=null where id=oid;
+ if not exists(select from private.pe_orders_qa where id=oid and pickup_pin<>'1111' and dispatch_restarted_at is not null)
+ or not exists(select from private.pe_rider_declined_qa where order_id=oid and rider_id=driver) then raise exception 'release';end if;
+ update private.pe_orders_qa set rider_id=driver,status='picked_up' where id=oid;
+ begin update private.pe_orders_qa set rider_id=null where id=oid;raise exception 'custody' using errcode='XX000';exception when raise_exception then null;end;
+end $$;
+rollback;
+select 'Dispatch passed';
 \i /rollback/produccion_20261221.sql
 do $verify$
 begin
