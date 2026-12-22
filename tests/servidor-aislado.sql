@@ -258,7 +258,7 @@ begin
  return jsonb_build_object('id',p.id,'name',p.name,'qty',qty,'unit_cents',p.price_cents+extra,'line_cents',(p.price_cents+extra)*qty,'options',opts);
 end $function$
 ;
-\i /migrations/20261221223000_pe_carrito_yape.sql
+\i /migrations/20261222044738_pe_carrito_yape.sql
 create trigger guard_order before insert on private.pe_orders_qa for each row execute function private.pe_checkout_qa_guard();
 create trigger sync_order after insert or update on private.pe_live_mp_events for each row execute function private.pe_sync_live_pickup();
 begin;
