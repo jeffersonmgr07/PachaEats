@@ -49,7 +49,7 @@ return jsonb_build_object('week_count',n,'rating',avg_stars,'rating_count',ratin
 revoke all on function public.pe_rider_income(text) from public,anon;
 grant execute on function public.pe_rider_income(text) to authenticated;
 create or replace function public.pe_cart_quote(p_business uuid,p_address uuid,p_lines jsonb,p_request uuid,p_expected bigint,p_phone text)
-returns uuid language plpgsql security definer set search_path='' as $
+returns uuid language plpgsql security definer set search_path='' as $$
 declare p_customer uuid:=auth.uid(); a public.pe_addresses%rowtype;b public.pe_businesses%rowtype; q jsonb; l jsonb; item jsonb;
  items jsonb:='[]';total bigint:=0; rid uuid:=gen_random_uuid();snap jsonb;
 begin
@@ -75,7 +75,7 @@ begin
   if (public.pe_services_pilot()->p_business::text->>'delivery')::boolean is not true then raise exception 'Sin repartidores disponibles';end if;
   select * into strict a from public.pe_addresses where id=p_address and user_id=p_customer;
   q:=public.pe_quote_delivery_qa(p_business,p_address);
-  if (q->>'fee_cents')::int not between 600 and 3000 or b.delivery_mode not in ('own','platform','mixed') or coalesce(p_phone,'') !~ '^[+][1-9][0-9]{6,14} then raise exception 'Invalid delivery';end if;
+  if (q->>'fee_cents')::int not between 600 and 3000 or b.delivery_mode not in ('own','platform','mixed') or coalesce(p_phone,'') !~ '^[+][1-9][0-9]{6,14}$' then raise exception 'Invalid delivery';end if;
  end if;
  if (q->>'status'='estimated' and (q->>'is_open')::boolean and (q->>'delivery_configured')::boolean and (q->>'fee_cents')::int>=0) is not true then raise exception 'Delivery unavailable';end if;
  for l in select value from jsonb_array_elements(p_lines) loop
@@ -90,7 +90,7 @@ begin
  case when snap#>>'{address,service}'='delivery' then p_phone end,clock_timestamp()+interval '30 seconds')
  on conflict(customer_id) do update set nonce=excluded.nonce,request_id=excluded.request_id,business_id=excluded.business_id,cents=excluded.cents,snapshot=excluded.snapshot,phone=excluded.phone,expires_at=excluded.expires_at;
  return rid;
-end $;
+end $$;
 revoke all on function public.pe_cart_quote(uuid,uuid,jsonb,uuid,bigint,text) from public,anon;
 grant execute on function public.pe_cart_quote(uuid,uuid,jsonb,uuid,bigint,text) to authenticated;
 commit;
