@@ -305,7 +305,7 @@ create table private.pe_push_devices_qa(id uuid,user_id uuid);
 create table private.pe_rider_push_jobs_qa(order_id uuid,device_id uuid,finished_at timestamptz,next_at timestamptz,attempts int,sent_count int,last_result text,lease_id uuid,lease_until timestamptz);
 alter table private.pe_orders_qa add dispatch_restarted_at timestamptz,add rider_assigned_at timestamptz,add pickup_pin text,add pickup_pin_attempts int,add pickup_pin_reset_at timestamptz;
 create function private.pe_distance_m(numeric,numeric,numeric,numeric) returns double precision language sql as $$select 3500::float8$$;
-\i /migrations/20261222050500_pe_tarifas_reasignacion.sql
+\i /migrations/20261222045112_pe_tarifas_reasignacion.sql
 begin;
 set local app.profile='superadmin';
 set local app.aal='aal2';
