@@ -14,7 +14,9 @@
     if(icons[provider])icon.innerHTML=icons[provider];else icon.textContent='♪';
     return icon;
   }
+  let audience;
   function mount({form,db,role,status}){
+    audience=role;
     if(!form||!db||!['customer','merchant','rider'].includes(role))return;
     if(form.previousElementSibling?.classList.contains('pe-social-auth'))return;
     const native=window.Capacitor?.isNativePlatform?.()===true;
@@ -61,6 +63,19 @@
       document.head.append(style);
     }
   }
-  async function complete(db,status){if(window.PENativeOAuth)await window.PENativeOAuth.complete(db,status);}
+  async function complete(db,status){
+    if(window.PENativeOAuth)await window.PENativeOAuth.complete(db,status);
+    // A welcome email must never block restoration of the Google session.
+    try{
+      const u=(await db.auth.getSession()).data?.session?.user;
+      if(!audience||u?.app_metadata?.provider!=='google'||Date.now()-Date.parse(u.created_at)>43200000)return;
+      const key='pe_welcome_'+u.id;
+      if(localStorage.getItem(key))return;
+      const send=db.functions.invoke('pe-google-welcome',{body:{audience}}).then(r=>{
+        if(!r.error&&r.data?.sent)localStorage.setItem(key,'1');
+      });
+      await Promise.race([send,new Promise(resolve=>setTimeout(resolve,1800))]);
+    }catch{}
+  }
   window.PESocialAuth=Object.freeze({mount,complete});
 })();

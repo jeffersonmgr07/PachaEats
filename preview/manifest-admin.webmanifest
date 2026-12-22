@@ -2,7 +2,7 @@
   "id": "./app-admin",
   "name": "Pacha Eats Administración",
   "short_name": "PE Admin",
-  "description": "Pacha Eats · entorno de prueba",
+  "description": "Pacha Eats",
   "lang": "es-PE",
   "start_url": "./admin/portal.html",
   "scope": "./",

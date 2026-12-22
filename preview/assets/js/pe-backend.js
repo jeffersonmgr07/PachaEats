@@ -11,12 +11,15 @@
   function mapCatalog(businesses,categories,products,extras=[]){
     const active=businesses.filter(b=>b.status==='active');
     const cats=categories.filter(c=>c.active).sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'}));
-    const catById=new Map(cats.map(c=>[c.id,c.name]));
+    const catById=new Map(cats.map(c=>[c.id,c]));
     const ids=new Set(active.map(b=>b.id));
+    const stock=products.filter(p=>p.available===true&&ids.has(p.business_id)&&(!p.category_id||(catById.has(p.category_id)&&(!catById.get(p.category_id).business_id||catById.get(p.category_id).business_id===p.business_id)))&&Number.isSafeInteger(p.price_cents)&&p.price_cents>=0);
+    const stocked=new Set(stock.map(p=>p.business_id));
+    const used=new Set(stock.map(p=>p.category_id));
     return {
-      restaurants:active.map(b=>({id:b.id,slug:b.slug,name:b.name,category:b.category||'Comercio',address:b.public_address||'',district:b.district,isOpen:b.is_open===true,cover:safeImage(b.cover_url,'assets/img/banners/Banner1.png'),logo:safeImage(b.logo_url,'assets/img/logos/Logo1.png'),tags:[],deliveryFee:null,deliveryTime:null})),
-      categories:cats.map(c=>({name:c.name,filter:c.name,image:safeImage(c.image_url,'assets/img/logos/Logo1.png')})),
-      products:products.filter(p=>p.available===true&&ids.has(p.business_id)&&(!p.category_id||catById.has(p.category_id))&&Number.isSafeInteger(p.price_cents)&&p.price_cents>=0).map(p=>({id:p.id,restaurantId:p.business_id,name:p.name,category:catById.get(p.category_id)||'',description:p.description||'',price:p.price_cents/100,priceCents:p.price_cents,image:safeImage(p.image_url,'assets/img/logos/Logo1.png'),available:true,primeDeal:false,optionGroups:Array.isArray(p.option_groups)?p.option_groups:[],extras:extras.filter(e=>extraApplies(e,p)&&e.available===true&&Number.isSafeInteger(e.price_cents)&&e.price_cents>=0).map(e=>({id:e.id,label:e.label,priceCents:e.price_cents,available:true}))}))
+      restaurants:active.filter(b=>stocked.has(b.id)).map(b=>({id:b.id,slug:b.slug,name:b.name,category:b.category||'Comercio',address:b.public_address||'',district:b.district,isOpen:b.is_open===true,cover:safeImage(b.cover_url,'assets/img/banners/Banner1.png'),logo:safeImage(b.logo_url,'assets/img/logos/Logo1.png'),tags:[],deliveryFee:null,deliveryTime:null})),
+      categories:cats.filter(c=>used.has(c.id)).map(c=>({name:c.name,filter:c.name,image:safeImage(c.image_url,'assets/img/logos/Logo1.png')})),
+      products:stock.map(p=>({id:p.id,restaurantId:p.business_id,name:p.name,category:catById.get(p.category_id)?.name||'',categoryOrder:catById.get(p.category_id)?.sort_order??0,description:p.description||'',price:p.price_cents/100,priceCents:p.price_cents,image:safeImage(p.image_url,'assets/img/logos/Logo1.png'),available:true,primeDeal:false,optionGroups:Array.isArray(p.option_groups)?p.option_groups:[],extras:extras.filter(e=>extraApplies(e,p)&&e.available===true&&Number.isSafeInteger(e.price_cents)&&e.price_cents>=0).map(e=>({id:e.id,label:e.label,priceCents:e.price_cents,available:true}))}))
     };
   }
   if(typeof module!=='undefined'&&module.exports){module.exports={mapCatalog,safeImage,extraApplies};return;}
@@ -41,14 +44,32 @@
   async function loadCatalog(){
     const [b,c,p,e,h]=await Promise.all([
       readTable('pe_businesses','id,slug,name,category,public_address,district,logo_url,cover_url,status,is_open','id'),
-      readTable('pe_categories','id,slug,name,image_url,active,sort_order','id'),
+      readTable('pe_categories','id,slug,business_id,name,image_url,active,sort_order','id'),
       readTable('pe_products','id,business_id,category_id,name,description,price_cents,image_url,available,option_groups','id'),
       readTable('pe_shared_extras','id,business_id,label,price_cents,available,scope,product_ids','id'),
       readTable('pe_business_open_state','id,is_open_now','id')
     ]);
     c.sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'}));
     const hours=new Map(h.map(x=>[x.id,x.is_open_now===true]));
-    const rank=await client().rpc('pe_ranked_businesses_qa');if(!rank.error&&Array.isArray(rank.data)){const pos=new Map(rank.data.map((id,i)=>[id,i]));b.sort((a,z)=>(pos.get(a.id)??999999)-(pos.get(z.id)??999999));}return mapCatalog(b.map(x=>({...x,is_open:hours.get(x.id)===true})),c,p,e);
+    const rank=await client().rpc('pe_ranked_businesses_qa');if(!rank.error&&Array.isArray(rank.data)){const pos=new Map(rank.data.map((id,i)=>[id,i]));b.sort((a,z)=>(pos.get(a.id)??999999)-(pos.get(z.id)??999999));}const result=mapCatalog(b.map(x=>({...x,is_open:hours.get(x.id)===true})),c,p,e);
+    if(typeof location!=='undefined'&&/^\/(index.html|restaurantes.html|productos.html|restaurante.html|checkout.html|clientes\/favoritos.html)?$/.test(location.pathname.replace(/^\/preview\//,'/'))){
+     const {data,error}=await client().rpc('pe_live_services');
+     if(error||!data)throw Error('No se pudo comprobar la disponibilidad. Reintenta.');
+     result.services=data;
+     {
+      result.restaurants=result.restaurants.filter(r=>data[r.id]?.delivery||data[r.id]?.pickup);
+      const live=new Set(result.restaurants.map(r=>r.id));
+      result.allProducts=result.products;
+      result.products=result.products.filter(p=>live.has(p.restaurantId));
+      if(!location.pathname.endsWith('checkout.html')&&!Object.values(data).some(s=>s.delivery)){
+       const banner=document.createElement('p');banner.id='pickup-notice';banner.setAttribute('role','status');
+       banner.style.cssText='margin:12px;padding:14px;background:#fff2df;border-radius:14px;color:#71360a;font-weight:600';
+       banner.textContent=result.restaurants.length?'En estos momentos solo contamos con recojo local.':'Por ahora no hay comercios disponibles en esta zona.';
+       if(!document.getElementById(banner.id))(document.querySelector('main')||document.body).prepend(banner);
+      }
+     }
+    }
+    return result;
   }
   root.PEBackend=Object.freeze({live,client,loadCatalog});
 })(typeof window==='undefined'?globalThis:window);

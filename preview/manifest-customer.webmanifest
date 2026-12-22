@@ -2,7 +2,7 @@
   "id": "./app-customer",
   "name": "Pacha Eats",
   "short_name": "Pacha Eats",
-  "description": "Pacha Eats · entorno de prueba",
+  "description": "Pacha Eats",
   "lang": "es-PE",
   "start_url": "./index.html",
   "scope": "./",
