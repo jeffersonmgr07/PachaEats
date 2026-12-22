@@ -1,0 +1,68 @@
+name: Publicar Android 1.1.0
+on:
+  push:
+    branches: [feature/produccion-20261221]
+    paths: ['.github/workflows/publicar-android110.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GH_REPO: ${{ github.repository }}
+      BUILD: '50975996693'
+      SOURCE: '2e2aea5798f65d0488b0d32509b8e390d4616134'
+      TAG: android-1.1.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/android110
+      - name: Descargar compilación verificada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run view "$BUILD" --json conclusion,headSha | jq -e --arg sha "$SOURCE" '.conclusion=="success" and .headSha==$sha'
+          for role in merchant rider admin customer; do
+            gh run download "$BUILD" --name "candidato-$role" --dir unsigned
+          done
+      - name: Verificar firma, versión e identidad
+        run: |
+          set -euo pipefail
+          python3 .github/android110/assemble.py unsigned verified
+          cd verified
+          sha256sum -c SHA256SUMS.txt
+          tools=$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)")
+          while read -r app package cert; do
+            apk="PachaEats-$app-1.1.0-2026-12-22.apk"
+            "$tools/aapt" dump badging "$apk" >/tmp/info
+            grep -F "package: name='com.pachaeats.$package' versionCode='11001' versionName='1.1.0'" /tmp/info
+            if grep -q application-debuggable /tmp/info; then exit 1; fi
+            "$tools/apksigner" verify --verbose --print-certs "$apk" >/tmp/check
+            grep -F "certificate SHA-256 digest: $cert" /tmp/check
+          done <<'CERTS'
+          Clientes cliente 331c3558c0c67959b0961f2bcd722e9456bb3161b81a7da1995276fb37d68c54
+          Restaurantes restaurante 68568f0b604c062af162959a38aa69a84039d53f408ad0ce45e1f3e2fa084156
+          Repartidores repartidor 0b3496e1f37e5111bdb52648d38e5183a05fe40ea0d2e44c96a950483aeada4c
+          Administracion admin e883b1d8cf084aa58dc33f9bb4808704208c0d15613b30b31e42c5d1fa1d6a7b
+          CERTS
+      - name: Publicar las cuatro aplicaciones
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd verified
+          gh release create "$TAG" *.apk SHA256SUMS.txt --target "$SOURCE" --title "Pacha Eats · Android 1.1.0" --notes "Aplicaciones de Clientes, Restaurantes, Repartidores y Administración. La disponibilidad de pedidos depende de los comercios activos en tu zona. Contacto: contact@pachaeats.com."
+          gh release view "$TAG" --json publishedAt,isDraft,isPrerelease,url
+      - name: Descargar sin sesión y comprobar los cuatro archivos
+        run: |
+          set -euo pipefail
+          mkdir public
+          cd public
+          while read -r sum file; do
+            curl -fLsS --retry 5 --retry-all-errors "https://github.com/$GH_REPO/releases/download/$TAG/$file" -o "$file"
+          done < ../verified/SHA256SUMS.txt
+          sha256sum -c ../verified/SHA256SUMS.txt
