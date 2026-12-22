@@ -1,0 +1,53 @@
+name: Comprobar portal público 1.1.1
+on:
+  push:
+    branches: [feature/produccion-20261221]
+    paths: ['.github/workflows/validar-portal111.yml']
+permissions: {contents: read}
+jobs:
+  portal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - run: |
+          set -euo pipefail
+          for attempt in {1..24}; do
+            curl -fsSL --retry 2 'https://descargas.pachaeats.com/' -o portal.html
+            if grep -Fq 'android-1.1.1/' portal.html; then break; fi
+            grep -o '<title>[^<]*' portal.html | head -1 || true
+            sleep 9
+          done
+          python3 - <<'PY'
+          import re,hashlib,subprocess
+          from urllib.parse import urljoin
+          page=open('portal.html').read()
+          records=[["https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Clientes-1.1.1-2026-12-22.apk","9b6c86ff7d3d30419061dbf2e5eaef015433759ab29fa3a8f9655b0576f32c78"],["https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Restaurantes-1.1.1-2026-12-22.apk","79f2eeefafbeed805751c0d8ce4d18cc5d2c1aea2bc067b4b8a8ece88a0d92c6"],["https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Repartidores-1.1.1-2026-12-22.apk","de29f029db0ec7048b8334fa9afd80cb2cdd1b412e592ea5d4fc256330e2033b"],["https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Administracion-1.1.1-2026-12-22.apk","8eff598786753a6f77edeb2749d6969164cf81499adbd98e6d09da0ecd8b2efa"]]
+          assert page.count('<article>')==4 and 'Pacha Eats SAC' in page and 'contact@pachaeats.com' in page
+          base=re.search('<base href="([^"]+)"',page)[1]
+          assert base=='https://pachaeats.com/preview/'
+          for url,digest in records:
+              assert page.count(url)==1
+              data=subprocess.check_output(['curl','-fsSL','--retry','2',url])
+              assert hashlib.sha256(data).hexdigest()==digest
+              print('APK OK',url,len(data))
+          for url in set(re.findall('(?:href|src)="([^"]+)"',page)):
+              if url.startswith(('mailto:','https:')):continue
+              u=urljoin(base,url)
+              assert u.startswith(base)
+              data=subprocess.check_output(['curl','-fsSL','--retry','2',u])
+              assert len(data)>450
+              print('WEB OK',u,len(data))
+          PY
+          for path,marker in [('assets/js/pe-checkout.js','pe-yape-cart'),('assets/js/pe-backend.js','pe_live_services'),('assets/js/weekly-transfers.js','pe_transfer_receipt'),('assets/js/admin-qa.js','p_included')]:
+              data=subprocess.check_output(['curl','-fsSL','--retry','2',base+path]).decode()
+              assert marker in data,path
+              print('VERSION WEB OK',path)
+          import json
+          for role in ('customer','merchant','rider','admin'):
+              path='manifest-'+role+'.webmanifest'
+              m=json.loads(subprocess.check_output(['curl','-fsSL','--retry','2',base+path]))
+              start=urljoin(base,m['start_url'])
+              assert start.startswith(base)
+              html=subprocess.check_output(['curl','-fsSL','--retry','2',start]).decode()
+              assert path in html
+              print('PWA OK',role,start)
