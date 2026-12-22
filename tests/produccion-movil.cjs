@@ -121,5 +121,40 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.close();
  }
  console.log('Acceso a liquidaciones y confirmación externa por rol');
+ const promptPage=await browser.newPage();
+ const markup=addNativeSettings(fs.readFileSync('restaurantes/portal.html','utf8'),'merchant','restaurantes/portal.html');
+ assert(markup.indexOf('pe-backend.js')>=0&&markup.indexOf('pe-backend.js')<markup.indexOf('merchant.js'));
+ await promptPage.route('**/*',r=>r.fulfill({contentType:'text/html',body:markup.match(/<article class="settings-card pe-sound">[\s\S]*?<\/article>/)[0]}));
+ await promptPage.goto('https://localhost/restaurantes/portal.html?view=settings');
+ await promptPage.evaluate(()=>{
+  const handlers={};window.devices=[];window.granted=false;window.sysPermit=true;
+  window.PE_CONFIG={mode:'supabase',supabaseUrl:'https://example.invalid',supabasePublishableKey:'sb_publishable_mock'};
+  window.supabase={createClient:(url,key,opts)=>{
+   window.storageKey=opts.auth.storageKey;
+   return {auth:{getUser:async()=>({data:{user:{id:'merchant1'}}}),getSession:async()=>({data:{}}),onAuthStateChange:()=>{}},rpc:async(name,args)=>{
+    if(name==='pe_my_role')return {data:'merchant'};
+    if(name==='pe_push_device_qa'){devices.push(args);return {data:true}}
+    return {data:false};
+   }};
+  }};
+  window.PENativeOnboarding={show:async()=>false};
+  window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',Plugins:{PushNotifications:{
+    checkPermissions:async()=>({receive:granted?'granted':'prompt'}),
+    requestPermissions:async()=>({receive:(window.granted=sysPermit)?'granted':'denied'}),
+    addListener:async(k,cb)=>{handlers[k]=cb;return {remove:async()=>{}}},
+    register:async()=>handlers.registration({value:'mock-device'}),
+    unregister:async()=>{},removeAllDeliveredNotifications:async()=>{}
+  }}};
+ });
+ for(const f of ['pe-backend','native-push-qa'])await promptPage.addScriptTag({path:'assets/js/'+f+'.js'});
+ const toggle=promptPage.locator('#push-toggle');
+ await promptPage.waitForFunction(()=>!document.querySelector('#push-toggle').disabled,null,{timeout:4000});
+ assert.equal(await promptPage.evaluate(()=>storageKey),'pe_merchant_auth_v1');
+ await toggle.click();await promptPage.waitForFunction(()=>document.querySelector('#push-status').textContent.includes('activas'),null,{timeout:4000});
+ assert(await toggle.isChecked());assert.equal(await promptPage.evaluate(()=>devices[0].p_app_role),'merchant');
+ await toggle.click();assert(!await toggle.isChecked());assert(await promptPage.evaluate(()=>devices[1].p_disable));
+ await promptPage.evaluate(()=>{window.granted=false;window.sysPermit=false});
+ await toggle.click();assert(!await toggle.isChecked());assert.match(await promptPage.locator('#push-status').textContent(),/ajustes de Android/);
+ await promptPage.close();console.log('Restaurantes: activar, desactivar y denegar permiso en Android simulado');
  }finally{await browser.close()}
 })();
