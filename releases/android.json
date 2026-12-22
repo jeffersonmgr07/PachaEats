@@ -2,6 +2,56 @@
   "records": [
     {
       "role": "customer",
+      "version": "1.1.1",
+      "versionCode": 11002,
+      "publishedAt": "2026-12-22T07:25:17Z",
+      "channel": "production",
+      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Clientes-1.1.1-2026-12-22.apk",
+      "sha256": "9b6c86ff7d3d30419061dbf2e5eaef015433759ab29fa3a8f9655b0576f32c78",
+      "verified": true,
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "role": "merchant",
+      "version": "1.1.1",
+      "versionCode": 11002,
+      "publishedAt": "2026-12-22T07:25:17Z",
+      "channel": "production",
+      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Restaurantes-1.1.1-2026-12-22.apk",
+      "sha256": "79f2eeefafbeed805751c0d8ce4d18cc5d2c1aea2bc067b4b8a8ece88a0d92c6",
+      "verified": true,
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "role": "rider",
+      "version": "1.1.1",
+      "versionCode": 11002,
+      "publishedAt": "2026-12-22T07:25:17Z",
+      "channel": "production",
+      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Repartidores-1.1.1-2026-12-22.apk",
+      "sha256": "de29f029db0ec7048b8334fa9afd80cb2cdd1b412e592ea5d4fc256330e2033b",
+      "verified": true,
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "role": "admin",
+      "version": "1.1.1",
+      "versionCode": 11002,
+      "publishedAt": "2026-12-22T07:25:17Z",
+      "channel": "production",
+      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Administracion-1.1.1-2026-12-22.apk",
+      "sha256": "8eff598786753a6f77edeb2749d6969164cf81499adbd98e6d09da0ecd8b2efa",
+      "verified": true,
+      "draft": false,
+      "prerelease": false
+    }
+  ],
+  "previous": [
+    {
+      "role": "customer",
       "version": "1.1.0",
       "versionCode": 11001,
       "publishedAt": "2026-12-22T07:18:10Z",
