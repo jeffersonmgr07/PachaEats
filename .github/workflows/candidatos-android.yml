@@ -37,7 +37,7 @@ jobs:
           set -euo pipefail
           apk="dist/unsigned/pacha-eats-$PE_MOBILE_ROLE-unsigned.apk"
           "$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)" dump badging "$apk" >/tmp/identity
-          grep -F "package: name='com.pachaeats.$APP_PACKAGE' versionCode='11001' versionName='1.1.0'" /tmp/identity
+          grep -F "package: name='com.pachaeats.$APP_PACKAGE' versionCode='11002' versionName='1.1.1'" /tmp/identity
           if grep -q application-debuggable /tmp/identity; then exit 1; fi
           if [ "$PE_MOBILE_ROLE" = customer ]; then
             unzip -p "$apk" assets/public/assets/js/pe-checkout.js >/tmp/checkout.js

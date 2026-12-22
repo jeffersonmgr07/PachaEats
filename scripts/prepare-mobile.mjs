@@ -61,7 +61,7 @@ for(const name of pages.filter(p=>includePage(p,role))){const from=join(root,nam
 await cp(join(root,'assets'),join(dest,'assets'),{recursive:true,filter:path=>!/(^|[\\/])\.git([\\/]|$)/.test(path)});
 if(role!=='customer'){
 const target=app.entry.slice(1);
-await writeFile(join(dest,'index.html'),'<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url='+target+'"><link rel="manifest" href="'+app.manifest+'"><title>'+app.appName+'</title></head><body><a href="'+target+'">Abrir '+app.appName+'</a></body></html>');
+await writeFile(join(dest,'index.html'),'<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url='+target+'"><link rel="manifest" href="'+app.manifest+'"><title>'+app.appName.replace(/ QA$/,'')+'</title></head><body><a href="'+target+'">Abrir '+app.appName.replace(/ QA$/,'')+'</a></body></html>');
 }else{
 const file=join(dest,'index.html');let home=await readFile(file,'utf8');home=home.replace(/<section aria-labelledby="footer-partners">[\s\S]*?<\/section>/,'').replace(/<a href="descargas\.html">[\s\S]*?<\/a>/,'');await writeFile(file,home);
 }

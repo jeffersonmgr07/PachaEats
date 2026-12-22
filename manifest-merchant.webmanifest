@@ -2,7 +2,7 @@
   "id": "./app-merchant",
   "name": "Pacha Eats Restaurantes",
   "short_name": "PE Restaurantes",
-  "description": "Pacha Eats · entorno de prueba",
+  "description": "Pacha Eats",
   "lang": "es-PE",
   "start_url": "./restaurantes/portal.html",
   "scope": "./",

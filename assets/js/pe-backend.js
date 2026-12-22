@@ -52,7 +52,7 @@
     c.sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'}));
     const hours=new Map(h.map(x=>[x.id,x.is_open_now===true]));
     const rank=await client().rpc('pe_ranked_businesses_qa');if(!rank.error&&Array.isArray(rank.data)){const pos=new Map(rank.data.map((id,i)=>[id,i]));b.sort((a,z)=>(pos.get(a.id)??999999)-(pos.get(z.id)??999999));}const result=mapCatalog(b.map(x=>({...x,is_open:hours.get(x.id)===true})),c,p,e);
-    if(typeof location!=='undefined'&&/^\/(index.html|restaurantes.html|productos.html|restaurante.html|checkout.html|clientes\/favoritos.html)?$/.test(location.pathname)){
+    if(typeof location!=='undefined'&&/^\/(index.html|restaurantes.html|productos.html|restaurante.html|checkout.html|clientes\/favoritos.html)?$/.test(location.pathname.replace(/^\/preview\//,'/'))){
      const {data,error}=await client().rpc('pe_live_services');
      if(error||!data)throw Error('No se pudo comprobar la disponibilidad. Reintenta.');
      result.services=data;
