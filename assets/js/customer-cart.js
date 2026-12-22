@@ -33,7 +33,7 @@ async function delivery(s){$('delivery-card').hidden=true;const seq=++quoteSeq;o
  if(!s.count)return;
  try{
  const choice=$('service-choice'),note=$('service-note');
- const available=await PEBackend.client().rpc('pe_services_pilot');
+ const available=await PEBackend.client().rpc('pe_live_services');
  if(seq!==quoteSeq)return;
  if(available.error)throw available.error;
  const service=available.data[s.restaurantId]||{};

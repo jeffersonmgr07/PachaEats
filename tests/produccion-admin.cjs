@@ -29,3 +29,10 @@ test('alertas separadas, sin confundir reseña ausente con puntuación baja',()=
  assert.deepEqual(reviewReasons({merchant_stars:null,rider_stars:4}),[]);
  assert.equal(reviewReasons({pin_locked:true,payment_review:true,rider_stars:2}).length,3);
 });
+test('la tarifa respeta el límite dentro de la cobertura y el redondeo elegido',()=>{
+ const {validPrice}=require('../assets/js/admin-qa.js');
+ const c={fee:690,extra:100,included:3000,radius:5000,mode:'started'};
+ assert(validPrice(c));assert(!validPrice({...c,extra:1500}));
+ assert(validPrice({...c,extra:1500,mode:'flat'}));assert(!validPrice({...c,mode:'otro'}));
+ assert(validPrice({...c,extra:1500,radius:4500,mode:'proportional'}));
+});

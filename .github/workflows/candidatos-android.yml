@@ -2,7 +2,7 @@ name: Compilar cuatro candidatos Android
 on:
   push:
     branches: [feature/produccion-20261221]
-    paths: ['.github/workflows/candidatos-android.yml','scripts/native-platform.mjs','scripts/android-release.mjs','assets/js/pe-checkout.js']
+    paths: ['.github/workflows/candidatos-android.yml','scripts/native-platform.mjs','scripts/android-release.mjs','assets/js/pe-checkout.js','assets/js/admin-qa.js','assets/js/pe-backend.js','assets/js/weekly-transfers.js']
 permissions: {contents: read}
 jobs:
   build:

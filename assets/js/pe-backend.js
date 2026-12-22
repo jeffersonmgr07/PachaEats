@@ -53,18 +53,18 @@
     const hours=new Map(h.map(x=>[x.id,x.is_open_now===true]));
     const rank=await client().rpc('pe_ranked_businesses_qa');if(!rank.error&&Array.isArray(rank.data)){const pos=new Map(rank.data.map((id,i)=>[id,i]));b.sort((a,z)=>(pos.get(a.id)??999999)-(pos.get(z.id)??999999));}const result=mapCatalog(b.map(x=>({...x,is_open:hours.get(x.id)===true})),c,p,e);
     if(typeof location!=='undefined'&&/^\/(index.html|restaurantes.html|productos.html|restaurante.html|checkout.html|clientes\/favoritos.html)?$/.test(location.pathname)){
-     const {data,error}=await client().rpc('pe_services_pilot');
+     const {data,error}=await client().rpc('pe_live_services');
      if(error||!data)throw Error('No se pudo comprobar la disponibilidad. Reintenta.');
      result.services=data;
-     if(!location.pathname.endsWith('checkout.html')){
+     {
       result.restaurants=result.restaurants.filter(r=>data[r.id]?.delivery||data[r.id]?.pickup);
       const live=new Set(result.restaurants.map(r=>r.id));
       result.allProducts=result.products;
       result.products=result.products.filter(p=>live.has(p.restaurantId));
-      if(!Object.values(data).some(s=>s.delivery)){
+      if(!location.pathname.endsWith('checkout.html')&&!Object.values(data).some(s=>s.delivery)){
        const banner=document.createElement('p');banner.id='pickup-notice';banner.setAttribute('role','status');
        banner.style.cssText='margin:12px;padding:14px;background:#fff2df;border-radius:14px;color:#71360a;font-weight:600';
-       banner.textContent='⚠️ Por el momento, solo ofrecemos recojo en el local.';
+       banner.textContent=result.restaurants.length?'En estos momentos solo contamos con recojo local.':'Por ahora no hay comercios disponibles en esta zona.';
        if(!document.getElementById(banner.id))(document.querySelector('main')||document.body).prepend(banner);
       }
      }
