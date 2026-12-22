@@ -269,11 +269,15 @@ begin
  perform set_config('app.actor',buyer::text,true);
  insert into public.pe_businesses(id,name,status,delivery_mode) values(shop,'Local','active','platform');
  insert into private.pe_customer_details_qa(user_id,whatsapp) values(buyer,'+51900000001');
+ insert into private.pe_merchant_applications_qa(business_id,review_status) values(shop,'approved');
  insert into public.pe_addresses(id,user_id) values(addr,buyer);
  insert into public.pe_products(id,business_id,name,available,price_cents,option_groups) values(product,shop,'Plato',true,1000,'[{"min":1,"max":1,"label":"Sabor","options":[{"label":"Extra","id":"one","price_cents":125}]}]');
  lines:=jsonb_build_array(jsonb_build_object('id',product,'qty',2,'extraIds',jsonb_build_array('one')));
  begin perform public.pe_cart_quote(shop,addr,lines,req,2250,'+51900000001');raise exception 'fee bypass' using errcode='XX000';exception when raise_exception then null;end;
  begin perform public.pe_cart_quote(shop,addr,jsonb_set(lines,'{0,extraIds}','[]'),req,2690,'+51900000001');raise exception 'option bypass' using errcode='XX000';exception when raise_exception then null;end;
+ insert into private.pe_test_shops(business_id) values(shop);
+ begin perform public.pe_cart_quote(shop,addr,lines,req,2940,'+51900000001');raise exception 'test shop charged';exception when no_data_found then null;end;
+ delete from private.pe_test_shops where business_id=shop;
  nonce:=public.pe_cart_quote(shop,addr,lines,req,2940,'+51900000001');
  claim:=public.pe_claim_yape_cart(buyer,req,nonce);
  if claim->>'cents' is distinct from '2940' or claim->>'start' is distinct from 'true' then raise exception 'amount';end if;
