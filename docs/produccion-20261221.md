@@ -1,3 +1,21 @@
+# Pacha Eats · Distribución del 22 de diciembre de 2026
+
+La versión Android 1.1.1 (código 11002) se publicó a las 2:25 a. m. de Lima. Sustituye a la 1.1.0, publicada a las 2:18 a. m. La corrección retira advertencias incorrectas de simulación en pedidos e ingresos, actualiza la configuración de instalación y filtra el catálogo comercial bajo la ruta web /preview/.
+
+- [Portal](https://descargas.pachaeats.com/) · [Cuatro APK](https://github.com/jeffersonmgr07/PachaEats/releases/tag/android-1.1.1) · [Compilación](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50999366217) · [Validación de certificados y descargas](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50999867670).
+- [Aplicaciones web](https://github.com/jeffersonmgr07/PachaEats/commit/0560f5a50fb3fd69994ded9ea9bfb735658397a9) · [Prueba de navegación y manifiestos en Chrome](https://github.com/jeffersonmgr07/PachaEats/actions/runs/50999554106) · [Comprobación pública del portal](https://github.com/jeffersonmgr07/PachaEats/actions/runs/51000029970).
+- Actualizar sobre la versión instalada sin borrar datos. La firma de cada rol coincide con su certificado anterior. Ante una regresión, detener la distribución afectada y emitir una compilación correctiva con versión superior. La lista anterior se conserva en releases/android.json.
+- La publicación distribuye las aplicaciones. Los cuatro comercios existentes son de prueba. En la revisión posterior no había comercios disponibles, cobros pendientes ni transferencias registradas. No se activó el pago por tarjeta.
+- Faltan comprobaciones físicas de actualización, GPS, recepción de avisos con Android bloqueado y cerrado e instalación web en iPhone. Probar con un establecimiento real autorizado los recorridos de recojo y reparto, acreditación de Yape, notificación, conciliación y cierre. Solo el titular puede realizar operaciones monetarias.
+- Revisar antes de usar con datos reales los avisos de documentos y el Libro de Reclamaciones. Quedan pendientes las comprobaciones de soporte, incidentes y automatizaciones descritas en la matriz original. El historial siguiente contiene las condiciones de pruebas anteriores.
+
+## SHA-256 de los instaladores 1.1.1
+
+- [PachaEats-Clientes-1.1.1-2026-12-22.apk](https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Clientes-1.1.1-2026-12-22.apk) · 9b6c86ff7d3d30419061dbf2e5eaef015433759ab29fa3a8f9655b0576f32c78
+- [PachaEats-Restaurantes-1.1.1-2026-12-22.apk](https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Restaurantes-1.1.1-2026-12-22.apk) · 79f2eeefafbeed805751c0d8ce4d18cc5d2c1aea2bc067b4b8a8ece88a0d92c6
+- [PachaEats-Repartidores-1.1.1-2026-12-22.apk](https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Repartidores-1.1.1-2026-12-22.apk) · de29f029db0ec7048b8334fa9afd80cb2cdd1b412e592ea5d4fc256330e2033b
+- [PachaEats-Administracion-1.1.1-2026-12-22.apk](https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Administracion-1.1.1-2026-12-22.apk) · 8eff598786753a6f77edeb2749d6969164cf81499adbd98e6d09da0ecd8b2efa
+
 # Pacha Eats · Candidata 1.1.0 RC1 · 21 de diciembre de 2026, Lima
 
 Los APK se compilaron desde [2e2aea5](https://github.com/jeffersonmgr07/PachaEats/commit/2e2aea5798f65d0488b0d32509b8e390d4616134) con versión Android 11001, sin depuración. Cada instalador se firmó con su identidad original y se verificó con apksigner. El portal conserva Clientes 1.0.1.3 y Piloto 9 en los otros tres roles. RC1 se entrega por separado para pruebas físicas. No se ha publicado una versión comercial.
