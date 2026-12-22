@@ -1,0 +1,46 @@
+name: Comprobar las cuatro aplicaciones web
+on:
+  push:
+    branches: [feature/produccion-20261221]
+    paths: ['.github/workflows/comprobar-web111.yml']
+permissions: {contents: read}
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0560f5a50fb3fd69994ded9ea9bfb735658397a9
+          sparse-checkout: preview
+          persist-credentials: false
+      - run: |
+          python3 -m http.server 8133 --bind 127.0.0.1 >/tmp/http 2>&1 &
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROME="$(command -v google-chrome)" node <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']});
+            try{
+              const root='http://127.0.0.1:8133/preview/';
+              for(const [role,entry,suffix] of [['customer','index.html',''],['merchant','restaurantes/portal.html','-merchant'],['rider','repartidores/login.html','-rider'],['admin','admin/login.html','-admin']]){
+                const page=await browser.newPage({viewport:{width:360,height:740}});
+                const errors=[];
+                page.on('response',r=>{if(r.url().startsWith(root)&&r.status()===404&&/\.(css|js|webmanifest)(\?|$)/.test(r.url()))errors.push(r.url())});
+                await page.route('**/*',r=>r.request().url().startsWith(root)||r.request().url().startsWith('https://cdn.jsdelivr.net/')?r.continue():r.abort());
+                for(const url of [entry,'instalar'+suffix+'.html']){
+                  await page.goto(root+url,{waitUntil:'domcontentloaded',timeout:30000});
+                  const manifest=await page.locator('link[rel=manifest]').first().getAttribute('href',{timeout:4000});
+                  assert.equal(new URL(manifest,root+url).href,root+'manifest-'+role+'.webmanifest');
+                }
+                const m=JSON.parse(fs.readFileSync('preview/manifest-'+role+'.webmanifest'));
+                const start=new URL(m.start_url,root);
+                assert(fs.existsSync('.'+start.pathname));
+                console.log(role,start.pathname,errors);
+                assert.equal(errors.length,0);
+                await page.close();
+              }
+              assert(fs.readFileSync('preview/assets/js/pe-checkout.js','utf8').includes('pe-yape-cart'));
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1})
+          JS
