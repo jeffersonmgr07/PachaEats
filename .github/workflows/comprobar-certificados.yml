@@ -1,0 +1,27 @@
+name: Verificar certificados del portal vigente
+on:
+  push:
+    branches: [feature/produccion-20261221]
+    paths: ['.github/workflows/comprobar-certificados.yml']
+permissions: {contents: read}
+jobs:
+  certificates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1 | xargs dirname)
+          cp "$tools/lib/apksigner.jar" .
+          sha256sum apksigner.jar
+          for url in https://github.com/jeffersonmgr07/PachaEats/releases/download/clientes-yape-1.0.1.3/PachaEats-Clientes-1.0.1.3.apk https://github.com/jeffersonmgr07/PachaEats/releases/download/qa-2026.12.19-piloto-9/pacha-eats-merchant-qa.apk https://github.com/jeffersonmgr07/PachaEats/releases/download/qa-2026.12.19-piloto-9/pacha-eats-rider-qa.apk https://github.com/jeffersonmgr07/PachaEats/releases/download/qa-2026.12.19-piloto-9/pacha-eats-admin-qa.apk; do
+            curl -fsSL --retry 2 "$url" -o app.apk
+            "$tools/aapt" dump badging app.apk > info.txt
+            head -1 info.txt
+            "$tools/apksigner" verify --print-certs app.apk | grep 'certificate SHA-256'
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: herramienta-android
+          path: apksigner.jar
+          retention-days: 1
