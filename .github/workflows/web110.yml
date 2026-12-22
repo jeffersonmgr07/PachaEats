@@ -1,0 +1,52 @@
+name: Validar aplicaciones web 1.1.0
+on:
+  push:
+    branches: [feature/produccion-20261221]
+    paths: ['.github/workflows/web110.yml']
+permissions: {contents: read}
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 2e2aea5798f65d0488b0d32509b8e390d4616134
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 82f5cda72fec3661daca1e4de49748b1cf2a9db3
+          path: deployed
+      - name: Comparar archivos web y comprobar recursos
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,re,pathlib,subprocess
+          from urllib.parse import urljoin,urlparse
+          P=pathlib.Path
+          plan={}
+          def oid(p):
+              return subprocess.check_output(['git','hash-object',str(p)],text=True).strip()
+          pages=json.loads('['+P('scripts/prepare-mobile.mjs').read_text().split('const pages=[')[1].split('];')[0]+']')
+          files={P(x) for x in pages if x!='descargas.html'}
+          for p in P('assets').rglob('*'):
+              if p.is_file() and p.suffix in ['.css','.js'] and not p.name.startswith('native-'):
+                  files.add(p)
+          for p in sorted(files):
+              assert not p.is_symlink()
+              target=P('deployed/preview')/p
+              if target.exists() and p.read_bytes()==target.read_bytes():continue
+              plan[str(p)]=[oid(p),oid(target) if target.exists() else None,p.stat().st_size]
+              if p.suffix=='.html':
+                  for path in re.findall(r'(?:src|href)="([^"]+)"',p.read_text()):
+                      a=urlparse(urljoin('https://pachaeats.com/preview/'+str(p),path))
+                      if a.netloc!='pachaeats.com' or not a.path.endswith(('.js','.css','.webmanifest')):continue
+                      file=P(a.path.removeprefix('/preview/'))
+                      if file not in files and not (P('deployed/preview')/file).exists():print('MISSING',p,file)
+          P('plan.json').write_text(json.dumps(plan))
+          print('Different',len(plan))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-plan
+          path: plan.json
+          retention-days: 1
