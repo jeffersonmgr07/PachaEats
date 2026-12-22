@@ -37,7 +37,6 @@ jobs:
               data=subprocess.check_output(['curl','-fsSL','--retry','2',u])
               assert len(data)>450
               print('WEB OK',u,len(data))
-          PY
           for path,marker in [('assets/js/pe-checkout.js','pe-yape-cart'),('assets/js/pe-backend.js','pe_live_services'),('assets/js/weekly-transfers.js','pe_transfer_receipt'),('assets/js/admin-qa.js','p_included')]:
               data=subprocess.check_output(['curl','-fsSL','--retry','2',base+path]).decode()
               assert marker in data,path
@@ -51,3 +50,4 @@ jobs:
               html=subprocess.check_output(['curl','-fsSL','--retry','2',start]).decode()
               assert path in html
               print('PWA OK',role,start)
+          PY
