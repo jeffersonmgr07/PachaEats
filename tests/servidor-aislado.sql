@@ -366,7 +366,7 @@ begin
  insert into auth.sessions values(s,u,null);
  insert into private.pe_user_roles values(u,'customer');
  insert into private.pe_push_devices_qa(id,user_id,enabled,token,app_role,session_id,updated_at) values(gen_random_uuid(),u,true,'fake','customer',s,now());
- insert into private.pe_orders_qa(id,customer_id,status,address_snapshot) values(o,u,'preparing','{"service":"pickup"}');
+ select id into strict o from private.pe_orders_qa limit 1; update private.pe_orders_qa set customer_id=u,status='preparing',address_snapshot=jsonb_build_object('service','pickup') where id=o;
  update private.pe_orders_qa set status='ready' where id=o;
  update auth.sessions set not_after=now()-interval '1 day';
  if public.pe_notice_claim()<>'[]' then raise exception 'expired';end if;
