@@ -398,6 +398,109 @@ begin
 end $$;
 rollback;
 select 'Notices passed';
+-- Deployed support RPCs, disposable fixtures only.
+begin;
+create table private.pe_support_qa(id uuid primary key default gen_random_uuid(),customer_id uuid,order_id uuid,subject text,status text default 'open',created_at timestamptz default now(),updated_at timestamptz default now(),request_type text,category text);
+create table private.pe_support_messages_qa(id bigint generated always as identity,ticket_id uuid,sender text,body text,created_at timestamptz default clock_timestamp());
+create table private.pe_notifications_qa(user_id uuid,message text);
+CREATE OR REPLACE FUNCTION private.pe_support_create_qa(p_subject text, p_body text, p_order uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare u uuid:=auth.uid(); t uuid;
+begin
+if u is null or public.pe_my_role() is distinct from 'customer' then raise exception 'Acceso de cliente requerido' using errcode='42501';end if;
+if coalesce(char_length(btrim(p_subject)),0) not between 5 and 100 or coalesce(char_length(btrim(p_body)),0) not between 5 and 2000 then raise exception 'Completa asunto y mensaje';end if;
+if p_order is not null and not exists(select 1 from private.pe_orders_qa where id=p_order and customer_id=u) then raise exception 'Pedido no autorizado' using errcode='42501';end if;
+perform pg_advisory_xact_lock(hashtextextended(u::text,42));
+if (select count(*) from private.pe_support_qa where customer_id=u and created_at>now()-interval '1 hour')>=5 then raise exception 'Límite temporal de solicitudes';end if;
+insert into private.pe_support_qa(customer_id,order_id,subject) values(u,p_order,btrim(p_subject)) returning id into t;
+insert into private.pe_support_messages_qa(ticket_id,sender,body) values(t,'customer',btrim(p_body));return t;end $function$
+;
+CREATE OR REPLACE FUNCTION private.pe_support_list_qa(p_ticket uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare u uuid:=auth.uid(); role_name text:=public.pe_my_role();
+begin
+if u is null or coalesce(role_name,'') not in ('customer','superadmin') then raise exception 'Acceso no autorizado' using errcode='42501';end if;
+if p_ticket is null then return (select coalesce(jsonb_agg(to_jsonb(x) order by updated_at desc),'[]'::jsonb) from (select t.id,t.subject,t.status,t.order_id,t.created_at,t.updated_at,t.request_type,t.category,case when role_name='superadmin' then p.display_name else null end as customer_name from private.pe_support_qa t join public.pe_profiles p on p.id=t.customer_id where role_name='superadmin' or t.customer_id=u order by t.updated_at desc limit 100)x);end if;
+if not exists(select 1 from private.pe_support_qa t where t.id=p_ticket and (role_name='superadmin' or t.customer_id=u)) then raise exception 'Solicitud no disponible' using errcode='42501';end if;
+return jsonb_build_object('ticket',(select to_jsonb(t)-'customer_id' from private.pe_support_qa t where id=p_ticket),'messages',(select coalesce(jsonb_agg(to_jsonb(m)-'ticket_id' order by created_at,id),'[]'::jsonb) from private.pe_support_messages_qa m where ticket_id=p_ticket));end $function$
+;
+CREATE OR REPLACE FUNCTION private.pe_support_reply_qa(p_ticket uuid, p_body text, p_close boolean DEFAULT false)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare u uuid:=auth.uid(); role_name text:=public.pe_my_role(); t private.pe_support_qa%rowtype;
+begin
+if u is null or coalesce(role_name,'') not in ('customer','superadmin') then raise exception 'Acceso no autorizado' using errcode='42501';end if;
+select * into t from private.pe_support_qa where id=p_ticket and (role_name='superadmin' or customer_id=u) for update;
+if not found then raise exception 'Solicitud no disponible' using errcode='42501';end if;
+if t.status='closed' then raise exception 'Solicitud cerrada';end if;
+if p_close and role_name<>'superadmin' then raise exception 'Solo administración cierra solicitudes' using errcode='42501';end if;
+if coalesce(char_length(btrim(p_body)),0) not between 5 and 2000 then raise exception 'Mensaje de 5 a 2000 caracteres';end if;
+if (select count(*) from private.pe_support_messages_qa where ticket_id=p_ticket)>=100 then raise exception 'Límite de mensajes de esta solicitud';end if;
+insert into private.pe_support_messages_qa(ticket_id,sender,body) values(p_ticket,case when role_name='superadmin' then 'admin' else 'customer' end,btrim(p_body));
+update private.pe_support_qa set status=case when p_close then 'closed' when role_name='superadmin' then 'answered' else 'open' end,updated_at=now() where id=p_ticket;
+if role_name='superadmin' then insert into private.pe_notifications_qa(user_id,message) values(t.customer_id,'Soporte: respuesta a tu solicitud «'||t.subject||'».');insert into private.pe_admin_audit_qa(actor_id,action,target_id,reason) values(u,'support_reply',p_ticket,case when p_close then 'Respuesta y cierre' else 'Respuesta de soporte' end);end if;
+return jsonb_build_object('ok',true);end $function$
+;
+CREATE OR REPLACE FUNCTION public.pe_support_classified_qa(p_subject text, p_body text, p_order uuid, p_type text, p_category text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare t uuid;
+begin
+if auth.uid() is null or public.pe_my_role() is distinct from 'customer' then raise exception 'Acceso no autorizado' using errcode='42501'; end if;
+if p_type is null or p_type not in ('solicitud','consulta','queja','reclamo','sugerencia') or p_category is null or p_category not in ('Pedido no recibido','Pedido incompleto','Pedido equivocado','Pedido cancelado o rechazado','Demora del pedido','Modificar o cancelar pedido','Problema con PIN de entrega','Estado o seguimiento','Mala atención del restaurante','Calidad o temperatura de alimentos','Producto en mal estado o higiene','Ingredientes, alérgenos o restricciones','Producto diferente a lo anunciado','Precios o disponibilidad incorrectos','Problemas con variantes o complementos','Demora en la entrega','Conducta del repartidor','Entrega en dirección incorrecta','Pedido dañado o derramado','Cobro adicional o propina','Cobertura, dirección o GPS','Incidente de seguridad','Cobro incorrecto o duplicado','Pago rechazado o pendiente','Reembolso o devolución','Comprobante de pago','Tarifa de envío o descuentos','Métodos de pago','Registro o acceso','Contraseña o correo','Datos personales o privacidad','Error de aplicación','Notificaciones','Favoritos o carrito','Eliminar mi cuenta','Cupón o promoción','Sugerencia de mejora','Nuevo restaurante o zona','Consulta general','Otro motivo') then raise exception 'Selecciona tipo y motivo'; end if;
+t:=private.pe_support_create_qa(p_subject,p_body,p_order);
+update private.pe_support_qa set request_type=p_type,category=p_category where id=t and customer_id=auth.uid();
+return t;
+end $function$
+;
+CREATE OR REPLACE FUNCTION public.pe_support_reply_qa(p_ticket uuid, p_body text, p_close boolean DEFAULT false)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select private.pe_support_reply_qa(p_ticket,p_body,p_close) $function$
+;
+CREATE OR REPLACE FUNCTION public.pe_support_list_qa(p_ticket uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select private.pe_support_list_qa(p_ticket) $function$
+;
+do $$
+declare client uuid:=gen_random_uuid();admin uuid:=gen_random_uuid();ticket uuid;j jsonb;
+begin
+ insert into public.pe_profiles(id,display_name) values(client,'Cliente');
+ perform set_config('app.profile','customer',true);perform set_config('app.actor',client::text,true);
+ ticket:=public.pe_support_classified_qa('Avisos','Revisar estado',null,'consulta','Notificaciones');
+ begin perform public.pe_support_reply_qa(ticket,'Cerrando',true);raise exception 'customer closure';exception when insufficient_privilege then null;end;
+ perform set_config('app.actor',gen_random_uuid()::text,true);
+ begin perform public.pe_support_list_qa(ticket);raise exception 'leak';exception when insufficient_privilege then null;end;
+ perform set_config('app.actor',admin::text,true);perform set_config('app.profile','superadmin',true);
+ if public.pe_support_list_qa()->0->>'category' is distinct from 'Notificaciones' then raise exception 'inbox';end if;
+ perform public.pe_support_reply_qa(ticket,'Respondido',false);
+ perform set_config('app.actor',client::text,true);perform set_config('app.profile','customer',true);
+ perform public.pe_support_reply_qa(ticket,'Confirmado',false);
+ perform set_config('app.actor',admin::text,true);perform set_config('app.profile','superadmin',true);
+ perform public.pe_support_reply_qa(ticket,'Cierre confirmado',true);
+ perform set_config('app.actor',client::text,true);perform set_config('app.profile','customer',true);
+ j:=public.pe_support_list_qa(ticket);
+ if j->'ticket'->>'status' is distinct from 'closed' or jsonb_array_length(j->'messages')<>4 or (select count(*) from private.pe_notifications_qa where user_id=client)<>2 or (select count(*) from private.pe_admin_audit_qa where target_id=ticket)<>2 then raise exception 'timeline';end if;
+end $$;
+rollback;
+select 'Support passed';
 \i /rollback/ingresos_catalogo.sql
 select 'Income tests passed';\i /rollback/produccion_20261221.sql
 do $verify$
