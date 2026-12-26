@@ -36,3 +36,11 @@ test('la tarifa respeta el límite dentro de la cobertura y el redondeo elegido'
  assert(validPrice({...c,extra:1500,mode:'flat'}));assert(!validPrice({...c,mode:'otro'}));
  assert(validPrice({...c,extra:1500,radius:4500,mode:'proportional'}));
 });
+
+test('tramos iniciados de 500 m y límite de tarifa',()=>{
+ const {validPrice}=require('../assets/js/admin-qa.js');
+ const c={mode:'half_started',radius:3500,fee:2950,included:3000,extra:100};
+ assert(validPrice(c));assert(!validPrice({...c,radius:3501}));
+ assert(!validPrice({...c,fee:690,extra:101}));
+ assert(validPrice({...c,fee:690,radius:5000}));
+});

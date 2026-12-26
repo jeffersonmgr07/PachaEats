@@ -17,6 +17,11 @@ import {readFirebase} from './firebase-config.mjs';
 import {official,releaseFirebase,prepareCandidate} from './android-release.mjs';
 const release=process.argv.includes('--release');
 const root=fileURLToPath(new URL('../',import.meta.url)),platform=process.argv[2],apk=process.argv.includes('--apk'),role=process.env.PE_MOBILE_ROLE||'customer',app=release?official(role):getRole(role);
+// Yape sigue en Mercado Pago. Solo Izipay está autorizado para futuras tarjetas.
+if(release&&role==='customer'&&!process.argv.includes('--pilot')){
+ if(process.env.PE_MP_CARD_BOM||process.env.PE_CARD_PROVIDER&&process.env.PE_CARD_PROVIDER!=='izipay')throw Error('Tarjetas de producción reservadas para Izipay');
+ if(process.env.PE_CARD_PROVIDER)throw Error('Izipay pendiente de verificación de producción');
+}
 if(release&&(!apk||platform!=='android'||process.env.PE_QA_RUN_NUMBER))throw Error('Invalid Android release invocation');
 if(!['android','ios'].includes(platform)||apk&&platform!=='android')throw Error('Use android or ios');
 if(platform==='ios'&&process.platform!=='darwin')throw Error('iOS compilation requires macOS and Xcode.');
@@ -82,6 +87,3 @@ if(apk){
  run(process.platform==='win32'?'gradlew.bat':'./gradlew',args,nativeDir);const dest=join(root,'dist',release?'unsigned':'apk');mkdirSync(dest,{recursive:true});const output=join(dest,'pacha-eats-'+role+(release?'-unsigned.apk':'-qa.apk'));copyFileSync(join(nativeDir,release?'app/build/outputs/apk/release/app-release-unsigned.apk':'app/build/outputs/apk/debug/app-debug.apk'),output);console.log((release?'Unsigned release ':'APK debug ')+app.appId+': '+output);}
 else console.log('Project ready for native IDE: '+platform+' / '+role);
 }finally{writeFileSync(configPath,original);}
-
-
-
