@@ -344,7 +344,7 @@ create function private.pe_owned_business_ids() returns setof uuid language sql 
 \i /migrations/20261222045352_pe_ingresos_catalogo.sql
 alter table public.pe_businesses add slug text;
 create table private.pe_checkout_qa_testers(user_id uuid primary key);
-\i /migrations/20261226235900_pe_catalogo_privado.sql
+\i /migrations/20261226212245_pe_catalogo_privado.sql
 begin;
 do $$
 declare shop uuid:=gen_random_uuid();tester uuid:=gen_random_uuid();other_user uuid:=gen_random_uuid();
@@ -534,6 +534,7 @@ end $$;
 rollback;
 select 'Support passed';
 \i /rollback/avisos_operacion.sql
+\i /rollback/catalogo_privado.sql
 \i /rollback/ingresos_catalogo.sql
 select 'Income tests passed';\i /rollback/produccion_20261221.sql
 do $verify$
