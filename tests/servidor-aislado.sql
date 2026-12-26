@@ -360,7 +360,7 @@ create table private.pe_user_roles(user_id uuid,role text);
 create table private.pe_business_members(business_id uuid,user_id uuid,role text);
 create table auth.sessions(id uuid,user_id uuid,not_after timestamptz);
 \i /migrations/20261226172351_pe_avisos_operacion.sql
-\i /migrations/20261226173000_pe_aviso_semanal.sql
+\i /migrations/20261226173005_pe_aviso_semanal.sql
 begin;
 do $$ 
 declare u uuid:=gen_random_uuid();s uuid:=gen_random_uuid();o uuid:=gen_random_uuid();j jsonb;b uuid:=gen_random_uuid();
@@ -503,6 +503,7 @@ begin
 end $$;
 rollback;
 select 'Support passed';
+\i /rollback/avisos_operacion.sql
 \i /rollback/ingresos_catalogo.sql
 select 'Income tests passed';\i /rollback/produccion_20261221.sql
 do $verify$
