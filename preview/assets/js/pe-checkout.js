@@ -1,6 +1,10 @@
 (function(){
 'use strict';
-const eligible=s=>!!s?.restaurantId&&Number.isSafeInteger(s.cents)&&s.cents>=2000&&s.cents<=1000000&&Array.isArray(s.lines)&&s.lines.length>0&&s.lines.length<=50;
+const offer=s=>{
+ const x=s?.lines?.[0],qty=x?.line?.qty;
+ return s?.lines?.length===1&&x?.product?.singleOffer===true&&x.product.restaurantId===s.restaurantId&&x.product.id===x.line?.id&&x.product.priceCents===300&&Number.isInteger(qty)&&qty>0&&qty<=99&&s.cents===qty*300&&x.line.extraIds?.length===0;
+};
+const eligible=s=>!!s?.restaurantId&&Number.isSafeInteger(s.cents)&&(s.lines?.some(x=>x.product?.singleOffer)?offer(s):s.cents>=2000)&&s.cents<=1000000&&Array.isArray(s.lines)&&s.lines.length>0&&s.lines.length<=50;
 const $=id=>document.getElementById(id);
 const note=t=>{$('order-feedback').textContent=t};
 let lock=false;
@@ -107,5 +111,5 @@ async function pay(payload,user){
  throw Error('Pago por verificar. Al pulsar Pagar se revisará el mismo intento sin otro cobro.');
  }finally{lock=false}
 }
-window.PECheckout={pay,recover,eligible,busy:()=>lock};
+window.PECheckout={pay,recover,eligible,offer,busy:()=>lock};
 })();
