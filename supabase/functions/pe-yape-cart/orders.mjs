@@ -2,6 +2,12 @@ import {evidence,provider} from './events.mjs';
 const uuid=/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,x-client-info,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store'};
 const reply=(state,rest={})=>Response.json({state,...rest},{headers});
+function smallCart(cart){
+ const [line]=cart.p_lines;
+ return cart.p_lines.length===1&&['ea919001-deb3-4c9f-9aca-610de887f9b3','61794f0c-97a0-4c1f-895f-96bddf3500ae'].includes(line?.id)&&
+  Number.isInteger(line.qty)&&line.qty>=1&&!line.extraIds?.length&&
+  cart.p_expected===300*line.qty+(cart.p_address==='00000000-0000-4000-8000-000000000000'?0:190);
+}
 export async function handle(req,env,send=fetch){
  if(req.method==='OPTIONS')return new Response(null,{headers});
  const auth=req.headers.get('authorization');
@@ -39,7 +45,7 @@ export async function handle(req,env,send=fetch){
   const cart=body.cart;
   if(!cart||!uuid.test(cart.p_business)||!uuid.test(cart.p_address)||!uuid.test(request)||
    !Array.isArray(cart.p_lines)||cart.p_lines.length<1||cart.p_lines.length>50||
-   !Number.isSafeInteger(cart.p_expected)||cart.p_expected<2000||cart.p_expected>1000000)return reply('unavailable');
+   !Number.isSafeInteger(cart.p_expected)||(cart.p_expected<2000&&!smallCart(cart))||cart.p_expected>1000000)return reply('unavailable');
   const nonce=await rpc('pe_cart_quote',{p_business:cart.p_business,p_address:cart.p_address,p_request:request,
     p_lines:cart.p_lines,p_expected:cart.p_expected,p_phone:cart.p_phone||null},auth);
   if(!uuid.test(nonce))return reply('unavailable');
