@@ -18,3 +18,11 @@ jobs:
               if url:
                   print("Asset",urllib.parse.urljoin("https://www.yape.com.pe/",url[1])[:245])
           PY
+      - run: |
+          curl -fsSL --retry 2 https://www.yape.com.pe/images/components/component-25/logo.png -o yape.png
+          file yape.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yape-logo
+          path: yape.png
+          retention-days: 1
