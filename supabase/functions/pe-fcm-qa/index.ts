@@ -1,4 +1,4 @@
-// QA only. Fixed content; never accept recipient, topic, or text from HTTP callers.
+// Fixed content; never accept recipient, topic, or text from HTTP callers.
 const PROJECT="pachaeats-bf627";
 const origins=new Set(["https://localhost","http://localhost","capacitor://localhost"]);
 const packages:Record<string,string>={customer:"com.pachaeats.cliente.qa",merchant:"com.pachaeats.restaurante.qa",rider:"com.pachaeats.repartidor.qa",superadmin:"com.pachaeats.admin.qa"};
@@ -30,13 +30,28 @@ async function send(message:Record<string,unknown>,validate:boolean){
 }
 async function rpc(name:string,body:unknown,bearer:string){const key=env("SUPABASE_SERVICE_ROLE_KEY");const {r,j}=await jsonFetch(env("SUPABASE_URL")+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:key,Authorization:"Bearer "+bearer,"Content-Type":"application/json"},body:JSON.stringify(body)});return {r,j};}
 async function sendToApp(message:any){
- if(message.android.restricted_package_name!==packages.merchant)return send(message,false);
- const production={...message,android:{...message.android,restricted_package_name:"com.pachaeats.restaurante"}};
+ if(!Object.values(packages).includes(message.android.restricted_package_name))throw new SafeError("INVALID_PACKAGE");
+ const production={...message,android:{...message.android,restricted_package_name:message.android.restricted_package_name.replace(/\.qa$/,"")}};
  try{await send(production,false);}
  catch(e){
    if(!(e instanceof SafeError)||e.code!=="FCM_INVALID_ARGUMENT")throw e;
    await send(message,false);
  }
+}
+async function dispatchNotices(){
+ const key=env("SUPABASE_SERVICE_ROLE_KEY"),batch=await rpc("pe_notice_claim",{},key);
+ if(!batch.r.ok||!Array.isArray(batch.j))throw new SafeError("NOTICE_CLAIM_FAILED");
+ const results=await Promise.all(batch.j.map(async(d:any)=>{
+  const content=d.kind==="pickup_ready"&&d.role==="customer"?["¡Tu pedido está listo!","Ya puedes recogerlo en el local."]:
+   d.kind==="order_incident"&&d.role==="superadmin"?["Pedido por revisar","Consulta la incidencia en Gestión de pedidos."]:
+   d.kind==="payment_recorded"&&["merchant","rider"].includes(d.role)?["Liquidación pagada","Revisa el comprobante en tus finanzas."]:null;
+  if(!content||typeof d.token!=="string")return false;
+  try{
+   await sendToApp({token:d.token,notification:{title:content[0],body:content[1]},data:{kind:d.kind,role:d.role,notice_id:String(d.event_id)},android:{priority:d.kind==="payment_recorded"?"NORMAL":"HIGH",ttl:d.kind==="payment_recorded"?"3600s":"120s",restricted_package_name:packages[d.role],notification:{channel_id:"pe_application_notices_v1",tag:"pe-"+d.kind+"-"+d.event_id,sound:"default",visibility:"PRIVATE"}}});
+   return (await rpc("pe_notice_finish",{p_id:d.id,p_lease:d.lease},key)).r.ok;
+  }catch{return false;}
+ }));
+ return {claimed:results.length,acknowledged:results.filter(Boolean).length};
 }
 async function dispatchMerchant(){
  const key=env("SUPABASE_SERVICE_ROLE_KEY"), batch=await rpc("pe_push_claim_merchant_qa",{},key);
@@ -59,7 +74,7 @@ async function dispatchRider(){
  const results=await Promise.all(batch.j.map(async(d:any)=>{
   let outcome="retry";
   try{
-   await sendToApp({token:d.token,notification:{title:"¡Nuevo servicio en Pacha Eats!",body:"Hay un servicio de prueba cerca de ti. Consulta disponibilidad en Mis servicios."},data:{kind:"rider_offer",order_id:String(d.order)},android:{priority:"HIGH",ttl:"10s",restricted_package_name:packages.rider,notification:{channel_id:channels.rider,tag:"pe-offer-"+d.order,sound:"pe_order_ring",visibility:"PRIVATE"}}});
+   await sendToApp({token:d.token,notification:{title:"¡Nuevo servicio en Pacha Eats!",body:"Hay un servicio cerca de ti. Consulta disponibilidad en Mis servicios."},data:{kind:"rider_offer",order_id:String(d.order)},android:{priority:"HIGH",ttl:"10s",restricted_package_name:packages.rider,notification:{channel_id:channels.rider,tag:"pe-offer-"+d.order,sound:"pe_order_ring",visibility:"PRIVATE"}}});
    outcome="sent";
   }catch(e){if(e instanceof SafeError&&["FCM_NOT_FOUND","FCM_INVALID_ARGUMENT"].includes(e.code))outcome="permanent";}
   let ack=false;try{const finished=await rpc("pe_push_finish_rider_qa",{p_id:d.id,p_lease:d.lease,p_outcome:outcome},key);ack=finished.r.ok&&finished.j===true;}catch{}
@@ -107,7 +122,7 @@ Deno.serve(async(req)=>{
    if(!internal||Object.keys(internal).length!==1||!["validate_only","dispatch_merchant"].includes(internal.mode))return reply({ok:false,code:"BAD_REQUEST"},400);
    const check=await rpc("pe_fcm_consume_qa",{p_secret:probe,p_mode:internal.mode},env("SUPABASE_SERVICE_ROLE_KEY"));
    if(!check.r.ok||check.j!==true)return reply({ok:false,code:"FORBIDDEN"},403);
-   if(internal.mode==="dispatch_merchant"){const merchant=await dispatchMerchant();const rider=await dispatchRider();return reply({ok:true,mode:"dispatch_merchant",...merchant,rider});}
+   if(internal.mode==="dispatch_merchant"){const merchant=await dispatchMerchant();const rider=await dispatchRider();return reply({ok:true,mode:"dispatch_merchant",...merchant,rider,notices:await dispatchNotices()});}
    await send({topic:"pe_internal_validation_only_qa",notification:{title:"Pacha Eats QA",body:"Validación sin entrega"}},true);
    return reply({ok:true,project:PROJECT,mode:"validate_only",delivered:false});
   }

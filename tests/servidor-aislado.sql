@@ -360,7 +360,7 @@ create table private.pe_user_roles(user_id uuid,role text);
 create table auth.sessions(id uuid,user_id uuid,not_after timestamptz);
 \i /migrations/20261226000100_pe_avisos_operacion.sql
 begin;
-do $
+do $$ 
 declare u uuid:=gen_random_uuid();s uuid:=gen_random_uuid();o uuid:=gen_random_uuid();j jsonb;b uuid:=gen_random_uuid();
 begin
  insert into auth.sessions values(s,u,null);
@@ -388,7 +388,7 @@ begin
  insert into private.pe_transfer(batch,recorded_by,operation,proof) values(b,u,'DEMO1','fake');
  if public.pe_notice_claim()->0->>'kind' is distinct from 'payment_recorded' then raise exception 'transfer';end if;
  if has_function_privilege('authenticated','public.pe_notice_claim()','execute') then raise exception 'privilege';end if;
-end $;
+end $$;
 rollback;
 select 'Notices passed';
 \i /rollback/ingresos_catalogo.sql
