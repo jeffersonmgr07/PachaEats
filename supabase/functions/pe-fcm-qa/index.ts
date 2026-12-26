@@ -42,9 +42,10 @@ async function dispatchNotices(){
  const key=env("SUPABASE_SERVICE_ROLE_KEY"),batch=await rpc("pe_notice_claim",{},key);
  if(!batch.r.ok||!Array.isArray(batch.j))throw new SafeError("NOTICE_CLAIM_FAILED");
  const results=await Promise.all(batch.j.map(async(d:any)=>{
+  const payout=/^\d{4}-S\d{2}$/.test(d.week)&&/^[1-9]\d{0,18}$/.test(d.net_cents)?String(d.net_cents).padStart(3,'0'):null;
   const content=d.kind==="pickup_ready"&&d.role==="customer"?["¡Tu pedido está listo!","Ya puedes recogerlo en el local."]:
    d.kind==="order_incident"&&d.role==="superadmin"?["Pedido por revisar","Consulta la incidencia en Gestión de pedidos."]:
-   d.kind==="payment_recorded"&&["merchant","rider"].includes(d.role)?["Liquidación pagada","Revisa el comprobante en tus finanzas."]:null;
+   d.kind==="payment_recorded"&&["merchant","rider"].includes(d.role)?["Liquidación pagada",payout?"Semana "+d.week+" · S/ "+payout.slice(0,-2)+"."+payout.slice(-2)+". Consulta tus finanzas.":"Revisa el comprobante en tus finanzas."]:null;
   if(!content||typeof d.token!=="string")return false;
   try{
    await sendToApp({token:d.token,notification:{title:content[0],body:content[1]},data:{kind:d.kind,role:d.role,notice_id:String(d.event_id)},android:{priority:d.kind==="payment_recorded"?"NORMAL":"HIGH",ttl:d.kind==="payment_recorded"?"3600s":"120s",restricted_package_name:packages[d.role],notification:{channel_id:"pe_application_notices_v1",tag:"pe-"+d.kind+"-"+d.event_id,sound:"default",visibility:"PRIVATE"}}});

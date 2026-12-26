@@ -360,6 +360,7 @@ create table private.pe_user_roles(user_id uuid,role text);
 create table private.pe_business_members(business_id uuid,user_id uuid,role text);
 create table auth.sessions(id uuid,user_id uuid,not_after timestamptz);
 \i /migrations/20261226172351_pe_avisos_operacion.sql
+\i /migrations/20261226173000_pe_aviso_semanal.sql
 begin;
 do $$ 
 declare u uuid:=gen_random_uuid();s uuid:=gen_random_uuid();o uuid:=gen_random_uuid();j jsonb;b uuid:=gen_random_uuid();
@@ -393,7 +394,8 @@ begin
  update private.pe_user_roles set role='merchant' where user_id=u;
  insert into private.pe_weekly(kind,recipient,monday,net) values('merchant',o,current_date,100) returning id into b;
  insert into private.pe_transfer(batch,recorded_by,operation,proof) values(b,u,'DEMO2','fake2');
- if public.pe_notice_claim()->0->>'role' is distinct from 'merchant' then raise exception 'merchant transfer';end if;
+ j:=public.pe_notice_claim()->0;
+ if j->>'net_cents' is distinct from '100' or j->>'week' is distinct from to_char(current_date,'IYYY-"S"IW') or j->>'role' is distinct from 'merchant' then raise exception 'merchant transfer';end if;
  if has_function_privilege('authenticated','public.pe_notice_claim()','execute') then raise exception 'privilege';end if;
 end $$;
 rollback;
