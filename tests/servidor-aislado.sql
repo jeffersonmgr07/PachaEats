@@ -353,6 +353,44 @@ begin
  begin perform public.pe_merchant_income(shop,'all');raise exception 'access';exception when insufficient_privilege then null;end;
 end $$;
 rollback;
+alter table private.pe_admin_audit_qa add target_id uuid;
+alter table private.pe_orders_qa add updated_at timestamptz,add rider_requested_at timestamptz;
+alter table private.pe_push_devices_qa add enabled boolean, add token text, add app_role text,add session_id uuid,add updated_at timestamptz;
+create table private.pe_user_roles(user_id uuid,role text);
+create table auth.sessions(id uuid,user_id uuid,not_after timestamptz);
+\i /migrations/20261226000100_pe_avisos_operacion.sql
+begin;
+do $
+declare u uuid:=gen_random_uuid();s uuid:=gen_random_uuid();o uuid:=gen_random_uuid();j jsonb;b uuid:=gen_random_uuid();
+begin
+ insert into auth.sessions values(s,u,null);
+ insert into private.pe_user_roles values(u,'customer');
+ insert into private.pe_push_devices_qa(id,user_id,enabled,token,app_role,session_id,updated_at) values(gen_random_uuid(),u,true,'fake','customer',s,now());
+ insert into private.pe_orders_qa(id,customer_id,status,address_snapshot) values(o,u,'preparing','{"service":"pickup"}');
+ update private.pe_orders_qa set status='ready' where id=o;
+ update auth.sessions set not_after=now()-interval '1 day';
+ if public.pe_notice_claim()<>'[]' then raise exception 'expired';end if;
+ update auth.sessions set not_after=null;
+ j:=public.pe_notice_claim();
+ if jsonb_array_length(j)<>1 or j->0->>'kind'<>'pickup_ready' or public.pe_notice_claim()<>'[]' then raise exception 'lease';end if;
+ perform public.pe_notice_finish((j->0->>'id')::uuid,(j->0->>'lease')::uuid);
+ update private.pe_orders_qa set status='ready',updated_at=now()-interval '15 minutes' where id=o;
+ perform private.pe_watch_orders();perform private.pe_watch_orders();
+ perform set_config('app.profile','customer',true);
+ begin perform public.pe_watch_list();raise exception 'permissions';exception when insufficient_privilege then null;end;
+ perform set_config('app.profile','superadmin',true);
+ if (select count(*) from private.pe_incidents where order_id=o)<>1 then raise exception 'incident duplicate';end if;
+ perform public.pe_watch_list((select id from private.pe_incidents where order_id=o),'Resuelto en tienda');
+ if exists(select from private.pe_incidents where order_id=o and closed is null) then raise exception 'resolution';end if;
+ update private.pe_push_devices_qa set app_role='rider' where user_id=u;
+ update private.pe_user_roles set role='rider' where user_id=u;
+ insert into private.pe_weekly(id,kind,recipient,monday,net) values(b,'rider',u,current_date,100);
+ insert into private.pe_transfer(batch,recorded_by,operation,proof) values(b,u,'DEMO1','fake');
+ if public.pe_notice_claim()->0->>'kind' is distinct from 'payment_recorded' then raise exception 'transfer';end if;
+ if has_function_privilege('authenticated','public.pe_notice_claim()','execute') then raise exception 'privilege';end if;
+end $;
+rollback;
+select 'Notices passed';
 \i /rollback/ingresos_catalogo.sql
 select 'Income tests passed';\i /rollback/produccion_20261221.sql
 do $verify$
