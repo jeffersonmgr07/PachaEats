@@ -1,0 +1,65 @@
+name: Publicar Android 1.1.4
+on:
+  push:
+    branches: [feature/produccion-20261221]
+    paths: ['.github/workflows/publicar-android114.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GH_REPO: ${{ github.repository }}
+      BUILD: '51990687264'
+      SOURCE: 'ac891301fdc8cb5d8ea45453936ba950dfec20ce'
+      TAG: android-1.1.4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/android114
+      - name: Descargar compilación verificada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run view "$BUILD" --json conclusion,headSha | jq -e --arg sha "$SOURCE" '.conclusion=="success" and .headSha==$sha'
+          for role in admin; do
+            gh run download "$BUILD" --name "candidato-$role" --dir unsigned
+          done
+      - name: Verificar firma, versión e identidad
+        run: |
+          set -euo pipefail
+          python3 .github/android114/assemble.py unsigned verified
+          cd verified
+          sha256sum -c SHA256SUMS.txt
+          tools=$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)")
+          while read -r app package cert; do
+            apk="PachaEats-$app-1.1.4-2026-12-26.apk"
+            "$tools/aapt" dump badging "$apk" >/tmp/info
+            grep -F "package: name='com.pachaeats.$package' versionCode='11005' versionName='1.1.4'" /tmp/info
+            if grep -q application-debuggable /tmp/info; then exit 1; fi
+            "$tools/apksigner" verify --verbose --print-certs "$apk" >/tmp/check
+            grep -F "certificate SHA-256 digest: $cert" /tmp/check
+          done <<'CERTS'
+          Administracion admin e883b1d8cf084aa58dc33f9bb4808704208c0d15613b30b31e42c5d1fa1d6a7b
+          CERTS
+      - name: Publicar Administración
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd verified
+          gh release create "$TAG" *.apk SHA256SUMS.txt --target "$SOURCE" --title "Pacha Eats Administración · Android 1.1.4" --notes "Muestra y permite configurar la tarifa por cada 500 metros adicionales iniciados. Instala la actualización sobre la versión anterior. Contacto: contact@pachaeats.com."
+          gh release view "$TAG" --json publishedAt,isDraft,isPrerelease,url
+      - name: Descargar sin sesión y comprobar el instalador de Administración
+        run: |
+          set -euo pipefail
+          mkdir public
+          cd public
+          while read -r sum file; do
+            curl -fLsS --retry 5 --retry-all-errors "https://github.com/$GH_REPO/releases/download/$TAG/$file" -o "$file"
+          done < ../verified/SHA256SUMS.txt
+          sha256sum -c ../verified/SHA256SUMS.txt
