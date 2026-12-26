@@ -342,6 +342,30 @@ alter table private.pe_orders_qa add pickup_snapshot jsonb;
 alter table private.pe_rider_ratings_qa add rider_id uuid;
 create function private.pe_owned_business_ids() returns setof uuid language sql as $$ select id from public.pe_businesses where owner_id=auth.uid() $$;
 \i /migrations/20261222045352_pe_ingresos_catalogo.sql
+alter table public.pe_businesses add slug text;
+create table private.pe_checkout_qa_testers(user_id uuid primary key);
+\i /migrations/20261226235900_pe_catalogo_privado.sql
+begin;
+do $$
+declare shop uuid:=gen_random_uuid();tester uuid:=gen_random_uuid();other_user uuid:=gen_random_uuid();
+begin
+ perform set_config('app.actor',tester::text,true);perform set_config('app.profile','customer',true);
+ insert into public.pe_businesses(id,name,slug,status) values(shop,'Local','jijunas','active');
+ insert into private.pe_test_shops(business_id) values(shop);
+ insert into private.pe_checkout_qa_testers values(tester);
+ update private.pe_orders_qa set business_id=shop,customer_id=tester,status='delivered' where id=(select id from private.pe_orders_qa limit 1);
+ if public.pe_live_services()?shop::text then raise exception 'empty';end if;
+ insert into public.pe_products(business_id,name,available,price_cents) values(shop,'Plato',true,2000);
+ if (public.pe_live_services()->(shop::text)->>'preview_only') is distinct from 'true' then raise exception 'preview';end if;
+ perform set_config('app.actor',other_user::text,true);
+ if public.pe_live_services()?shop::text or private.pe_service_catalog(null,null)?shop::text then raise exception 'leak';end if;
+ if has_function_privilege('authenticated','private.pe_service_catalog(uuid,text)','execute') then raise exception 'caller';end if;
+ perform set_config('app.actor',tester::text,true);
+ update public.pe_delivery_config_qa set enabled=false;
+ if public.pe_live_services()?shop::text then raise exception 'paused';end if;
+end $$;
+rollback;
+select 'Private catalog passed';
 begin;
 do $$
 declare shop uuid:=gen_random_uuid();driver uuid:=gen_random_uuid();
