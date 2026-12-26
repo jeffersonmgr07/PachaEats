@@ -357,6 +357,7 @@ alter table private.pe_admin_audit_qa add target_id uuid;
 alter table private.pe_orders_qa add updated_at timestamptz,add rider_requested_at timestamptz;
 alter table private.pe_push_devices_qa add enabled boolean, add token text, add app_role text,add session_id uuid,add updated_at timestamptz;
 create table private.pe_user_roles(user_id uuid,role text);
+create table private.pe_business_members(business_id uuid,user_id uuid,role text);
 create table auth.sessions(id uuid,user_id uuid,not_after timestamptz);
 \i /migrations/20261226000100_pe_avisos_operacion.sql
 begin;
@@ -387,6 +388,12 @@ begin
  insert into private.pe_weekly(id,kind,recipient,monday,net) values(b,'rider',u,current_date,100);
  insert into private.pe_transfer(batch,recorded_by,operation,proof) values(b,u,'DEMO1','fake');
  if public.pe_notice_claim()->0->>'kind' is distinct from 'payment_recorded' then raise exception 'transfer';end if;
+ insert into private.pe_business_members values(o,u,'owner');
+ update private.pe_push_devices_qa set app_role='merchant' where user_id=u;
+ update private.pe_user_roles set role='merchant' where user_id=u;
+ insert into private.pe_weekly(kind,recipient,monday,net) values('merchant',o,current_date,100) returning id into b;
+ insert into private.pe_transfer(batch,recorded_by,operation,proof) values(b,u,'DEMO2','fake2');
+ if public.pe_notice_claim()->0->>'role' is distinct from 'merchant' then raise exception 'merchant transfer';end if;
  if has_function_privilege('authenticated','public.pe_notice_claim()','execute') then raise exception 'privilege';end if;
 end $$;
 rollback;

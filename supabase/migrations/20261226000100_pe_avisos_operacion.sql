@@ -25,14 +25,13 @@ begin
   else return new;end if;
  elsif tg_table_name='pe_transfer' then
   event:=new.batch;category:='payment_recorded';life:='1 day';
-  select w.kind,case when w.kind='merchant' then b.owner_id else w.recipient end into app,who
-   from private.pe_weekly w left join public.pe_businesses b on b.id=w.recipient where w.id=new.batch;
+  select w.kind,w.recipient into app,who from private.pe_weekly w where w.id=new.batch;
  else
   event:=new.id;category:='order_incident';app:='superadmin';
  end if;
  insert into private.pe_notice_jobs(event_id,kind,device,recipient,sid,role,expires)
  select event,category,d.id,d.user_id,d.session_id,app,now()+life from private.pe_push_devices_qa d
- where d.enabled and d.session_id is not null and d.app_role=app and (d.user_id=who or app='superadmin')
+ where d.enabled and d.session_id is not null and d.app_role=app and (app='superadmin' or (app<>'merchant' and d.user_id=who) or (app='merchant' and exists(select from private.pe_business_members m where m.business_id=who and m.user_id=d.user_id and m.role='owner')))
  and d.updated_at>now()-interval '30 days' on conflict do nothing;
  return new;
 end $$;
@@ -74,7 +73,7 @@ create view private.pe_due_notices as
  and (case j.kind
  when 'pickup_ready' then exists(select from private.pe_orders_qa o where o.id=j.event_id and o.customer_id=j.recipient and o.status='ready' and o.address_snapshot->>'service'='pickup')
  when 'order_incident' then exists(select from private.pe_incidents i where i.id=j.event_id and i.closed is null)
- when 'payment_recorded' then exists(select from private.pe_transfer t join private.pe_weekly w on t.batch=w.id left join public.pe_businesses b on b.id=w.recipient where w.id=j.event_id and w.kind=j.role and j.recipient=case when w.kind='merchant' then b.owner_id else w.recipient end)
+ when 'payment_recorded' then exists(select from private.pe_transfer t join private.pe_weekly w on t.batch=w.id left join private.pe_business_members b on b.business_id=w.recipient and b.role='owner' where w.id=j.event_id and w.kind=j.role and j.recipient=case when w.kind='merchant' then b.user_id else w.recipient end)
  else false end);
 revoke all on private.pe_due_notices from public,anon,authenticated;
 create function public.pe_notice_claim() returns jsonb language sql security definer set search_path='' as $$
