@@ -37,9 +37,8 @@ jobs:
           set -euo pipefail
           apk="dist/unsigned/pacha-eats-$PE_MOBILE_ROLE-unsigned.apk"
           "$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)" dump badging "$apk" >/tmp/identity
-          version='1.1.1'; code=11002
+          version='1.1.3'; code=11004
           if [ "$PE_MOBILE_ROLE" = merchant ]; then
-            version='1.1.2'; code=11003
             unzip -p "$apk" assets/public/restaurantes/portal.html >/tmp/portal.html
             grep -q 'pe-backend.js.*merchant.js.*native-push-qa.js' < <(tr -d '\n' </tmp/portal.html)
           fi
@@ -59,3 +58,11 @@ jobs:
           name: candidato-${{ matrix.role }}
           path: dist/unsigned/*-unsigned.apk
           retention-days: 5
+      - if: matrix.role == 'customer'
+        run: cp "$(find "$ANDROID_HOME/build-tools" -name apksigner.jar | sort -V | tail -1)" apksigner.jar
+      - if: matrix.role == 'customer'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-tools
+          path: apksigner.jar
+          retention-days: 1

@@ -144,7 +144,44 @@ function render(){
 function renderBusinesses(){if(!snapshot)return; const businesses=snapshot.businesses.filter(b=>$('business-filter').value==='all'||b.status===$('business-filter').value).map(b=>{const a=el('article'),h=el('div','order-head');h.append(el('h2','',b.name),el('span','pe-state '+(b.status==='active'?'good':''),({active:'Activo',pending:'Pendiente',suspended:'Suspendido'})[b.status]||b.status));a.append(h,el('p','admin-muted',b.district+' · '+(b.located?'Ubicación configurada':'Falta ubicación')+' · '+(({own:'Delivery propio',platform:'Pacha Eats',mixed:'Mixto',unconfigured:'Sin modalidad'})[b.delivery_mode]||b.delivery_mode)));const row=el('div','admin-actions');const link=el('a','pe-detail-link','Ver detalles');link.href='entidades.html?kind=merchant&id='+encodeURIComponent(b.id);row.append(link);if(b.status==='active')row.append(btn('Suspender restaurante',()=>reasonDialog('business',b.id,'suspended','Suspender restaurante')));else row.append(btn(b.status==='pending'?'Aprobar restaurante':'Reactivar restaurante',()=>reasonDialog('business',b.id,'active','Activar restaurante')));a.append(row);return a;});
  $('business-list').replaceChildren(...(businesses.length?businesses:[el('p','admin-muted','No hay restaurantes para este estado.')]));
 }
-async function refresh(){if(busy||loading)return;loading=true;$('refresh').disabled=true;try{snapshot=await rpc('dashboard');try{snapshot.pending=Number((await PEAdminUI.insight(db,'applications',{limit:1})).pending);}catch{}render();$('dashboard').hidden=false;status('Actualizado: '+date(new Date()));}catch(e){$('dashboard').hidden=true;status('No se pudo cargar el panel: '+e.message);}finally{loading=false;$('refresh').disabled=false;}}
+let monitoring=false,priority=query.get('incident');
+const watch=el('section','pe-incidents');
+watch.hidden=true;
+$('dashboard').prepend(watch);
+const reasonsByKind={waiting:'Recojo pendiente',released:'Repartidor liberado',kitchen:'Demora en cocina',no_rider:'Sin repartidor',custody:'Urgente · revisar custodia'};
+async function incidents(){
+ if(monitoring||document.hidden||!snapshot)return;
+ monitoring=true;
+ try{
+  const {data,error}=await db.rpc('pe_watch_list');
+  if(error||!Array.isArray(data))throw Error();
+  const expanded=new Set(Array.from(watch.querySelectorAll('details[open]'),d=>d.dataset.id));
+  watch.replaceChildren(el('h2','','Incidencias por atender · '+data.length));
+  watch.hidden=!data.length;
+  for(const i of data){
+   const item=el('details','pe-order-details');item.dataset.id=i.id;
+   item.open=expanded.has(i.id)||i.id===priority;
+   item.append(el('summary','',(reasonsByKind[i.kind]||'Atención')+' · PE-'+i.order.slice(0,8).toUpperCase()),
+    el('strong','',i.business),el('p','',date(i.created)+' · '+(PEOrders.labels[i.status]||i.status)+' · '+money(i.total)),
+    el('p','','Alerta desde '+date(i.opened)));
+   for(const product of i.items||[])item.append(el('p','',product.qty+' × '+product.name));
+   const resolve=btn('Registrar atención',async()=>{
+    const reason=window.prompt('Indica la intervención realizada (5 a 300 caracteres)');
+    if(reason===null)return;
+    if(reason.trim().length<5||reason.trim().length>300){status('Indica una intervención de 5 a 300 caracteres.');return;}
+    resolve.disabled=true;
+    try{const result=await db.rpc('pe_watch_list',{p_close:i.id,p_action:reason.trim()});if(result.error)throw result.error;await incidents();}
+    catch{status('No se pudo guardar la atención. Vuelve a intentar.');}finally{resolve.disabled=false;}
+   });
+   item.append(resolve);watch.append(item);
+   if(i.id===priority){priority=null;requestAnimationFrame(()=>item.scrollIntoView({block:'center'}));}
+  }
+ }catch{if(!watch.children.length){watch.hidden=false;watch.textContent='No se pudieron consultar las incidencias. Se reintentará automáticamente.';}}
+ finally{monitoring=false;}
+}
+setInterval(incidents,20000);
+document.addEventListener('visibilitychange',incidents);
+async function refresh(){if(busy||loading)return;loading=true;$('refresh').disabled=true;try{snapshot=await rpc('dashboard');try{snapshot.pending=Number((await PEAdminUI.insight(db,'applications',{limit:1})).pending);}catch{}render();$('dashboard').hidden=false;incidents();status('Actualizado: '+date(new Date()));}catch(e){$('dashboard').hidden=true;status('No se pudo cargar el panel: '+e.message);}finally{loading=false;$('refresh').disabled=false;}}
 $('edit-config').onclick=()=>{$('config-feedback').textContent='';$('config-dialog').showModal();};$('close-config').onclick=()=>{$('config-dialog').close();render();};if(Array.from($('filter').options).some(o=>o.value===query.get('filter')))$('filter').value=query.get('filter');if(Array.from($('business-filter').options).some(o=>o.value===query.get('status')))$('business-filter').value=query.get('status');$('filter').onchange=()=>renderOrders(0);$('business-filter').onchange=renderBusinesses;$('refresh').onclick=refresh;$('logout').onclick=async()=>{try{await db.rpc('pe_push_device_qa',{p_disable:true});}catch{}try{await window.Capacitor?.Plugins?.PushNotifications?.unregister?.();}catch{}await db.auth.signOut({scope:'local'});location.replace('login.html');};$('action-close').onclick=()=>$('reason-dialog').close();
 $('reason-form').onsubmit=async e=>{e.preventDefault();if(busy||!target)return;const reason=String(new FormData(e.currentTarget).get('reason')).trim(),t=target;if(reason.length<5)return;busy=true;$('action-submit').disabled=true;try{await rpc(t.kind,t.kind==='order'?{p_id:t.id,p_action:t.action,p_reason:reason}:{p_id:t.id,p_status:t.action,p_reason:reason});$('reason-dialog').close();target=null;status('Intervención registrada.');}catch(e){$('action-error').textContent=e.message;}finally{busy=false;$('action-submit').disabled=false;if(!target)await refresh();}};
 $('config-form').onsubmit=async e=>{e.preventDefault();if(busy)return;const d=new FormData(e.currentTarget),x={mode:d.get('price_mode'),included:Math.round(Number(d.get('included'))*1000),extra:Math.round(Number(d.get('extra'))*100),enabled:d.has('enabled'),fee:Math.round(Number(d.get('fee'))*100),radius:Math.round(Number(d.get('radius'))*1000),rider_radius:Math.round(Number(d.get('rider_radius'))*1000),reason:String(d.get('reason')).trim()};if(!validConfig(x)||!validPrice(x)){$('config-feedback').textContent='Revisa los valores y el motivo. El envío máximo dentro de la cobertura no debe superar S/ 30.';return;}busy=true;const b=$('config-form').querySelector('button');b.disabled=true;try{await rpc('route',{p_included:x.included,p_extra:x.extra,p_mode:x.mode,p_enabled:x.enabled,p_fee:x.fee,p_radius:x.radius,p_rider_radius:x.rider_radius,p_reason:x.reason});$('config-feedback').textContent='Configuración guardada.';$('config-dialog').close();$('config-saved').textContent='Configuración actualizada correctamente.';}catch(e){$('config-feedback').textContent=e.message;return;}finally{busy=false;b.disabled=false;}await refresh();};

@@ -79,6 +79,10 @@ for(const p of pages.filter(p=>p.endsWith('.html')&&includePage(p,role))){
   if(!/\/(capacitacion|notificaciones)\.html$/.test(p))html=html.replace('</body>','<script src="/assets/js/operational-session.js"></script><script src="/assets/js/native-onboarding.js"></script><script src="/assets/js/native-push-qa.js"></script></body>');
   html=html.replace('</body>','<script src="/assets/js/native-order-tap.js"></script></body>');
  }
+ if((role==='customer'||role==='admin')&&!/\/(login|registro)\.html$/.test(p)){
+  if(html.includes('pe-backend.js')&&!html.includes('native-push-qa.js'))html=html.replace('</body>','<script src="/assets/js/native-push-qa.js"></script></body>');
+  if(!html.includes('native-order-tap.js'))html=html.replace('</body>','<script src="/assets/js/native-order-tap.js"></script></body>');
+ }
  await writeFile(file,html);
 }
 const menuSources={customer:'clientes/perfil.html',merchant:'restaurantes/portal.html',rider:'repartidores/portal.html',admin:'admin/portal.html'};
