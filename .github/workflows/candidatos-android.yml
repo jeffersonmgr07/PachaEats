@@ -38,6 +38,13 @@ jobs:
           apk="dist/unsigned/pacha-eats-$PE_MOBILE_ROLE-unsigned.apk"
           "$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)" dump badging "$apk" >/tmp/identity
           version='1.1.3'; code=11004
+          if [ "$PE_MOBILE_ROLE" = admin ]; then
+            version='1.1.4'; code=11005
+            unzip -p "$apk" assets/public/admin/portal.html >/tmp/admin.html
+            grep -q half_started /tmp/admin.html
+            unzip -p "$apk" assets/public/assets/js/admin-qa.js >/tmp/admin.js
+            grep -q half_started /tmp/admin.js
+          fi
           if [ "$PE_MOBILE_ROLE" = merchant ]; then
             unzip -p "$apk" assets/public/restaurantes/portal.html >/tmp/portal.html
             grep -q 'pe-backend.js.*merchant.js.*native-push-qa.js' < <(tr -d '\n' </tmp/portal.html)
