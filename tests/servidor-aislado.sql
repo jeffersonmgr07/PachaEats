@@ -306,12 +306,14 @@ create table private.pe_rider_push_jobs_qa(order_id uuid,device_id uuid,finished
 alter table private.pe_orders_qa add dispatch_restarted_at timestamptz,add rider_assigned_at timestamptz,add pickup_pin text,add pickup_pin_attempts int,add pickup_pin_reset_at timestamptz;
 create function private.pe_distance_m(numeric,numeric,numeric,numeric) returns double precision language sql as $$select 3500::float8$$;
 \i /migrations/20261222045112_pe_tarifas_reasignacion.sql
+\i /migrations/20261226180000_pe_medios_km.sql
 begin;
 set local app.profile='superadmin';
 set local app.aal='aal2';
 do $$
 declare oid uuid; driver uuid:=gen_random_uuid();a uuid:=gen_random_uuid();b uuid:=gen_random_uuid();
 begin
+ if (select price_mode from public.pe_delivery_config_qa where id=1) is distinct from 'half_started' then raise exception 'mode';end if;
  if public.pe_route_fee(3000,690,3000,100,'started')<>690 or public.pe_route_fee(3001,690,3000,100,'started')<>790
  or public.pe_route_fee(3500,690,3000,100,'started')<>790 or public.pe_route_fee(4000,690,3000,100,'started')<>790
  or public.pe_route_fee(5000,690,3000,100,'started')<>890 or public.pe_route_fee(3500,690,3000,100,'proportional')<>740 or public.pe_route_fee(5000,690,3000,100,'flat')<>690 then raise exception 'distance';end if;
@@ -321,6 +323,10 @@ begin
  insert into public.pe_addresses(id,user_id,latitude,longitude,district) values(a,auth.uid(),1,1,'Pachacámac');
  insert into public.pe_businesses(id,status,district,delivery_mode,pickup_lat,pickup_lng) values(b,'active','Pachacámac','platform',2,2);
  if public.pe_quote_delivery_qa(b,a)->>'fee_cents' is distinct from '790' then raise exception 'quote';end if;
+ perform set_config('app.profile','superadmin',true);
+ perform public.pe_admin_route_qa(true,690,5000,7000,'Medios kilómetros',3000,100,'half_started');
+ perform set_config('app.profile','customer',true);
+ if public.pe_quote_delivery_qa(b,a)->>'fee_cents' is distinct from '740' then raise exception 'half quote';end if;
  begin perform public.pe_admin_route_qa(true,690,5000,7000,'Tarifa por distancia',3000,100,'started');raise exception 'authorization';exception when insufficient_privilege then null;end;
  select id into oid from private.pe_orders_qa limit 1;
  update private.pe_orders_qa set rider_id=driver,status='ready',fulfillment='platform',address_snapshot='{"service":"delivery"}',pickup_pin='1111' where id=oid;
