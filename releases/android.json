@@ -2,6 +2,56 @@
   "records": [
     {
       "role": "customer",
+      "version": "1.1.3",
+      "versionCode": 11004,
+      "publishedAt": "2026-12-26T17:28:22Z",
+      "channel": "production",
+      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.3/PachaEats-Clientes-1.1.3-2026-12-26.apk",
+      "sha256": "09de6c2bbd716439b0bb14978852b783b6d0f9897f0c725e101c529e76d7ad3e",
+      "verified": true,
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "role": "merchant",
+      "version": "1.1.3",
+      "versionCode": 11004,
+      "publishedAt": "2026-12-26T17:28:22Z",
+      "channel": "production",
+      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.3/PachaEats-Restaurantes-1.1.3-2026-12-26.apk",
+      "sha256": "9cc0c25bf7e3a36882ba80bf895d1aeac896c61c35390e3750d307532294ccd5",
+      "verified": true,
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "role": "rider",
+      "version": "1.1.3",
+      "versionCode": 11004,
+      "publishedAt": "2026-12-26T17:28:22Z",
+      "channel": "production",
+      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.3/PachaEats-Repartidores-1.1.3-2026-12-26.apk",
+      "sha256": "991067c795ca9d19dea28d2f415371bdb0212f4f0d1cc8ad59c87e1896d52354",
+      "verified": true,
+      "draft": false,
+      "prerelease": false
+    },
+    {
+      "role": "admin",
+      "version": "1.1.3",
+      "versionCode": 11004,
+      "publishedAt": "2026-12-26T17:28:22Z",
+      "channel": "production",
+      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.3/PachaEats-Administracion-1.1.3-2026-12-26.apk",
+      "sha256": "76f5aeaa850a0844d24aa3a2f571101af75dca4d885dff939cf6130f7142e51a",
+      "verified": true,
+      "draft": false,
+      "prerelease": false
+    }
+  ],
+  "previous": [
+    {
+      "role": "customer",
       "version": "1.1.1",
       "versionCode": 11002,
       "publishedAt": "2026-12-22T07:25:17Z",
@@ -44,56 +94,6 @@
       "channel": "production",
       "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.1/PachaEats-Administracion-1.1.1-2026-12-22.apk",
       "sha256": "8eff598786753a6f77edeb2749d6969164cf81499adbd98e6d09da0ecd8b2efa",
-      "verified": true,
-      "draft": false,
-      "prerelease": false
-    }
-  ],
-  "previous": [
-    {
-      "role": "customer",
-      "version": "1.1.0",
-      "versionCode": 11001,
-      "publishedAt": "2026-12-22T07:18:10Z",
-      "channel": "production",
-      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.0/PachaEats-Clientes-1.1.0-2026-12-22.apk",
-      "sha256": "b8e30f8548396092f9dd37db68f6558d47d0ec44af17ad2b13660e2bcc2f79fa",
-      "verified": true,
-      "draft": false,
-      "prerelease": false
-    },
-    {
-      "role": "merchant",
-      "version": "1.1.0",
-      "versionCode": 11001,
-      "publishedAt": "2026-12-22T07:18:10Z",
-      "channel": "production",
-      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.0/PachaEats-Restaurantes-1.1.0-2026-12-22.apk",
-      "sha256": "2f61c937995c23b1d048537ef155d43b9edb1b6a6fc71ec471739db81f59d597",
-      "verified": true,
-      "draft": false,
-      "prerelease": false
-    },
-    {
-      "role": "rider",
-      "version": "1.1.0",
-      "versionCode": 11001,
-      "publishedAt": "2026-12-22T07:18:10Z",
-      "channel": "production",
-      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.0/PachaEats-Repartidores-1.1.0-2026-12-22.apk",
-      "sha256": "091d47faedbb3db6e60cb83ce0f07f9cd5a392f9d7b7ca4cbbbfe4340a206013",
-      "verified": true,
-      "draft": false,
-      "prerelease": false
-    },
-    {
-      "role": "admin",
-      "version": "1.1.0",
-      "versionCode": 11001,
-      "publishedAt": "2026-12-22T07:18:10Z",
-      "channel": "production",
-      "url": "https://github.com/jeffersonmgr07/PachaEats/releases/download/android-1.1.0/PachaEats-Administracion-1.1.0-2026-12-22.apk",
-      "sha256": "dae000ea00ea0713247c6d94c18d5157b9560789693f496a6897c9f9de86f8a9",
       "verified": true,
       "draft": false,
       "prerelease": false

@@ -36,3 +36,26 @@ for (const nav of document.querySelectorAll('.pe-module-nav > nav')) {
  }
  if(exit){exit.textContent='Cerrar sesión';nav.append(exit);}
 }
+
+(()=>{
+ if(!/\/(admin|repartidores)\/portal\.html$/.test(location.pathname))return;
+ let start,pending=false;
+ document.addEventListener('touchstart',e=>{
+  start=!pending&&scrollY<=0&&e.touches.length===1&&!e.target.closest('input,button,form,select,textarea,dialog,details,.leaflet-container,a')?e.touches[0]:null;
+ },{passive:true});
+ document.addEventListener('touchcancel',()=>{start=null;});
+ document.addEventListener('touchend',async e=>{
+  const p=start;start=null;
+  if(!p||pending||scrollY>0||document.querySelector('dialog[open]'))return;
+  const t=e.changedTouches[0];
+  if(!t||t.clientY-p.clientY<80||Math.abs(t.clientX-p.clientX)>40)return;
+  const btn=document.getElementById('refresh');
+  if(!btn?.onclick||btn.disabled||document.getElementById('dashboard')?.hidden)return;
+  pending=true;
+  const spin=document.createElement('div');spin.setAttribute('role','status');spin.setAttribute('aria-label','Actualizando');
+  spin.style.cssText='position:fixed;top:80px;left:calc(50% - 15px);width:24px;height:24px;border-radius:50%;border:4px solid #ddd;border-top-color:#e21f0c;z-index:1000';
+  document.body.append(spin);
+  try{spin.animate?.([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:800,iterations:Infinity});await btn.onclick();}
+  finally{spin.remove();pending=false;}
+ },{passive:true});
+})();
