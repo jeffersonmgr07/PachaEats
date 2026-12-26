@@ -359,7 +359,7 @@ alter table private.pe_push_devices_qa add enabled boolean, add token text, add 
 create table private.pe_user_roles(user_id uuid,role text);
 create table private.pe_business_members(business_id uuid,user_id uuid,role text);
 create table auth.sessions(id uuid,user_id uuid,not_after timestamptz);
-\i /migrations/20261226000100_pe_avisos_operacion.sql
+\i /migrations/20261226172351_pe_avisos_operacion.sql
 begin;
 do $$ 
 declare u uuid:=gen_random_uuid();s uuid:=gen_random_uuid();o uuid:=gen_random_uuid();j jsonb;b uuid:=gen_random_uuid();
