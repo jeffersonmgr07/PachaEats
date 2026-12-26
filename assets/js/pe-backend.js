@@ -60,7 +60,13 @@
       result.restaurants=result.restaurants.filter(r=>data[r.id]?.delivery||data[r.id]?.pickup);
       const live=new Set(result.restaurants.map(r=>r.id));
       result.allProducts=result.products;
-      result.products=result.products.filter(p=>live.has(p.restaurantId));
+      result.products=result.products.filter(p=>{
+       if(!live.has(p.restaurantId))return false;
+       const offer=data[p.restaurantId]?.offer_id;
+       if(!offer)return true;
+       if(p.id!==offer||p.priceCents!==300)return false;
+       p.singleOffer=true;p.extras=[];return true;
+      });
       if(!location.pathname.endsWith('checkout.html')&&!Object.values(data).some(s=>s.delivery)){
        const banner=document.createElement('p');banner.id='pickup-notice';banner.setAttribute('role','status');
        banner.style.cssText='margin:12px;padding:14px;background:#fff2df;border-radius:14px;color:#71360a;font-weight:600';
@@ -73,4 +79,3 @@
   }
   root.PEBackend=Object.freeze({live,client,loadCatalog});
 })(typeof window==='undefined'?globalThis:window);
-

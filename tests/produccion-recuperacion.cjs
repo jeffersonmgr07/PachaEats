@@ -42,3 +42,11 @@ test('carrito acepta complementos y separa el mínimo de los gastos de entrega',
  assert(valid(s,{...q,pickup:true,fee_cents:0}));
  assert(!valid(s,{...q,pickup:true}));
 });
+
+test('precio especial limitado al producto del local',()=>{
+ const window={};vm.runInNewContext(source,{window});
+ const x={line:{id:'p',qty:1,extraIds:[]},product:{id:'p',restaurantId:'b',priceCents:300,singleOffer:true}},s={restaurantId:'b',lines:[x],cents:300};
+ assert(window.PECheckout.eligible(s));assert(!window.PECheckout.eligible({...s,restaurantId:'otro'}));
+ assert(!window.PECheckout.eligible({...s,lines:[x,x]}));assert(!window.PECheckout.eligible({...s,cents:299}));
+ x.product.singleOffer=false;assert(!window.PECheckout.eligible(s));
+});
