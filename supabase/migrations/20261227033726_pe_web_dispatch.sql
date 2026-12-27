@@ -1,0 +1,2 @@
+select cron.schedule('pe-web-dispatch','10 seconds','select private.pe_web_tick()');
+select cron.schedule('pe-web-clean','33 4 * * *',$job$delete from private.pe_web_sent where at_time<now()-interval '1 day';delete from private.pe_web_devices where updated_at<now()-interval '90 days';$job$);
