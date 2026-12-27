@@ -1,0 +1,25 @@
+name: Comprobar avisos web iOS
+on:
+  push:
+    branches: [feature/produccion-20261221]
+    paths: ['.github/workflows/comprobar-avisos-ios.yml']
+permissions: {contents: read}
+jobs:
+  ios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          set -eu
+          base=https://pachaeats.com/preview
+          for p in index.html restaurantes/portal.html repartidores/portal.html admin/portal.html assets/js/pwa.js sw.js; do
+            marker='pwa.js?v=20261226-webpush'
+            case "$p" in assets/js/pwa.js) marker=pe_web_register;; sw.js) marker=20261226-webpush;; esac
+            for i in {1..20}; do
+              curl -fsSL --retry 2 "$base/$p?v=20261226-webpush" -o check
+              if grep -Fq "$marker" check; then break; fi
+              sleep 8
+            done
+            grep -Fq "$marker" check
+            echo "OK $p"
+          done
