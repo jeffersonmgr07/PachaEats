@@ -1,17 +1,28 @@
-/* Home cliente: catálogo demo explícito, navegación y dirección local. */
+/* Home cliente: catálogo de comercios, navegación y dirección local. */
 (function () {
   'use strict';
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const matches = (value, term) => normalize(value).includes(normalize(term));
-  const homeCategories=Object.freeze([{name:'Alitas',image:'assets/img/categorias/Alitas.png'},{name:'Chifa',image:'assets/img/productos/pacha-wok/arroz-chaufa.webp'},{name:'Pizzas',icon:'🍕'},{name:'Hamburguesas',image:'assets/img/categorias/Hamburguesas.png'},{name:'Combos',image:'assets/img/categorias/Familiares.png'},{name:'Mercado',icon:'🛒'},{name:'Farmacia',icon:'✚'}]);
-  const categoryAliases={Alitas:['alita'],Chifa:['chifa','chaufa','wok','aeropuerto','wantan','wanton','chijaukay','tipakay','tallarin saltado'],Pizzas:['pizza'],Hamburguesas:['hamburguesa','burger'],Combos:['combo','banquete','familiar','duo'],Mercado:['mercado','market','abarrote','supermercado','bodega','minimarket'],Farmacia:['farmacia','botica']};
+  const homeCategories=Object.freeze([{name:'Alitas',image:'assets/img/categorias/Alitas.png'},{name:'Chifa',image:'assets/img/productos/pacha-wok/arroz-chaufa.webp'},{name:'Pizzas',icon:'🍕'},{name:'Hamburguesas',image:'assets/img/categorias/Hamburguesas.png'},{name:'Combos',image:'assets/img/categorias/Familiares.png'},{name:'Juguerías',icon:'🍹'},{name:'Bodegas',icon:'🏪'},{name:'Mercado',icon:'🛒'},{name:'Farmacia',icon:'✚'}]);
+  const categoryAliases={Alitas:['alita'],Chifa:['chifa','chaufa','wok','aeropuerto','wantan','wanton','chijaukay','tipakay','tallarin saltado'],Pizzas:['pizza'],Hamburguesas:['hamburguesa','burger'],Combos:['combo','banquete','familiar','duo'],Bodegas:['bodega','minimarket'],Mercado:['mercado','market','abarrote','supermercado','bodega','minimarket'],Farmacia:['farmacia','botica']};
   function categoryMatch(value,filter){return (categoryAliases[filter]||[filter]).some(x=>matches(value,x));}
   function selectCatalog(restaurants, products, term, filter) {
     const byId = new Map(restaurants.map(r => [r.id, r]));
+    // Una categoría explícita evita clasificar como juguería toda tienda con jugos envasados.
+    const juice = p => /\bjuguerias?\b/.test(normalize(p.category)) ||
+      /\bjuguerias?\b/.test(normalize(byId.get(p.restaurantId)?.category));
     const searchable = p => [p.name,p.category,p.description,byId.get(p.restaurantId)?.name].join(' ');
     const active = products.filter(p => byId.has(p.restaurantId) && p.available !== false);
     const stocked = new Set(active.map(p=>p.restaurantId));
-    const chosen = active.filter(p => matches(searchable(p),term) && (!filter || (filter === 'prime' ? p.primeDeal : (['Mercado','Farmacia'].includes(filter)?categoryMatch(byId.get(p.restaurantId)?.category,filter):categoryMatch([searchable(p),filter==='Chifa'?byId.get(p.restaurantId)?.category:''].join(' '),filter)))));
+    const chosen = active.filter(p => {
+      if(!matches(searchable(p),term))return false;
+      if(!filter)return true;
+      if(filter==='prime')return p.primeDeal;
+      if(filter==='Juguerías')return juice(p);
+      const shop=byId.get(p.restaurantId);
+      if(['Mercado','Bodegas','Farmacia'].includes(filter))return categoryMatch(shop.category,filter);
+      return categoryMatch([searchable(p),filter==='Chifa'?shop.category:''].join(' '),filter);
+    });
     const related = new Set(chosen.map(p=>p.restaurantId));
     const stores = restaurants.filter(r => related.has(r.id) || stocked.has(r.id) && (!filter && matches([r.name,r.category,r.address,...(r.tags||[])].join(' '),term)));
     return {stores,products:chosen};

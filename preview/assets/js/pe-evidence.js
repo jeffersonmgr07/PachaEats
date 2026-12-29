@@ -27,7 +27,7 @@ function button(label,fn){const b=el('button',label);b.type='button';b.onclick=f
 function mount(host,kind,target){
  const admin=!!target,db=root.PEBackend.client(),list=el('div'),status=el('p'),refresh=button('Actualizar documentos',()=>run());
  status.setAttribute('role','status');host.classList.add('pe-evidence');
- host.append(el('h2','Documentos'),el('small','Versión de prueba. Utiliza solo imágenes ficticias, sin datos personales.'),status,list,refresh);
+ host.append(el('h2','Documentos'),el('small','No subas documentos reales ni imágenes con datos personales en esta sección.'),status,list,refresh);
  let busy=false,alive=true;
  async function run(action='list',params={},onView){
   if(!alive||busy)return;
