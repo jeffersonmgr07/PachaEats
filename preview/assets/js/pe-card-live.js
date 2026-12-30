@@ -75,7 +75,7 @@ async function pay(cart,u,...rest){
  try{
   const k=key(u);
   if(!localStorage.getItem(k)&&localStorage.getItem('pe.live.pickup.'+u))return await yape.pay(cart,u,...rest);
-  const cfg=await api({action:'config'}).catch(()=>({enabled:false}));
+  const cfg=await api({action:'config',product:cart.p_lines?.[0]?.id}).catch(()=>({enabled:false}));
   const open=cfg.open||localStorage.getItem(k);
   if(open){
    localStorage.setItem(k,open);

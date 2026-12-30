@@ -38,17 +38,18 @@ Deno.serve(async(req:Request)=>{
   const r=await fetch(url+'/auth/v1/user',{headers:{apikey:anon,Authorization:auth},signal:AbortSignal.timeout(6000)});
   if(!r.ok)return reply(401);
   const {id:buyer,email}=await r.json();
-  if(!buyer||buyer!==tester)return reply(200,{enabled:false});
-  const {action,request,cart}=await req.json();
+  if(!buyer||!email)return reply(200,{enabled:false});
+  const {action,request,cart,product}=await req.json();
   if(action==='config'){
-   const cfg=await db('config',{buyer});
+   const cfg=await db('config',{buyer,product});
    return reply(200,{enabled:ready&&cfg.enabled,open:cfg.open});
   }
   if(action==='status'&&request)return reply(200,await db('status',{buyer,request}));
   if(action!=='reserve'||!ready||!email||!request||request!==cart?.p_request)return reply(400);
+  if(buyer!==tester&&(cart.p_business!=='eaf03000-0000-4000-8000-000000000001'||cart.p_expected!==200||cart.p_address!=='00000000-0000-4000-8000-000000000000'||cart.p_lines?.length!==1||cart.p_lines[0]?.id!=='1d59cce1-5fb7-415d-ad92-adaa81aa5326'||cart.p_lines[0].qty!==1))return reply(200,{state:'blocked'});
   let nonce;
   try{nonce=await rpc('pe_cart_quote',cart,auth)}catch{return reply(200,{state:'unavailable'})}
-  const a=await db('reserve',{buyer,request,nonce,shop});
+  const a=await db('reserve',{buyer,request,nonce,shop,product:cart.p_lines?.[0]?.id});
   if(!a.start)return reply(200,a);
   const res=await fetch('https://api.micuentaweb.pe/api-payment/V4/Charge/CreatePayment',{
    method:'POST',headers:{Authorization:'Basic '+btoa(shop+':'+password),'Content-Type':'application/json'},

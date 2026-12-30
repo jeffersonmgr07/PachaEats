@@ -64,7 +64,7 @@
        if(!live.has(p.restaurantId))return false;
        const offer=data[p.restaurantId]?.offer_id;
        if(!offer)return true;
-       if(p.id!==offer||p.priceCents!==300)return false;
+       if(p.id!==offer||p.priceCents!==(data[p.restaurantId].offer_cents??300))return false;
        p.singleOffer=true;p.extras=[];return true;
       });
       if(!location.pathname.endsWith('checkout.html')&&!Object.values(data).some(s=>s.delivery)){
