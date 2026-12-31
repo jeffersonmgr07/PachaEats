@@ -47,7 +47,11 @@
     const positions=new Map(menu.map(p=>[p.category,p.categoryOrder||0]));
     return {store:menu.length?store:null,menu,categories:[...new Set(menu.map(p=>p.category).filter(Boolean))].sort((a,b)=>positions.get(a)-positions.get(b)||a.localeCompare(b,'es',{sensitivity:'base'}))};
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { normalize, selectCatalog, resolveMenu, homeCategories }; return; }
+  // Match the visible basket even if a previous offer remains in storage.
+  function otherStore(summary,restaurantId){
+    return summary.count>0 && summary.restaurantId!==restaurantId;
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { normalize, selectCatalog, resolveMenu, homeCategories, otherStore }; return; }
   const $ = id => document.getElementById(id);
   const storageKey = 'pe_customer_address_v1';
   const live=window.PEBackend?.live===true;
@@ -189,7 +193,7 @@
     info.append(link,node('p','',isMenu?(p.description||''):r?.name||''));
     const row=node('div','pe-price-row'),button=node('button','','+');button.type='button';button.setAttribute('aria-label','Agregar '+p.name+' al carrito');button.disabled=!r?.isOpen;
     button.addEventListener('click',()=>{
-      const other=PE.cart.some(i=>PE.data.products.find(x=>x.id===i.id)?.restaurantId!==p.restaurantId);
+      const other=otherStore(window.PEBasket.summary(PE.cart,PE.data.products),p.restaurantId);
       if(other){notice('Tu carrito contiene productos de otro local. Revísalo antes de agregar.');return;}
       if(live){openProduct(p);return;}
       if(PE.add(p.id)===false)notice('No se pudo agregar el producto.');
