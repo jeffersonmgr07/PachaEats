@@ -1,0 +1,64 @@
+/* Loaded from the storefront only at desktop widths. */
+body.pe-desktop { --desk-width:min(1340px,94%); padding-bottom:0 }
+.pe-desktop .pe-head {
+  display:flex; align-items:center; gap:18px; padding:15px max(3%,(100% - 1340px)/2);
+  min-height:80px; font-size:14px; font-weight:650;
+}
+.pe-desktop .pe-head-row { display:contents }
+.pe-desktop .pe-brand { flex:0 0 auto; gap:6px; width:auto }
+.pe-desktop .pe-brand::after { content:"Pacha Eats"; font-size:22px; letter-spacing:-1px; font-weight:850; white-space:nowrap }
+.pe-desktop .pe-address { flex:0 1 175px; min-width:115px; gap:4px }
+.pe-desktop .pe-address strong { font-size:14px }
+.pe-desktop .pe-search-row { margin:0; flex:1 1 280px; min-width:175px }
+.pe-desktop .pe-cart-link,.desk-nav { order:1 }
+.pe-desktop .pe-cart-link { padding:0; margin:0; gap:6px }
+.desk-nav,.desk-nav a { display:flex; align-items:center; gap:18px; white-space:nowrap; color:white }
+.desk-nav a { gap:6px; padding:10px 0 }
+.pe-desktop .pe-head svg { width:21px; height:21px }
+.desk-nav a:hover,.pe-desktop .pe-cart-link:hover { text-decoration:underline }
+.desk-nav .desk-cart { background:white; color:var(--pe-red); border-radius:30px; padding:11px 14px }
+.desk-cart output,.desk-count { font-size:13px; padding:3px 9px; border-radius:20px; background:#fff0eb; color:#b32110 }
+.pe-desktop .pe-bottom,.pe-desktop .pe-basket-bar,.desk-side { display:none }
+.desk-layout { width:var(--desk-width); margin:24px auto 0 }
+.pe-desktop .pe-main { width:100%; min-width:0; margin:0; padding:0 }
+.pe-desktop #pickup-notice { margin:0 0 16px!important; font-size:14px; text-align:center }
+.pe-desktop .pe-section { scroll-margin-top:100px; margin:26px 0 }
+.pe-desktop .pe-section-heading h2 { font-size:23px }
+.pe-desktop .pe-section-heading a { font-size:14px }
+.pe-desktop #categories { grid-template-columns:repeat(9,minmax(0,1fr)); overflow:visible }
+.pe-desktop .pe-category { min-width:0; padding:0; background:white; font:bold clamp(11px,.92vw,13px) system-ui; letter-spacing:-.35px; border:0 }
+.pe-desktop .pe-category img { height:82px; padding:8px; border-radius:16px; background:var(--pe-grey) }
+.pe-desktop .pe-category:is(:hover,[aria-pressed=true]) img { outline:2px solid var(--pe-red) }
+.pe-desktop :is(.pe-products,.pe-results) { gap:18px }
+.pe-desktop :is(.pe-product,.pe-store):hover { box-shadow:0 6px 22px #37180a10; border-color:#e0d8d4 }
+.pe-desktop .pe-product>img { height:175px; padding:12px }
+.pe-desktop :is(.pe-store-info,.pe-product-info) { padding:14px 16px }
+.pe-desktop :is(.pe-store-heading,.pe-product) h3 { font-size:17px }
+.pe-desktop .pe-message { bottom:24px }
+@media (max-width:1150px) {
+  .pe-desktop .pe-head,.desk-nav { gap:12px }
+  .pe-desktop .pe-brand::after { display:none }
+}
+@media (min-width:1280px) {
+  .pe-desktop .pe-cart-link::after { content:"Favoritos" }
+  .desk-nav .desk-cart { display:none }
+  .desk-layout { display:grid; grid-template-columns:minmax(0,1fr) 322px; gap:24px; align-items:start }
+  .desk-side { display:block; position:sticky; top:104px; padding:21px; max-height:calc(100vh - 124px); overflow:auto;
+    background:white; border:1px solid var(--pe-border); border-radius:22px; box-shadow:0 6px 26px #4322110d; font-size:14px; overflow-wrap:anywhere }
+  .desk-row { display:flex; justify-content:space-between; align-items:center; font-size:16px }
+  h2.desk-row { margin:0; font-size:22px; letter-spacing:-.6px }
+  .desk-side h3 { margin:20px 0 0; font-size:16px }
+  .desk-items { max-height:43vh; overflow:auto; margin-bottom:16px }
+  .desk-item { display:flex; align-items:center; gap:10px; padding:16px 0; border-bottom:1px solid var(--pe-border) }
+  .desk-item img { width:54px; height:56px; object-fit:contain }
+  .desk-item>strong { white-space:nowrap }
+  .desk-info { flex:1; min-width:0 }
+  .desk-side small { display:block; color:#696771; font-size:13px; margin-top:6px; line-height:1.5 }
+  .desk-step { display:flex; width:max-content; align-items:center; gap:6px; background:var(--pe-grey); margin-top:8px; border-radius:24px }
+  .desk-step button { width:30px; height:30px; font-size:18px; background:transparent; border:0; color:var(--pe-red) }
+  .desk-step button:disabled { opacity:.4; cursor:default }
+  .desk-action { display:block; color:white; background:var(--pe-red); margin-top:18px; text-align:center; border-radius:28px; padding:14px; font-weight:750 }
+  .desk-action:hover { background:#be1709 }
+  .desk-empty { text-align:center; padding:30px 12px 8px }
+  .desk-empty svg { display:block; width:60px; height:60px; padding:14px; margin:0 auto 16px; border-radius:50%; background:#fff1eb; color:var(--pe-red) }
+}
