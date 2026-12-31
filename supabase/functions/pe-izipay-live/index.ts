@@ -62,7 +62,8 @@ Deno.serve(async(req:Request)=>{
    return reply(200,info);
   }
   if(action!=='reserve'||!ready||!email||!request||request!==cart?.p_request)return reply(400);
-  if(buyer!==tester&&(cart.p_business!=='eaf03000-0000-4000-8000-000000000001'||cart.p_expected!==200||cart.p_address!=='00000000-0000-4000-8000-000000000000'||cart.p_lines?.length!==1||cart.p_lines[0]?.id!=='1d59cce1-5fb7-415d-ad92-adaa81aa5326'||cart.p_lines[0].qty!==1))return reply(200,{state:'blocked'});
+  const regular=cart.p_business==='eaf03000-0000-4000-8000-000000000001'&&cart.p_address==='00000000-0000-4000-8000-000000000000'&&Number.isSafeInteger(cart.p_expected)&&cart.p_expected>=2000&&cart.p_expected<=1000000;
+  if(buyer!==tester&&!regular&&(cart.p_business!=='eaf03000-0000-4000-8000-000000000001'||cart.p_expected!==200||cart.p_address!=='00000000-0000-4000-8000-000000000000'||cart.p_lines?.length!==1||cart.p_lines[0]?.id!=='1d59cce1-5fb7-415d-ad92-adaa81aa5326'||cart.p_lines[0].qty!==1))return reply(200,{state:'blocked'});
   let nonce;
   try{nonce=await rpc('pe_cart_quote',cart,auth)}catch{return reply(200,{state:'unavailable'})}
   const a=await db('reserve',{buyer,request,nonce,shop,product:cart.p_lines?.[0]?.id});
