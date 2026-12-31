@@ -57,3 +57,15 @@ test('Other users cannot inherit an open attempt, and an expired one allows a fr
  await window.PECheckout.pay({p_request:'one'},'A');
  assert.deepEqual(events,['B','A']);
 });
+test('PSP_010 requires previous negative and matching paid control',async()=>{
+ const control={id:crypto.randomUUID(),tx:'fixture',cents:300};
+ for(const scenario of ['first','wrong','verified']){
+  const rpc=async(name,v)=>name==='pe_card_recheck'?row:name==='pe_card_control'?(scenario==='first'?null:control):v.p_result;
+  const send=async(url,init)=>{
+   const ref=JSON.parse(init.body).orderId;
+   return Response.json(ref===orderId?{status:'ERROR',answer:{errorCode:'PSP_010',errorMessage:'Transaction not found'}}:
+    {status:'SUCCESS',answer:{orderId:ref,shopId:shop,transactions:[{status:'PAID',amount:300,currency:'PEN',uuid:scenario==='wrong'?'other':'fixture'}]}});
+  };
+  assert.equal((await recheck({shop,rpc,send}))==='empty',scenario==='verified');
+ }
+});
