@@ -10,6 +10,7 @@ async function api(body){
  return data;
 }
 function choose(cents){
+ note('');
  const d=document.createElement('dialog');
  d.className='pe-pay-choice';
  d.setAttribute('aria-labelledby','pe-pay-title');
@@ -80,7 +81,8 @@ async function show(u,request,data){
   if(r?.order)return r.order;
   if(r?.state==='review'){host.remove();panel=null;break}
  }
- throw Error('Pago pendiente de verificación. No repitas el cobro. Pulsa Pagar para consultar el estado.');
+ note('');
+ return null;
 }
 async function pay(cart,u,...rest){
  if(locked||yape.busy())return null;
