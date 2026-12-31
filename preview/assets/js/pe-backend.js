@@ -70,7 +70,7 @@
       if(!location.pathname.endsWith('checkout.html')&&!Object.values(data).some(s=>s.delivery)){
        const banner=document.createElement('p');banner.id='pickup-notice';banner.setAttribute('role','status');
        banner.style.cssText='margin:12px;padding:14px;background:#fff2df;border-radius:14px;color:#71360a;font-weight:600';
-       banner.textContent=result.restaurants.length?'En estos momentos solo contamos con recojo local.':'Por ahora no hay comercios disponibles en esta zona.';
+       banner.textContent=result.restaurants.length?'En estos momentos solo contamos con recojos en locales y restaurantes.':'Por ahora no hay comercios disponibles en esta zona.';
        if(!document.getElementById(banner.id))(document.querySelector('main')||document.body).prepend(banner);
       }
      }

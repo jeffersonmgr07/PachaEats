@@ -3,15 +3,15 @@
   'use strict';
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const matches = (value, term) => normalize(value).includes(normalize(term));
-  const homeCategories=Object.freeze([{name:'Alitas',image:'assets/img/categorias/Alitas.png'},{name:'Chifa',image:'assets/img/productos/pacha-wok/arroz-chaufa.webp'},{name:'Pizzas',icon:'🍕'},{name:'Hamburguesas',image:'assets/img/categorias/Hamburguesas.png'},{name:'Combos',image:'assets/img/categorias/Familiares.png'},{name:'Mercado',icon:'🛒'},{name:'Farmacia',icon:'✚'}]);
-  const categoryAliases={Alitas:['alita'],Chifa:['chifa','chaufa','wok','aeropuerto','wantan','wanton','chijaukay','tipakay','tallarin saltado'],Pizzas:['pizza'],Hamburguesas:['hamburguesa','burger'],Combos:['combo','banquete','familiar','duo'],Mercado:['mercado','market','abarrote','supermercado','bodega','minimarket'],Farmacia:['farmacia','botica']};
-  function categoryMatch(value,filter){return (categoryAliases[filter]||[filter]).some(x=>matches(value,x));}
+  const homeCategories=Object.freeze([{name:'Alitas',image:'assets/img/categorias/Alitas.png'},{name:'Chifas',image:'assets/img/productos/pacha-wok/arroz-chaufa.webp'},{name:'Pizzas',icon:'🍕'},{name:'Hamburguesas',image:'assets/img/categorias/Hamburguesas.png'},{name:'Jugos',icon:'🥤'},{name:'Combos',image:'assets/img/categorias/Familiares.png'},{name:'Mercado',icon:'🛒'},{name:'Farmacia',icon:'✚'},{name:'Bodegas',icon:'🏪'}]);
+  const categoryAliases={Alitas:['alita'],Chifas:['chifa','chaufa','wok','aeropuerto','wantan','wanton','chijaukay','tipakay','tallarin saltado'],Pizzas:['pizza'],Hamburguesas:['hamburguesa','burger'],Jugos:['jugo','batido','smoothie','jugueria'],Combos:['combo','banquete','familiar','duo'],Mercado:['mercado','abarrote','supermercado'],Bodegas:['bodega','minimarket'],Farmacia:['farmacia','botica']};
+  function categoryMatch(value,filter){if(filter==='Mercado'&&normalize(value).split(' ').includes('market'))return true;return (categoryAliases[filter]||[filter]).some(x=>matches(value,x));}
   function selectCatalog(restaurants, products, term, filter) {
     const byId = new Map(restaurants.map(r => [r.id, r]));
     const searchable = p => [p.name,p.category,p.description,byId.get(p.restaurantId)?.name].join(' ');
     const active = products.filter(p => byId.has(p.restaurantId) && p.available !== false);
     const stocked = new Set(active.map(p=>p.restaurantId));
-    const chosen = active.filter(p => matches(searchable(p),term) && (!filter || (filter === 'prime' ? p.primeDeal : (['Mercado','Farmacia'].includes(filter)?categoryMatch(byId.get(p.restaurantId)?.category,filter):categoryMatch([searchable(p),filter==='Chifa'?byId.get(p.restaurantId)?.category:''].join(' '),filter)))));
+    const chosen = active.filter(p => matches(searchable(p),term) && (!filter || (filter === 'prime' ? p.primeDeal : (['Mercado','Farmacia','Bodegas'].includes(filter)?categoryMatch(byId.get(p.restaurantId)?.category,filter):categoryMatch([searchable(p),['Chifas','Jugos'].includes(filter)?byId.get(p.restaurantId)?.category:''].join(' '),filter)))));
     const related = new Set(chosen.map(p=>p.restaurantId));
     const stores = restaurants.filter(r => related.has(r.id) || stocked.has(r.id) && (!filter && matches([r.name,r.category,r.address,...(r.tags||[])].join(' '),term)));
     return {stores,products:chosen};
@@ -33,9 +33,9 @@
   if(isMenu){$('home-hero').hidden=true;$('home-categories').hidden=true;$('restaurants-section').hidden=true;$('home-search').placeholder='Buscar en el menú';$('menu-more').hidden=true;}
   const state = {term:'',filter:'',slide:0,coordinates:null};
   const slides = [
-    {image:'Banner1.png',kicker:'Tu delivery local',title:'¡Pide a lo Pacha!',description:'Descubre los sabores de Pachacámac.',link:'Explorar restaurantes',href:'#restaurants-section'},
-    {image:'Banner2.png',kicker:'Para cada antojo',title:'Tu próxima comida',description:'Explora platos y combos de nuestros locales.',link:'Ver platos',href:'#offers-section'},
-    {image:'Banner3.png',kicker:'Encuentra tus favoritos',title:'Comercio local',description:'Encuentra tus restaurantes favoritos.',link:'Ver locales',href:'restaurantes.html'}
+    ['cashback','Recibe 1% de cashback. Ver mis recompensas','clientes/perfil.html?section=cashback'],
+    ['sorteo','Gana un combo de hamburguesas y alitas. Registrarme','clientes/perfil.html?section=promos'],
+    ['restaurantes','Únete a la familia Pacha Eats. Afiliar mi restaurante','restaurantes/portal.html?registro=1']
   ];
   function node(tag,cls,content) {
     const el = document.createElement(tag);
@@ -46,20 +46,38 @@
   function image(src,cls,alt='') {
     const el=node('img',cls); el.addEventListener('error',()=>{el.src='assets/img/logos/Logo1.png';el.classList.add('pe-image-fallback');},{once:true}); el.src=src; el.alt=alt; el.loading='lazy'; el.decoding='async'; return el;
   }
-  function showSlide(i) {
-    state.slide=i;
-    const s=slides[i];
-    $('home-slide').style.backgroundImage='linear-gradient(90deg,rgba(112,13,4,.96),rgba(158,20,7,.83) 55%,rgba(158,20,7,.18)),url("assets/img/banners/'+s.image+'")';
-    $('slide-kicker').textContent=s.kicker;
-    $('slide-title').textContent=s.title;
-    $('slide-description').textContent=s.description;
-    $('slide-link').textContent=s.link; $('slide-link').href=s.href;
-    Array.from($('slide-controls').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  if(!isMenu){
+    const link=$('home-slide'),dots=$('slide-controls'),toggle=$('pause-slides');
+    let timer,paused=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const schedule=()=>{
+      clearInterval(timer);
+      if(!paused&&!document.hidden&&document.activeElement!==link)
+        timer=setInterval(()=>showSlide((state.slide+1)%slides.length),3000);
+      toggle.textContent=paused?'▶':'Ⅱ';
+      toggle.setAttribute('aria-label',paused?'Reanudar promociones':'Pausar promociones');
+    };
+    function showSlide(i){
+      const [key,title,href]=slides[i];
+      state.slide=i;
+      link.href=href;
+      [...link.children].forEach((picture,j)=>picture.hidden=j!==i);
+      [...dots.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+    }
+    slides.forEach(([key,title],i)=>{
+      if(i){
+        const picture=node('picture'), source=node('source'), img=node('img');
+        source.media='(max-width: 720px)';source.srcset='assets/img/banners/'+key+'-movil.webp';
+        img.alt=title;picture.hidden=true;picture.append(source,img);link.append(picture);
+        img.src='assets/img/banners/'+key+'-pc.webp';
+      }
+      const b=node('button');b.type='button';b.setAttribute('aria-label',title);
+      b.onclick=()=>{showSlide(i);schedule()};dots.append(b);
+    });
+    toggle.onclick=()=>{paused=!paused;schedule()};
+    link.addEventListener('focus',schedule);link.addEventListener('blur',schedule);
+    document.addEventListener('visibilitychange',schedule);
+    showSlide(0);schedule();
   }
-  slides.forEach((s,i)=>{
-    const b=node('button'); b.type='button'; b.setAttribute('aria-label','Banner '+(i+1)); b.addEventListener('click',()=>showSlide(i)); $('slide-controls').append(b);
-  });
-  showSlide(0);
   let noticeTimer;
   function notice(message) {
     $('home-message').textContent=message;
@@ -152,7 +170,7 @@
     if(isMenu){
       const {store,menu}=resolveMenu(data.restaurants,data.products,selectedStore);
       const result=selectCatalog(store?[store]:[],menu,state.term,state.filter);
-      $('offers-title').textContent=store && ['Mercado','Farmacia'].some(k=>categoryMatch(store.category,k))?'Catálogo del local':'Menú del local';
+      $('offers-title').textContent=store && ['Mercado','Farmacia','Bodegas'].some(k=>categoryMatch(store.category,k))?'Catálogo del local':'Menú del local';
       fill('products',result.products,productCard,store?'No encontramos productos disponibles.':'Este local no está disponible.');
       document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===state.filter)));
       return;
@@ -172,7 +190,6 @@
       PE.data.restaurants=PE.data.restaurants.map(r=>({...r,name:r.name.replace(/\s*\(prueba\)\s*$/i,'')}));
       if(live){$('offers-title').textContent='Productos disponibles';}
       $('categories').replaceChildren(...homeCategories.map(c=>{const real=PE.data.categories.find(x=>normalize(x.name)===normalize(c.name)&&x.image&&!x.image.includes('Logo1.png'));return filterButton(c.name,c.name,real?{...c,image:real.image}:c);}));
-      $('home-filters').replaceChildren(...[['Todos',''],...homeCategories.map(c=>[c.name,c.name]),...(live?[]:[['Promociones','prime']])].map(([n,v])=>filterButton(n,v)));
       if(isMenu){
         const {store,categories}=resolveMenu(PE.data.restaurants,PE.data.products,selectedStore);
         renderStoreDetail(store);$('menu-filters').hidden=false;

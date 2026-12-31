@@ -1,9 +1,13 @@
 (function(){
   'use strict';
   const $=id=>document.getElementById(id),page=document.body.dataset.authPage;
-  const next=new URLSearchParams(location.search).get('next');const afterLogin=next==='orders'?'../seguimiento-pedido.html':next==='addresses-cart'?'direcciones.html?from=cart':next==='addresses'?'direcciones.html':'perfil.html';
+  const target=new URLSearchParams(location.search).get('section');
+  const section=['cashback','promos'].includes(target)?target:'';
+  const suffix=section?'?section='+section:'';
+  if(section)document.querySelectorAll('a[href="registro.html"],a[href="login.html"]').forEach(a=>a.href+=suffix);
+  const next=new URLSearchParams(location.search).get('next');const afterLogin=next==='orders'?'../seguimiento-pedido.html':next==='addresses-cart'?'direcciones.html?from=cart':next==='addresses'?'direcciones.html':'perfil.html'+suffix;
   const status=message=>{$('auth-status').textContent=message;};
-  const redirect='https://pachaeats.com/preview/clientes/login.html';
+  const redirect='https://pachaeats.com/preview/clientes/login.html'+suffix;
   let db;
   try{db=window.PEBackend.client();}catch{status('Servicio de autenticación no disponible. Reintenta más tarde.');return;}
   async function customer(){
@@ -60,7 +64,45 @@
     $('different-phone').onchange=altPhone;
     function populate(){const n=(saved.display_name||'').trim().split(/\s+/);form.elements.first_names.value=saved.first_names||n[0]||'';form.elements.last_names.value=saved.last_names||n.slice(1).join(' ');form.elements.birth_date.value=saved.birth_date||'';form.elements.birth_date.max=new Date().toISOString().slice(0,10);form.elements.email.value=user.email||'';for(const k of ['phone','whatsapp']){const c=form.elements[k+'_country'];c.replaceChildren(...countries().map(([v,t])=>new Option(t,v)));c.value=saved[k+'_country']||'PE';const code=lib?.getCountryCallingCode(c.value)||'51';form.elements[k].value=(saved[k]||'').replace(new RegExp('^\\+'+code),'');}$('different-phone').checked=!!saved.phone&&saved.phone!==saved.whatsapp;altPhone();form.elements.promotions.checked=saved.promotions===true;}
     $('edit-profile-menu').onclick=()=>{populate();feedback('');$('profile-dialog').showModal();};$('edit-profile-card').onclick=$('edit-profile-menu').onclick;$('close-profile').onclick=()=>$('profile-dialog').close();
-    async function init(){$('retry-profile').hidden=true;status('Verificando sesión…');try{user=await customer();if(!user){location.replace('login.html');return;}saved=await PEWhatsApp.ensure(db,user);renderName(saved.display_name);$('profile-data').hidden=false;await window.PECashback?.load(db);if(new URLSearchParams(location.search).get('edit')==='profile')$('edit-profile-menu').click();if(new URLSearchParams(location.search).get('edit')==='photo')document.querySelector('[data-photo-edit]')?.click();status('');try{const r=await db.rpc('pe_list_orders_qa',{p_business:null});if(!r.error&&Array.isArray(r.data)){$('active-count').textContent=String(r.data.filter(o=>!['delivered','rejected','cancelled'].includes(o.status)).length);$('order-count').textContent=String(r.data.length);}}catch{}}catch{status('No pudimos cargar el perfil. Comprueba tu conexión y reintenta.');$('retry-profile').hidden=false;}}
+    const promos=$('promos-dialog'), entry=$('entry-dialog'),action=$('entry-action'),message=$('entry-message');
+    let returnToPromo=false,entered=false;
+    for(const d of [promos,entry])d.querySelector('[data-dismiss]').onclick=()=>d.close();
+    async function participation(join){
+      const r=await db.rpc('pe_launch_promo',{p_join:join});
+      if(r.error||!['entered','incomplete','ready'].includes(r.data))throw Error();
+      if(r.data==='entered'){
+        entered=true;
+        $('promo-entry').textContent='¡Ya estás participando!';
+        $('promo-register').disabled=true;
+        $('promo-register').style.cursor='default';
+      }
+      return r.data;
+    }
+    $('open-promos').onclick=()=>{
+      promos.showModal();
+      participation(false).catch(()=>{$('promo-entry').textContent='Consulta tu participación al registrarte.'});
+    };
+    $('promo-register').onclick=()=>{
+      if(entered)return;
+      action.textContent='Participar';
+      message.textContent='Para registrarte solo necesitas completar tu perfil. Participa por un combo de hamburguesas y alitas.';
+      entry.showModal();
+    };
+    action.onclick=async()=>{
+      if(entered){entry.close();return}
+      if(action.textContent==='Completar mi perfil'){
+        entry.close();promos.close();returnToPromo=true;$('edit-profile-menu').click();return;
+      }
+      action.disabled=true;
+      try{
+        const result=await participation(true);
+        if(result==='entered'){message.textContent='¡Ya estás participando!';action.textContent='Entendido';}
+        else{message.textContent='Completa tu perfil con tus nombres, apellidos, correo y WhatsApp para participar.';action.textContent='Completar mi perfil';}
+      }catch{message.textContent='No pudimos confirmar tu inscripción. Vuelve a intentarlo.';action.textContent='Reintentar';}
+      finally{action.disabled=false;}
+    };
+    $('profile-dialog').addEventListener('close',()=>{if(returnToPromo){returnToPromo=false;$('open-promos').click()}});
+    async function init(){$('retry-profile').hidden=true;status('Verificando sesión…');try{user=await customer();if(!user){location.replace('login.html'+suffix);return;}saved=await PEWhatsApp.ensure(db,user);renderName(saved.display_name);$('profile-data').hidden=false;await window.PECashback?.load(db);if(section&&!location.search.includes("edit="))$("open-"+section).click();if(new URLSearchParams(location.search).get('edit')==='profile')$('edit-profile-menu').click();if(new URLSearchParams(location.search).get('edit')==='photo')document.querySelector('[data-photo-edit]')?.click();status('');try{const r=await db.rpc('pe_list_orders_qa',{p_business:null});if(!r.error&&Array.isArray(r.data)){$('active-count').textContent=String(r.data.filter(o=>!['delivered','rejected','cancelled'].includes(o.status)).length);$('order-count').textContent=String(r.data.length);}}catch{}}catch{status('No pudimos cargar el perfil. Comprueba tu conexión y reintenta.');$('retry-profile').hidden=false;}}
     form.addEventListener('submit',e=>{e.preventDefault();withSubmit(form,async()=>{try{const current=await customer();if(!current||current.id!==user?.id)throw Error('La sesión cambió.');const x=Object.fromEntries(new FormData(form));x.promotions=form.elements.promotions.checked;const email=x.email.trim();delete x.email;x.whatsapp=PEWhatsApp.number(x.whatsapp,x.whatsapp_country);
     if($('different-phone').checked){x.phone=PEWhatsApp.number(x.phone,x.phone_country);}
     else{x.phone=x.whatsapp;x.phone_country=x.whatsapp_country;}
