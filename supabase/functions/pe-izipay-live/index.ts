@@ -1,3 +1,4 @@
+import {recheck} from './recheck.mjs';
 import {receive,reference} from './notification.mjs';
 const env=(name:string)=>Deno.env.get(name)||'';
 const url=env('SUPABASE_URL'),service=env('SUPABASE_SERVICE_ROLE_KEY'),anon=env('SUPABASE_ANON_KEY');
@@ -33,18 +34,33 @@ Deno.serve(async(req:Request)=>{
    if(result==='invalid'||result==='unmatched')return reply(400);
    return reply(200,{accepted:true,confirmed:result==='confirmed'});
   }
+  // Single-use, short-lived server ticket, issued only from private SQL for support.
+  if(path.endsWith('/recheck')){
+   const ticket=req.headers.get('x-check-ticket');
+   if(!valid||!ticket||!/^[a-f0-9-]{36}$/.test(ticket))return reply(403);
+   await recheck({rpc,shop,password,query:{p_user:null,p_request:null,p_ticket:ticket}});
+   return reply(200,{ok:true});
+  }
   const auth=req.headers.get('authorization')||'';
   if(!auth.startsWith('Bearer ')||(origin&&!origins.includes(origin)))return reply(403);
   const r=await fetch(url+'/auth/v1/user',{headers:{apikey:anon,Authorization:auth},signal:AbortSignal.timeout(6000)});
   if(!r.ok)return reply(401);
   const {id:buyer,email}=await r.json();
   if(!buyer||!email)return reply(200,{enabled:false});
-  const {action,request,cart,product}=await req.json();
+  const {action,request,cart,product,account}=await req.json();
+  if(account!==undefined&&account!==buyer)return reply(409);
   if(action==='config'){
    const cfg=await db('config',{buyer,product});
    return reply(200,{enabled:ready&&cfg.enabled,open:cfg.open});
   }
-  if(action==='status'&&request)return reply(200,await db('status',{buyer,request}));
+  if(action==='status'&&request){
+   let info=await db('status',{buyer,request});
+   if(valid&&info?.state==='pending'){
+    await recheck({rpc,shop,password,query:{p_user:buyer,p_request:request,p_ticket:null}});
+    info=await db('status',{buyer,request});
+   }
+   return reply(200,info);
+  }
   if(action!=='reserve'||!ready||!email||!request||request!==cart?.p_request)return reply(400);
   if(buyer!==tester&&(cart.p_business!=='eaf03000-0000-4000-8000-000000000001'||cart.p_expected!==200||cart.p_address!=='00000000-0000-4000-8000-000000000000'||cart.p_lines?.length!==1||cart.p_lines[0]?.id!=='1d59cce1-5fb7-415d-ad92-adaa81aa5326'||cart.p_lines[0].qty!==1))return reply(200,{state:'blocked'});
   let nonce;

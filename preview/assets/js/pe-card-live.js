@@ -10,6 +10,7 @@ async function api(body){
  return data;
 }
 function choose(cents){
+ note('');
  const d=document.createElement('dialog');
  d.className='pe-pay-choice';
  d.setAttribute('aria-labelledby','pe-pay-title');
@@ -31,11 +32,16 @@ function choose(cents){
  return new Promise(resolve=>{d.onclose=()=>{d.remove();resolve(d.returnValue)};d.showModal()});
 }
 async function status(u,request){
- const result=await api({action:'status',request});
+ const result=await api({action:'status',account:u,request});
  if(result.request!==request)throw Error('Revisa la sesión del pago.');
- if(result.state==='confirmed'&&result.order){
+ if(result.state==='declined'||(result.state==='confirmed'&&result.order)){
   if(localStorage.getItem(key(u))===request)localStorage.removeItem(key(u));
-  panel?.remove();panel=null;
+  if(panel?.dataset.request===request&&panel.dataset.account===u){panel.remove();panel=null;}
+  if(result.state==='declined'){
+   window.PEOrders?.clearAttempt();
+   note('');
+   return {state:'expired'};
+  }
   return result;
  }
  return {state:result.state==='review'?'review':'pending'};
@@ -55,10 +61,13 @@ function script(src,attrs={}){
  });
 }
 async function show(u,request,data){
+ if(panel&&(panel.dataset.account!==u||panel.dataset.request!==request)){
+  panel.remove();panel=null;
+ }
  if(!panel){
   const host=document.createElement('section');
   host.className='pe-card-screen';host.setAttribute('data-pe-native-controls','');
-  host.dataset.request=request;
+  host.dataset.request=request;host.dataset.account=u;
   host.innerHTML='<div class="pe-card-box"><h2>Pago con tarjeta</h2><p class="pe-pay-total">Total S/ '+(data.amount/100).toFixed(2)+'</p><div class="pe-kr-center"><div class="kr-embedded"><div class="kr-pan"></div><div class="kr-expiry"></div><div class="kr-security-code"></div><button class="kr-payment-button"></button><div class="kr-form-error"></div></div></div><p role="status">Cargando formulario seguro…</p><button data-card-back type="button">Volver al carrito</button></div>';
   host.querySelector('.kr-embedded').setAttribute('kr-form-token',data.formToken);
   document.body.append(host);panel=host;
@@ -78,9 +87,10 @@ async function show(u,request,data){
   if(exit)break;
   const r=await status(u,request).catch(()=>null);
   if(r?.order)return r.order;
-  if(r?.state==='review'){host.remove();panel=null;break}
+  if(r?.state==='expired')return null;
+  if(r?.state==='review'){host.remove();panel=null;throw Error('Estamos revisando el pago. No vuelvas a pagar.')}
  }
- throw Error('Pago pendiente de verificación. No repitas el cobro. Pulsa Pagar para consultar el estado.');
+ note('');return null;
 }
 async function pay(cart,u,...rest){
  if(locked||yape.busy())return null;
@@ -88,14 +98,16 @@ async function pay(cart,u,...rest){
  try{
   const k=key(u);
   if(!localStorage.getItem(k)&&localStorage.getItem('pe.live.pickup.'+u))return await yape.pay(cart,u,...rest);
-  const cfg=await api({action:'config',product:cart.p_lines?.[0]?.id}).catch(()=>({enabled:false}));
+  const cfg=await api({action:'config',account:u,product:cart.p_lines?.[0]?.id});
   const open=cfg.open||localStorage.getItem(k);
   if(open){
    localStorage.setItem(k,open);
    const r=await status(u,open);
    if(r.order){location.replace('seguimiento-pedido.html?order='+encodeURIComponent(r.order));return null}
-   if(r.state==='pending'&&panel?.dataset.request===open)return await show(u,open);
-   throw Error('Hay un pago por verificar. Revisa Mis pedidos y contacta a soporte antes de pagar.');
+   if(r.state==='pending'&&panel?.dataset.request===open&&panel.dataset.account===u&&cart.p_request===open)return await show(u,open);
+   if(r.state==='review')throw Error('Estamos revisando el pago. No vuelvas a pagar.');
+   if(r.state!=='expired')throw Error('Falta verificar tu intento anterior. Si no completaste el formulario, vuelve a consultar en unos minutos.');
+   if(cart.p_request===open)cart={...cart,p_request:crypto.randomUUID()};
   }
   const method=cfg.enabled?await choose(cart.p_expected):'yape';
   if(method==='yape')return await yape.pay(cart,u,...rest);
@@ -103,10 +115,14 @@ async function pay(cart,u,...rest){
   const request=cart.p_request;
   localStorage.setItem(k,request);
   note('Preparando el pago…');
-  const d=await api({action:'reserve',cart,request});
+  const d=await api({action:'reserve',account:u,cart,request});
   if(d.state==='unavailable'||d.state==='blocked'){
    if(localStorage.getItem(k)===request)localStorage.removeItem(k);
    throw Error('No se inició otro pago. Revisa el horario, los precios y los pagos pendientes.');
+  }
+  if(d.state==='declined'&&d.request===request){
+   if(localStorage.getItem(k)===request)localStorage.removeItem(k);
+   window.PEOrders?.clearAttempt();note('El formulario venció. Puedes volver a intentarlo.');return null;
   }
   if(d.request&&d.request!==request)localStorage.setItem(k,d.request);
   if(!d.formToken||!d.publicKey||d.amount!==cart.p_expected||d.request!==request)throw Error('Revisa el estado de tu pago antes de reintentar.');
