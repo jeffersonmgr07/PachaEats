@@ -3,15 +3,40 @@
   'use strict';
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const matches = (value, term) => normalize(value).includes(normalize(term));
-  const homeCategories=Object.freeze([{name:'Alitas',image:'assets/img/categorias/Alitas.png'},{name:'Chifas',image:'assets/img/productos/pacha-wok/arroz-chaufa.webp'},{name:'Pizzas',icon:'🍕'},{name:'Hamburguesas',image:'assets/img/categorias/Hamburguesas.png'},{name:'Jugos',icon:'🥤'},{name:'Combos',image:'assets/img/categorias/Familiares.png'},{name:'Mercado',icon:'🛒'},{name:'Farmacia',icon:'✚'},{name:'Bodegas',icon:'🏪'}]);
-  const categoryAliases={Alitas:['alita'],Chifas:['chifa','chaufa','wok','aeropuerto','wantan','wanton','chijaukay','tipakay','tallarin saltado'],Pizzas:['pizza'],Hamburguesas:['hamburguesa','burger'],Jugos:['jugo','batido','smoothie','jugueria'],Combos:['combo','banquete','familiar','duo'],Mercado:['mercado','abarrote','supermercado'],Bodegas:['bodega','minimarket'],Farmacia:['farmacia','botica']};
-  function categoryMatch(value,filter){if(filter==='Mercado'&&normalize(value).split(' ').includes('market'))return true;return (categoryAliases[filter]||[filter]).some(x=>matches(value,x));}
-  function selectCatalog(restaurants, products, term, filter) {
+  const homeCategories=Object.freeze([
+    ['Alitas','Alitas.png'], ['Chifas','chifas.webp'], ['Pizzas','pizzas.webp'],
+    ['Hamburguesas','Hamburguesas.png'], ['Jugos','jugos.webp'], ['Combos','Familiares.png'],
+    ['Mercado','mercado.webp'], ['Farmacia','farmacia.webp'], ['Bodegas','bodegas.webp']
+  ].map(([name,file])=>({name,image:'assets/img/categorias/'+file})));
+  const categoryAliases={
+    Alitas:/\balitas?\b/,
+    Chifas:/\b(chifas?|chaufas?|wok|aeropuerto|wantan|wanton|chijaukay|tipakay|tallarin saltado|comida china)\b/,
+    Pizzas:/\b(pizzas?|pizzerias?)\b/,
+    Hamburguesas:/\b(hamburguesas?|hamburgueserias?|burgers?)\b/,
+    Jugos:/\b(jugos?|batidos?|smoothies?|juguerias?)\b/,
+    Combos:/\b(combos?|banquetes?|familiar(es)?|duos?)\b/,
+    Mercado:/\b(mercados?|abarrotes?|supermercados?|markets?)\b/,
+    Farmacia:/\b(farmacias?|boticas?)\b/,
+    Bodegas:/\b(bodegas?|minimarkets?)\b/
+  };
+  function categoryMatch(value,filter){
+    const label=normalize(value).replace(/\bmini[ -]+market/g,'minimarket');
+    return Object.hasOwn(categoryAliases,filter)?categoryAliases[filter].test(label):matches(label,filter);
+  }
+  function selectCatalog(restaurants, products, term, filter, menuOnly=false) {
     const byId = new Map(restaurants.map(r => [r.id, r]));
-    const searchable = p => [p.name,p.category,p.description,byId.get(p.restaurantId)?.name].join(' ');
     const active = products.filter(p => byId.has(p.restaurantId) && p.available !== false);
     const stocked = new Set(active.map(p=>p.restaurantId));
-    const chosen = active.filter(p => matches(searchable(p),term) && (!filter || (filter === 'prime' ? p.primeDeal : (['Mercado','Farmacia','Bodegas'].includes(filter)?categoryMatch(byId.get(p.restaurantId)?.category,filter):categoryMatch([searchable(p),['Chifas','Jugos'].includes(filter)?byId.get(p.restaurantId)?.category:''].join(' '),filter)))));
+    const chosen = active.filter(p => {
+      const r=byId.get(p.restaurantId);
+      if(!matches([p.name,p.category,p.description,r.name,r.category].join(' '),term))return false;
+      if(!filter)return true;
+      if(menuOnly)return normalize(p.category)===normalize(filter);
+      if(filter==='prime')return p.primeDeal;
+      if(categoryMatch([r.category,...(r.tags||[]),p.category].join(' '),filter))return true;
+      if(['Mercado','Farmacia','Bodegas'].includes(filter))return false;
+      return categoryMatch([p.name,p.description].join(' '),filter);
+    });
     const related = new Set(chosen.map(p=>p.restaurantId));
     const stores = restaurants.filter(r => related.has(r.id) || stocked.has(r.id) && (!filter && matches([r.name,r.category,r.address,...(r.tags||[])].join(' '),term)));
     return {stores,products:chosen};
@@ -89,9 +114,11 @@
   function filterButton(name,value,category) {
     const b=node('button',category?'pe-category':'pe-filter');b.type='button';
     b.dataset.filter=value;b.setAttribute('aria-pressed',String(state.filter===value));
-    if(category){if(category.image)b.append(image(category.image,''));else {const symbol=node('span','pe-category-symbol',category.icon);symbol.setAttribute('aria-hidden','true');b.append(symbol);}}
+    if(category)b.append(image(category.image,''));
     b.append(node('span','',name));
-    b.addEventListener('click',()=>{state.filter=state.filter===value?'':value;render();});
+    b.addEventListener('click',()=>{state.filter=state.filter===value?'':value;
+      render();
+      if(category)$('restaurants-section').scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
     return b;
   }
   function storeCard(r) {
@@ -169,14 +196,15 @@
     const data=PE.data;
     if(isMenu){
       const {store,menu}=resolveMenu(data.restaurants,data.products,selectedStore);
-      const result=selectCatalog(store?[store]:[],menu,state.term,state.filter);
+      const result=selectCatalog(store?[store]:[],menu,state.term,state.filter,true);
       $('offers-title').textContent=store && ['Mercado','Farmacia','Bodegas'].some(k=>categoryMatch(store.category,k))?'Catálogo del local':'Menú del local';
       fill('products',result.products,productCard,store?'No encontramos productos disponibles.':'Este local no está disponible.');
       document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===state.filter)));
       return;
     }
     const result=selectCatalog(data.restaurants,data.products,state.term,state.filter);
-    fill('restaurants',result.stores,storeCard,'No encontramos locales con esos filtros.');
+    $('restaurants-title').textContent=state.filter?state.filter+' en Pachacámac':'Restaurantes en Pachacámac';
+    fill('restaurants',result.stores,storeCard,state.filter&&!state.term?'Aún no hay locales disponibles en esta categoría.':'No encontramos locales con esos filtros.');
     const featured=!live&&!state.term&&!state.filter?result.products.filter(p=>p.primeDeal):result.products;
     fill('products',featured,productCard,'No encontramos productos disponibles.');
     document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===state.filter)));
@@ -189,7 +217,10 @@
       await PE.load();
       PE.data.restaurants=PE.data.restaurants.map(r=>({...r,name:r.name.replace(/\s*\(prueba\)\s*$/i,'')}));
       if(live){$('offers-title').textContent='Productos disponibles';}
-      $('categories').replaceChildren(...homeCategories.map(c=>{const real=PE.data.categories.find(x=>normalize(x.name)===normalize(c.name)&&x.image&&!x.image.includes('Logo1.png'));return filterButton(c.name,c.name,real?{...c,image:real.image}:c);}));
+      $('categories').replaceChildren(...homeCategories.map(c=>{
+        const original=c.image.endsWith('.png') && PE.data.categories.find(x=>normalize(x.name)===normalize(c.name)&&x.image&&!x.image.includes('Logo1.png'));
+        return filterButton(c.name,c.name,original||c);
+      }));
       if(isMenu){
         const {store,categories}=resolveMenu(PE.data.restaurants,PE.data.products,selectedStore);
         renderStoreDetail(store);$('menu-filters').hidden=false;
@@ -200,6 +231,10 @@
       ['categories','restaurants','products'].forEach(id=>$(id).replaceChildren());$('home-error').hidden=false;
     }
   }
+  $('all-stores').addEventListener('click',()=>{
+    state.filter='';state.term='';$('home-search').value='';
+    if(PE.data.products)render();
+  });
   $('home-search').addEventListener('input',e=>{state.term=e.target.value;if(PE.data.products&&PE.data.restaurants)render();});
   $('home-retry').addEventListener('click',load);
   load();
