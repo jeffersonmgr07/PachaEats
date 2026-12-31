@@ -22,7 +22,7 @@ function open(r){
  if(opts.length>18){panel.querySelector('input').focus({preventScroll:true});return;}const selected=panel.querySelector('[aria-selected=true]:not(:disabled)')||panel.querySelector('[role=option]:not(:disabled)');selected?.focus({preventScroll:true});if(selected){const a=selected.getBoundingClientRect(),b=panel.getBoundingClientRect();if(a.bottom>b.bottom)panel.scrollTop+=a.bottom-b.bottom;else if(a.top<b.top)panel.scrollTop-=b.top-a.top;}
 }
 function mount(select){
- if(records.has(select)||select.multiple||select.size>1||select.dataset.peNoStyle)return;
+ if(select.closest('[data-pe-native-controls],.kr-embedded')||records.has(select)||select.multiple||select.size>1||select.dataset.peNoStyle)return;
  const wrap=node('span','pe-pacha-select'),button=node('button','pe-pacha-select-button');button.type='button';button.setAttribute('aria-label',title(select));button.setAttribute('aria-expanded','false');button.setAttribute('aria-haspopup','listbox');button.setAttribute('aria-controls','pe-select-list-'+(++serial));wrap.append(button);select.after(wrap);select.classList.add('pe-pacha-native');select.tabIndex=-1;select.setAttribute('aria-hidden','true');select.dataset.peStyled='1';
  const r={select,wrap,button,panel:null};records.set(select,r);button.onclick=e=>{e.preventDefault();open(r);};button.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open(r);}};
  select.addEventListener('change',()=>sync(r));select.addEventListener('invalid',()=>{button.focus();button.setAttribute('aria-invalid','true');});select.addEventListener('change',()=>button.removeAttribute('aria-invalid'));sync(r);
@@ -94,6 +94,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function refresh(){
   for(const [i,b] of mounted)if(!i.isConnected){b.remove();mounted.delete(i);}
   for(const i of document.querySelectorAll('input[type=date],input[type=time]')){
+   if(i.closest('[data-pe-native-controls],.kr-embedded'))continue;
    let b=mounted.get(i);
    function sync(){
     const label=i.value?(i.type==='date'?i.value.split('-').reverse().join('/'):i.value):i.type==='date'?'Elegir fecha':'Elegir hora';

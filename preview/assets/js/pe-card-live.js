@@ -11,9 +11,22 @@ async function api(body){
 }
 function choose(cents){
  const d=document.createElement('dialog');
- d.style.cssText='width:min(90vw,370px);border:none;border-radius:22px;padding:22px;color:#241e1e';
- d.innerHTML='<form method="dialog" style="display:grid;gap:12px"><h2>¿Cómo quieres pagar?</h2><strong>Total S/ '+(cents/100).toFixed(2)+'</strong><button value="yape">Yape</button><button value="card">Tarjeta</button><button value="cancel">Cancelar</button></form>';
- for(const b of d.querySelectorAll('button'))b.style.cssText='background:white;color:#322;border:1px solid #ddd;padding:14px;font:inherit;font-weight:600;border-radius:14px';
+ d.className='pe-pay-choice';
+ d.setAttribute('aria-labelledby','pe-pay-title');
+ d.innerHTML=`<form method="dialog">
+  <h2 id="pe-pay-title">¿Cómo quieres pagar?</h2>
+  <strong class="pe-pay-total">Total S/ ${(cents/100).toFixed(2)}</strong>
+  <div class="pe-pay-options">
+   <button value="card"><svg aria-hidden="true" width="46" height="42" viewBox="0 0 48 42">
+    <rect x="8" y="6" width="36" height="24" rx="5" fill="#ffb198" transform="rotate(12 26 18)"/>
+    <rect x="3" y="12" width="37" height="25" rx="5" fill="#d62210"/>
+    <path d="M3 20h37" stroke="#85190f" stroke-width="5"/>
+    <path d="M9 30h10m4 0h4" stroke="white" stroke-width="3" stroke-linecap="round"/>
+   </svg>Tarjeta</button>
+   <button value="yape"><img src="assets/img/logos/yape-pago.png" alt="" width="42" height="42">Yape</button>
+  </div>
+  <button value="cancel">Cancelar</button>
+ </form>`;
  document.body.append(d);
  return new Promise(resolve=>{d.onclose=()=>{d.remove();resolve(d.returnValue)};d.showModal()});
 }
@@ -44,18 +57,18 @@ function script(src,attrs={}){
 async function show(u,request,data){
  if(!panel){
   const host=document.createElement('section');
-  host.style.cssText='position:fixed;inset:0;background:#fff;overflow:auto;padding:28px 10px;z-index:1500;color:#222';
+  host.className='pe-card-screen';host.setAttribute('data-pe-native-controls','');
   host.dataset.request=request;
-  host.innerHTML='<div style="max-width:390px;margin:auto"><h2>Pago con tarjeta</h2><p>Compra real por S/ '+(data.amount/100).toFixed(2)+'</p><div class="kr-embedded"><div class="kr-pan"></div><div class="kr-expiry"></div><div class="kr-security-code"></div><button class="kr-payment-button"></button><div class="kr-form-error"></div></div><p role="status">Cargando formulario seguro…</p><button data-card-back type="button" style="font:inherit;padding:12px;border-radius:12px;border:1px solid #ddd;background:white">Volver al carrito</button></div>';
+  host.innerHTML='<div class="pe-card-box"><h2>Pago con tarjeta</h2><p class="pe-pay-total">Total S/ '+(data.amount/100).toFixed(2)+'</p><div class="pe-kr-center"><div class="kr-embedded"><div class="kr-pan"></div><div class="kr-expiry"></div><div class="kr-security-code"></div><button class="kr-payment-button"></button><div class="kr-form-error"></div></div></div><p role="status">Cargando formulario seguro…</p><button data-card-back type="button">Volver al carrito</button></div>';
   host.querySelector('.kr-embedded').setAttribute('kr-form-token',data.formToken);
   document.body.append(host);panel=host;
   const base='https://static.micuentaweb.pe/static/js/krypton-client/V4.0/';
   const css=document.createElement('link');css.rel='stylesheet';css.href=base+'ext/neon-reset.min.css';document.head.append(css);
   const msg=host.querySelector('[role=status]');
   script(base+'stable/kr-payment-form.min.js',{'kr-public-key':data.publicKey,'kr-language':'es'}).then(()=>{
-   window.KR.onSubmit(()=>{msg.textContent='Confirmando tu pago. No vuelvas a pagar.';host.querySelector('.kr-embedded').hidden=true;return false});
+   window.KR.onSubmit(()=>{msg.textContent='Confirmando tu pago. No cierres la ventana ni la app y no vuelvas a pagar.';host.querySelector('.kr-embedded').hidden=true;return false});
    return script(base+'ext/neon.js');
-  }).then(()=>{msg.textContent='Después de pagar, espera la confirmación.'}).catch(()=>{msg.textContent='Formulario no disponible. Contacta a soporte antes de reintentar.'});
+  }).then(()=>{msg.textContent='Después del pago, espera la confirmación. No cierres esta ventana ni la app.'}).catch(()=>{msg.textContent='Formulario no disponible. Contacta a soporte antes de reintentar.'});
  }
  const host=panel;host.hidden=false;
  let exit=false;

@@ -73,20 +73,39 @@
   }
   if(!isMenu){
     const link=$('home-slide'),dots=$('slide-controls'),toggle=$('pause-slides');
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let moving=false;
     let timer,paused=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const schedule=()=>{
-      clearInterval(timer);
-      if(!paused&&!document.hidden&&document.activeElement!==link)
-        timer=setInterval(()=>showSlide((state.slide+1)%slides.length),3000);
+      clearTimeout(timer);
+      if(!moving&&!paused&&!document.hidden&&document.activeElement!==link)
+        timer=setTimeout(()=>showSlide((state.slide+1)%slides.length),3000);
       toggle.textContent=paused?'▶':'Ⅱ';
       toggle.setAttribute('aria-label',paused?'Reanudar promociones':'Pausar promociones');
     };
     function showSlide(i){
-      const [key,title,href]=slides[i];
+      if(moving)return;
+      const previous=link.children[state.slide],next=link.children[i];
       state.slide=i;
-      link.href=href;
-      [...link.children].forEach((picture,j)=>picture.hidden=j!==i);
+      link.href=slides[i][2];
       [...dots.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+      next.hidden=false;
+      if(previous===next)return;
+      if(motion.matches||!next.animate){previous.hidden=true;schedule();return}
+      moving=true;
+      clearTimeout(timer);
+      previous.setAttribute('aria-hidden','true');
+      previous.style.cssText='position:absolute;inset:0;pointer-events:none';
+      const timing={duration:520,easing:'cubic-bezier(.42,0,.22,1)',fill:'both'};
+      const outgoing=previous.animate([{transform:'translateX(0)'},{transform:'translateX(-100%)'}],timing);
+      const incoming=next.animate([{transform:'translateX(100%)'},{transform:'translateX(0)'}],timing);
+      Promise.allSettled([outgoing.finished,incoming.finished]).then(()=>{
+        previous.hidden=true;
+        previous.removeAttribute('aria-hidden');
+        previous.style.cssText='';
+        outgoing.cancel();incoming.cancel();
+        moving=false;schedule();
+      });
     }
     slides.forEach(([key,title],i)=>{
       if(i){
