@@ -56,13 +56,12 @@
     }
     const ref=safe(()=>new URL(document.referrer).origin) || '';
     const page={page_location:url.href,page_referrer:ref,page_title:document.title};
-    tag('set',page);
+    // The GA4 destination in GTM sends the initial page_view.
+    tag('set',{...page,allow_google_signals:false,allow_ad_personalization_signals:false});
     tag('js',new Date());
-    tag('config',id,{...page,send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false});
-    event('page_view',page);
     const script=document.createElement('script');
     script.async=true;script.referrerPolicy='origin';
-    script.src='https://www.googletagmanager.com/gtag/js?id='+id;
+    script.src='https://www.googletagmanager.com/gtm.js?id=GTM-NW924TZH';
     document.head.append(script);
     menu(restaurant);cart(basket);observe();
   }
