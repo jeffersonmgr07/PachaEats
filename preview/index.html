@@ -12,14 +12,14 @@
   <link rel="stylesheet" href="assets/css/customer-desktop.css?v=20261231d1" media="(min-width: 1024px)">
   <script defer src="assets/js/customer-desktop.js?v=20261231d1"></script>
 <link rel="manifest" href="manifest-customer.webmanifest"><link rel="apple-touch-icon" href="assets/pwa/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="stylesheet" href="assets/css/pwa.css?v=20261206-pwa1"><script defer src="assets/js/pwa.js?v=20261226-webpush"></script><link rel="stylesheet" href="assets/css/customer-review.css?v=20261217-ui3"><link rel="stylesheet" href="assets/css/pacha-select.css?v=20261217-ui3"><script defer src="assets/js/pacha-select.js?v=20261217-ui3"></script><link rel="stylesheet" href="assets/css/pilot-ui.css"><script src="assets/js/pilot-ui.js"></script></head>
-<body data-base="" class="pe-customer-home">
+<body data-clarity-mask="true" data-base="" class="pe-customer-home">
   <header class="pe-head">
     <div class="pe-wrap pe-head-row">
       <a class="pe-brand" href="index.html" aria-label="Pacha Eats, inicio"><img src="assets/img/logos/Logo1.png" alt="Pacha Eats"></a>
-      <button class="pe-address" id="address-open" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><small>Entregar en</small><strong id="address-label">Elige tu dirección</strong></span><svg class="pe-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="pe-address" id="address-open" data-clarity-mask="true" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><small>Entregar en</small><strong id="address-label">Elige tu dirección</strong></span><svg class="pe-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       <a class="pe-cart-link" href="clientes/favoritos.html" aria-label="Mis favoritos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.7 13.4C.7 9.6 3.2 4.6 7.3 4.6c2 0 3.6 1.1 4.7 2.5 1.1-1.4 2.7-2.5 4.7-2.5 4.1 0 6.6 5 2.6 8.8Z"/></svg></a>
     </div>
-    <div class="pe-wrap pe-search-row"><label class="pe-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="home-search" type="search" placeholder="Restaurantes, platos y productos" aria-label="Buscar restaurantes y platos"></label></div>
+    <div class="pe-wrap pe-search-row"><label class="pe-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="home-search" data-clarity-mask="true" type="search" placeholder="Restaurantes, platos y productos" aria-label="Buscar restaurantes y platos"></label></div>
   </header>
   <main class="pe-wrap pe-main">
     <section class="pe-hero" id="home-hero" aria-label="Descubre Pacha Eats">
@@ -63,6 +63,6 @@
   <div class="pe-quantity"><strong>Cantidad</strong><div><button type="button" id="qty-minus" aria-label="Reducir cantidad">−</button><output id="product-qty">1</output><button type="button" id="qty-plus" aria-label="Aumentar cantidad">+</button></div></div>
   </div><div class="pe-product-action"><p id="product-error" role="alert"></p><button type="submit" id="product-add" class="pe-confirm">Agregar al carrito</button></div></form>
   </dialog>
-  <script src="assets/js/pe-addresses.js?v=20261205k"></script><script src="assets/js/pe-analytics.js?v=1"></script><script src="assets/js/customer-home.js?v=20261231cart-ga1"></script>
+  <script src="assets/js/pe-addresses.js?v=20261205k"></script><script src="assets/js/pe-analytics.js?v=2"></script><script src="assets/js/customer-home.js?v=20261231cart-ga1"></script>
 <script src="assets/js/public-policies.js?v=20261206u"></script><script src="assets/js/customer-reviews.js?v=20261217-ui3"></script><script>PEReviews.startReminder()</script></body>
 </html>

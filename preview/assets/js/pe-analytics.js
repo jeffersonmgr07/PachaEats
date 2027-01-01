@@ -82,30 +82,69 @@
       event('purchase',{transaction_id:oid,currency:'PEN',value:(o.subtotal_cents??o.total_cents-o.delivery_cents)/100,shipping:o.delivery_cents/100,items});
     })
   };
+  const ck='pe_clarity_v1';
+  const choice=safe(()=>localStorage.getItem(ck));
+  const catalog=['/preview/','/preview/index.html'].includes(location.pathname);
+  let running=false;
+  const startClarity=safe(()=>{
+    if(!catalog||running||read()!=='yes'||choice()!=='yes')return;
+    // Avoid authentication callbacks, cart edits and unknown URL parameters.
+    const valid=u=>!u.username&&!u.password&&(!u.hash||/^#(restaurants-section|offers-section|store-detail|categories-title)$/.test(u.hash))&&
+      [...u.searchParams].every(([k,v])=>['local','product','utm_source','utm_medium','utm_campaign','v'].includes(k)&&/^[a-z0-9_-]{1,64}$/i.test(v)&&!/^\d{9}$/.test(v));
+    if(!valid(new URL(location.href)))return;
+    if(document.referrer){
+      const from=new URL(document.referrer);
+      if(from.origin===location.origin&&(!valid(from)||!['/','/preview/','/preview/index.html','/preview/privacidad.html'].includes(from.pathname)))return;
+      if(from.origin!==location.origin&&(from.search||from.hash||from.pathname!=='/'))return;
+    }
+    running=true;
+    window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};
+    window.clarity('consentv2',{ad_Storage:'denied',analytics_Storage:'granted'});
+    const script=document.createElement('script');
+    script.async=true;script.referrerPolicy='origin';
+    script.src='https://www.clarity.ms/tag/101yucwd55k';
+    document.head.append(script);
+  });
+  const revoke=safe(()=>{
+    if(running){
+      window.clarity('consentv2',{ad_Storage:'denied',analytics_Storage:'denied'});
+      window.clarity('stop');
+    }
+    for(const cookie of document.cookie.split(';')){
+      const name=cookie.split('=')[0].trim();
+      if(/^_cl(ck|sk)$/.test(name)||(read()!=='yes'&&/^_ga($|_)/.test(name)))
+        for(const domain of ['','; Domain=pachaeats.com'])document.cookie=name+'=; Max-Age=0; Path=/'+domain;
+    }
+  });
+  const manage=document.getElementById('pe-manage-analytics');
   const box=document.createElement('aside');
   box.setAttribute('aria-label','Preferencias de analítica');
-  box.style.cssText='position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;width:min(380px,calc(100% - 24px));z-index:10000;background:white;color:#262626;padding:16px;box-sizing:border-box;border:1px solid #ddd;border-radius:16px;box-shadow:0 4px 24px #0002;font:15px/1.4 system-ui';
-  box.innerHTML='<strong>¿Nos ayudas a mejorar Pacha Eats?</strong><p style="margin:6px 0 12px">Con tu permiso usamos cookies de Google Analytics para medir visitas, platos vistos y compras. Puedes cambiar tu decisión en <a style="color:#a31a0b" href="privacidad.html">Privacidad</a>.</p>';
-  for(const [value,label] of [['no','Rechazar'],['yes','Aceptar']]){
+  box.style.cssText='position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;width:min(390px,calc(100% - 24px));max-height:75vh;overflow:auto;z-index:10000;background:white;color:#262626;padding:16px;box-sizing:border-box;border:1px solid #ddd;border-radius:16px;box-shadow:0 4px 24px #0002;font:15px/1.4 system-ui';
+  const more=read()==='yes'&&!choice()&&!manage;
+  box.innerHTML='<strong>'+(more?'¿Permites también Microsoft Clarity?':'¿Nos ayudas a mejorar Pacha Eats?')+'</strong><p style="margin:6px 0 10px">Google Analytics mide visitas y compras. Microsoft Clarity graba la navegación del catálogo con texto oculto y crea mapas de calor. Ambas usan cookies opcionales. Cambia tu elección en <a style="color:#a31a0b" href="privacidad.html">Privacidad</a>.</p>';
+  const options=[['no','Rechazar ambas'],['ga','Solo Google Analytics'],['both','Aceptar ambas']];
+  for(const [value,label] of options){
     const b=document.createElement('button');b.type='button';b.textContent=label;
-    b.style.cssText='width:48%;margin:0 1%;padding:10px;background:white;border:1px solid #ba2516;border-radius:12px;color:#a31a0b;font:600 15px system-ui';
+    b.style.cssText='width:100%;margin-top:5px;padding:9px;background:white;border:1px solid #ba2516;border-radius:12px;color:#a31a0b;font:600 15px system-ui';
     b.onclick=()=>{
-      box.remove();if(manage)manage.textContent='Analítica '+(value==='yes'?'aceptada':'rechazada')+' · Cambiar preferencias';safe(()=>localStorage.setItem(key,value))();
-      if(value==='yes'){if(!manage)safe(start)();}
-      else{
+      box.remove();
+      safe(()=>{localStorage.setItem(ck,value==='both'?'yes':'no');localStorage.setItem(key,value==='no'?'no':'yes')})();
+      if(manage)manage.textContent='Cambiar preferencias · '+label;
+      if(value!=='both')revoke();
+      if(value==='no'){
         enabled=false;window['ga-disable-'+id]=true;
         observer?.disconnect();safe(()=>sessionStorage.removeItem(pending))();
-        for(const cookie of document.cookie.split(';')){
-          const name=cookie.split('=')[0].trim();
-          if(/^_ga($|_)/.test(name))for(const domain of ['','; Domain=pachaeats.com'])document.cookie=name+'=; Max-Age=0; Path=/'+domain;
-        }
-      }
+      }else if(!manage){safe(start)();startClarity()}
     };
     box.append(b);
   }
-  const manage=document.getElementById('pe-manage-analytics');
   if(manage){manage.onclick=()=>document.body.append(box);return}
-  if(!read())document.body.append(box);
-  window.addEventListener('storage',e=>{if(e.key===key&&e.newValue!=='yes'){enabled=false;window['ga-disable-'+id]=true}});
-  safe(start)();
+  if(!read()||(catalog&&more))document.body.append(box);
+  function sync(){
+    if(read()!=='yes'){enabled=false;window['ga-disable-'+id]=true;observer?.disconnect()}
+    if(running&&(read()!=='yes'||choice()!=='yes'))revoke();
+  }
+  window.addEventListener('storage',sync);
+  window.addEventListener('pageshow',sync);
+  safe(start)();startClarity();
 })();
