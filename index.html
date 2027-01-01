@@ -7,7 +7,17 @@
 <meta name="description" content="Pacha Eats, catálogo local de restaurantes y comercios de Pachacámac.">
 <title>Pacha Eats · Tu delivery local</title>
 <link rel="canonical" href="https://pachaeats.com/preview/">
-<meta http-equiv="refresh" content="0;url=preview/">
+<script>
+(function(){
+  const target=new URL('preview/',location.href);
+  const query=new URLSearchParams(location.search);
+  for(const k of ['utm_source','utm_medium','utm_campaign']){
+    const v=query.get(k);
+    if(v&&/^[a-z][a-z0-9_-]{0,49}$/i.test(v)&&!/[0-9]{7}/.test(v))target.searchParams.set(k,v);
+  }
+  location.replace(target.href);
+})();
+</script><noscript><meta http-equiv="refresh" content="0;url=preview/"></noscript>
 <style>body{margin:0;background:#fff;color:#252525;font:16px system-ui,sans-serif;display:grid;min-height:100vh;place-items:center}main{max-width:420px;padding:24px;text-align:center}a{display:inline-block;background:#e21f0c;color:#fff;text-decoration:none;padding:14px 20px;border-radius:10px;font-weight:700}p{line-height:1.5}</style>
 </head>
 <body><main><h1>Pacha Eats</h1><p>Accede a la versión actual de la tienda y explora el catálogo de Pachacámac.</p><a href="preview/">Abrir Pacha Eats</a></main></body>

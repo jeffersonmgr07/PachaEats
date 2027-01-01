@@ -172,7 +172,7 @@
       extras.append(node('h3','','Complementos opcionales'));
       for(const e of p.extras){const label=node('label','pe-extra-row');const check=node('input');check.type='checkbox';check.value=e.id;check.checked=!!line?.extraIds?.includes(e.id);check.addEventListener('change',updateProduct);label.append(check,node('span','',e.label),node('strong','',PE.money(e.priceCents/100)));extras.append(label);}
     }
-    updateProduct();productDialog.showModal();productDialog.querySelector(".pe-product-scroll").scrollTop=0;
+    updateProduct();productDialog.showModal();if(!line)window.PEStats?.view(p);productDialog.querySelector(".pe-product-scroll").scrollTop=0;
   }
   $('product-close').addEventListener('click',()=>productDialog.close());
   $('qty-minus').addEventListener('click',()=>{if(qty>1)qty--;updateProduct();});
@@ -181,7 +181,7 @@
     e.preventDefault();
     if(!currentProduct)return;
     let ok;if(editingKey){const next=window.PEBasket.replaceLine(PE.cart,editingKey,currentProduct,qty,selectedExtras(),PE.data.products,PE.data.restaurants);ok=!!next;if(next){PE.cart=next;PE.saveCart();window.dispatchEvent(new CustomEvent('pe:cart'));}}else ok=PE.add(currentProduct.id,qty,selectedExtras());if(!ok){$('product-error').textContent='Revisa el carrito: solo se permite un local y hasta 99 unidades por configuración.';return;}
-    productDialog.close();if(editingKey){location.href='checkout.html';return;}
+    if(!editingKey)window.PEStats?.add(currentProduct,qty,selectedExtras);productDialog.close();if(editingKey){location.href='checkout.html';return;}
   });
   let favoriteIds=new Set(),favoriteUser=false;const heartMarkup="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 20.5 4.7 13.4C.7 9.6 3.2 4.6 7.3 4.6c2 0 3.6 1.1 4.7 2.5 1.1-1.4 2.7-2.5 4.7-2.5 4.1 0 6.6 5 2.6 8.8Z\"/></svg>";function syncHeart(b){const on=favoriteIds.has(b.dataset.favorite);b.innerHTML=heartMarkup;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Quitar ':'Guardar ')+(b.dataset.productName||'producto')+' de favoritos');}
   async function loadFavorites(){if(!live)return;try{const db=PEBackend.client(),u=await db.auth.getUser();if(u.error||!u.data?.user)return;const r=await db.rpc('pe_product_favorites_qa');if(r.error)return;favoriteUser=true;favoriteIds=new Set(r.data.saved.map(x=>x.id));document.querySelectorAll('[data-favorite]').forEach(b=>{syncHeart(b);});}catch{}}
@@ -201,7 +201,7 @@
     row.append(node('strong','',PE.money(p.price)),button);info.append(row);card.append(info);return card;
   }
   function fill(id,items,make,empty) {
-    const el=$(id);el.replaceChildren(...(items.length?items.map(make):[node('p','pe-empty',empty)]));
+    const el=$(id);el.replaceChildren(...(items.length?items.map(make):[node('p','pe-empty',empty)]));if(id==='products')window.PEStats?.observe();
   }
   function renderStoreDetail(store) {
     const el=$('store-detail');el.hidden=false;el.replaceChildren();
@@ -246,7 +246,7 @@
       }));
       if(isMenu){
         const {store,categories}=resolveMenu(PE.data.restaurants,PE.data.products,selectedStore);
-        renderStoreDetail(store);$('menu-filters').hidden=false;
+        renderStoreDetail(store);window.PEStats?.menu(store);$('menu-filters').hidden=false;
         $('menu-filters').replaceChildren(...[['Todos',''],...categories.map(c=>[c,c])].map(([n,v])=>filterButton(n,v)));
       }
       render();updateBasketBar();loadFavorites();const chosen=new URLSearchParams(location.search).get('product');if(chosen){const p=PE.data.products.find(x=>x.id===chosen);if(p&&PE.data.restaurants.find(x=>x.id===p.restaurantId)?.isOpen)openProduct(p);}const editKey=new URLSearchParams(location.search).get('edit');if(editKey){const line=PE.cart.find(x=>x.key===editKey),product=line&&PE.data.products.find(x=>x.id===line.id),store=product&&PE.data.restaurants.find(x=>x.id===product.restaurantId);if(product&&store?.isOpen)openProduct(product,line);else notice('Esta configuración no está disponible para editar.');}
