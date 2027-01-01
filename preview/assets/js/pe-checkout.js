@@ -61,6 +61,7 @@ async function checkAttempt(key,request){
  if(r.request&&r.request!==request)return {state:'review'};
  if(r.state==='confirmed'&&typeof r.order==='string'&&r.order.length){
   forget(key,request);
+  window.PEStats?.confirmed?.(r.order,'yape');
   return {state:'confirmed',order:r.order};
  }
  if(r.state==='declined'){window.PEStats?.issue?.('yape_declined');forget(key,request);return {state:'declined'};}

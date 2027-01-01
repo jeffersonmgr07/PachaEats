@@ -48,7 +48,11 @@
     const data=JSON.parse(sessionStorage.getItem(cache));
     return data&&Date.now()-data.time<3600000?data:null;
   });
-  const clean=safe(()=>[pending,cache,actions,'pe_ga_google_visit'].forEach(k=>sessionStorage.removeItem(k)));
+  const ledger='pe_ga_sent_orders_v1';
+  const clean=safe(()=>{
+    [pending,cache,actions,'pe_ga_google_visit',ledger].forEach(k=>sessionStorage.removeItem(k));
+    localStorage.removeItem(ledger);
+  });
   const flush=safe(()=>{
     if(!active())return;
     const rows=JSON.parse(sessionStorage.getItem(actions)||'[]');
@@ -132,25 +136,49 @@
     event(reason==='cancelled'?'payment_cancelled':reason==='pending'?'payment_pending':'payment_error',
       {reason,payment_type:recall()?.payment_type||'unknown'});
   }
+  // Serialize confirmations from tabs on this origin. GA4 also receives a stable transaction_id.
   function purchase(rows){
+    if(!active()||!sessionStorage.getItem(pending))return;
+    const send=safe(()=>sendPurchase(rows));
+    if(window.navigator?.locks?.request)return window.navigator.locks.request(ledger,send).catch(send);
+    send();
+  }
+  function recentOrders(storage){
+    const data=safe(()=>JSON.parse(storage.getItem(ledger)))();
+    return Array.isArray(data)?data.filter(x=>Array.isArray(x)&&x[1]>Date.now()-30*86400000):[];
+  }
+  function sendPurchase(rows){
     if(!active())return;
     const oid=sessionStorage.getItem(pending);
-    if(!oid)return;
+    if(!oid||!oid.trim())return;
+    const sent=recentOrders(localStorage),tab=recentOrders(sessionStorage);
+    if([...sent,...tab].some(([id])=>id===oid)){sessionStorage.removeItem(pending);return}
     const o=rows.find(r=>r.id===oid);
     if(!o)return;
     if(['cancelled','rejected'].includes(o.status)){sessionStorage.removeItem(pending);return}
-    if(!o.items?.length)return;
+    if(!['pending_restaurant','accepted','preparing','ready','rider_assigned','picked_up','on_the_way','delivered'].includes(o.status))return;
+    if(!Array.isArray(o.items)||!o.items.length)return;
+    const cents=n=>Number.isSafeInteger(n)&&n>=0;
+    if(o.items.some(i=>!Number.isSafeInteger(i.qty)||i.qty<1||!cents(i.line_cents)||
+      (i.unit_cents!=null&&i.unit_cents*i.qty!==i.line_cents)))return;
+    const subtotal=o.items.reduce((sum,i)=>sum+i.line_cents,0);
+    const shipping=o.delivery_cents??0;
+    if(!cents(shipping)||!cents(subtotal)||subtotal===0||
+       (o.subtotal_cents??subtotal)!==subtotal||(o.total_cents??subtotal+shipping)!==subtotal+shipping)return;
     const ctx=recall()||{};
     const items=o.items.map(i=>{
       const matches=ctx.products?.filter(([name])=>name===i.name)||[];
       const match=matches.length&&matches.every(m=>m[1]===matches[0][1])?matches[0]:[];
-      return {item_id:i.product_id||match[1],item_category:i.category||match[2],item_name:i.name,item_brand:o.business_name,quantity:i.qty,price:i.line_cents/(100*i.qty)};
+      return {item_id:i.product_id||i.id||match[1],item_category:i.category||match[2],item_name:i.name,item_brand:o.business_name,quantity:i.qty,price:i.line_cents/(100*i.qty)};
     });
-    const value=(o.subtotal_cents??o.total_cents-(o.delivery_cents||0))/100;
+    const value=subtotal/100;
     if(!Number.isFinite(value)||items.some(x=>!Number.isFinite(x.price)||!(x.quantity>0)))return;
+    const entry=[oid,Date.now()];
+    safe(()=>localStorage.setItem(ledger,JSON.stringify([...sent.slice(-99),entry])))();
+    safe(()=>sessionStorage.setItem(ledger,JSON.stringify([...tab.slice(-99),entry])))();
     sessionStorage.removeItem(pending);sessionStorage.removeItem(cache);
     event('purchase',{transaction_id:oid,currency:'PEN',value,shipping:(o.delivery_cents||0)/100,items,
-      payment_type:ctx.payment_type||'unknown',shipping_tier:o.address?.service==='pickup'?'pickup':ctx.shipping_tier||'unknown'});
+      payment_type:ctx.payment_type||'unknown',shipping_tier:['delivery','pickup'].includes(o.address?.service)?o.address.service:ctx.shipping_tier||'unknown'});
   }
   function start(){
     if(enabled||read()!=='yes')return;
@@ -191,7 +219,11 @@
     view:safe(p=>event('view_item',{currency:'PEN',value:p.price,items:[item(p)]})),
     add:safe((p,n,extras)=>{const q=window.PEBasket.quote(p,extras());event('add_to_cart',{currency:'PEN',value:q.unitCents*n/100,items:[item(p,n,q.unitCents/100)]})}),
     checkout:safe(checkout),
-    confirmed:safe(oid=>{if(active()&&oid)sessionStorage.setItem(pending,oid)}),
+    confirmed:safe((oid,method)=>{
+      if(!active()||typeof oid!=='string'||!oid.trim())return;
+      sessionStorage.setItem(pending,oid);
+      if(['card','yape'].includes(method))remember({...recall(),payment_type:method});
+    }),
     purchase:safe(purchase),search:safe(search),changes:safe(changes),area:safe(area),
     attempt:safe(payment_type=>{failed=false;event('payment_attempt',{payment_type})}),
     validation:safe(()=>event('payment_error',{payment_type:'yape',reason:'validation_failed'})),

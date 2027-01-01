@@ -42,6 +42,7 @@ async function status(u,request){
    note('');
    return {state:'expired'};
   }
+  window.PEStats?.confirmed?.(result.order,'card');
   return result;
  }
  return {state:result.state==='review'?'review':'pending'};
