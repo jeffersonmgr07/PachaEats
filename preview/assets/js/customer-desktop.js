@@ -34,6 +34,7 @@
         const next = PEBasket.changeQuantity(PE.cart, line.key, delta, PE.data.products);
         if (!next) return;
         const index = [...row.parentElement.children].indexOf(row);
+        window.PEStats?.changes?.(PE.cart,next);
         PE.cart = next;
         PE.saveCart();
         window.dispatchEvent(new CustomEvent('pe:cart'));

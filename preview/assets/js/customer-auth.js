@@ -1,6 +1,15 @@
 (function(){
   'use strict';
   const $=id=>document.getElementById(id),page=document.body.dataset.authPage;
+  // Keep analytics scripts off account pages. Flush only on a consented catalog visit.
+  function record(name,method='email'){
+    try{
+      if(location.hostname!=='pachaeats.com'||localStorage.getItem('pe_ga_consent_v1')!=='yes')return;
+      const key='pe_ga_actions_v1',rows=JSON.parse(sessionStorage.getItem(key)||'[]');
+      rows.push([name,method,Date.now()]);
+      sessionStorage.setItem(key,JSON.stringify(rows.slice(-12)));
+    }catch{}
+  }
   const target=new URLSearchParams(location.search).get('section');
   const section=['cashback','promos'].includes(target)?target:'';
   const suffix=section?'?section='+section:'';
@@ -37,9 +46,19 @@
       if(error){status(window.PEAuthErrors.message(error));return;}
       $('password').value='';
       let u;try{u=await customer();if(!u)throw new Error();}catch{await db.auth.signOut({scope:'local'});status('No se pudo verificar una cuenta de cliente.');return;}
-      await finish(u);
+      record('login');await finish(u);
     });});
-    (async()=>{await window.PESocialAuth?.complete(db,status);try{await finish(await customer());}catch{await db.auth.signOut({scope:'local'});status('Esta cuenta no tiene acceso al portal de clientes.');}})();
+    (async()=>{await window.PESocialAuth?.complete(db,status);try{const u=await customer();
+      if(u?.app_metadata?.provider==='google'&&Date.now()-Date.parse(u.last_sign_in_at)<120000){
+        try{
+          const stamp=String(Date.parse(u.last_sign_in_at));
+          if(sessionStorage.getItem('pe_ga_google_visit')!==stamp&&localStorage.getItem('pe_ga_consent_v1')==='yes'){
+            sessionStorage.setItem('pe_ga_google_visit',stamp);
+            record(Math.abs(Date.parse(u.created_at)-Number(stamp))<10000?'sign_up':'login','google');
+          }
+        }catch{}
+      }
+      await finish(u);}catch{await db.auth.signOut({scope:'local'});status('Esta cuenta no tiene acceso al portal de clientes.');}})();
   } else if(page==='register'){
     PEWhatsApp.setup($('wa-country'),$('wa-number'));$('register-submit').disabled=false;status('');
     $('register-form').addEventListener('submit',e=>{e.preventDefault();withSubmit(e.currentTarget,async()=>{
@@ -50,8 +69,8 @@
       const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{emailRedirectTo:redirect,data:{signup_app:'customer',signup_whatsapp:whatsapp,signup_country:$('wa-country').value,first_names:$('first-names').value.trim(),last_names:$('last-names').value.trim(),full_name:($('first-names').value.trim()+' '+$('last-names').value.trim())}}});
       if(error){status(window.PEAuthErrors.message(error,true));return;}
       $('password').value='';
-      if(data?.session){await finish(data.user);return;}
-      window.PEConfirmEmail($('email').value.trim());status('Revisa tu bandeja de correo para confirmar tu cuenta y luego inicia sesión.');
+      if(data?.session){record('sign_up');await finish(data.user);return;}
+      if(data?.user?.identities?.length)record('registration_requested');window.PEConfirmEmail($('email').value.trim());status('Revisa tu bandeja de correo para confirmar tu cuenta y luego inicia sesión.');
     });});
   } else if(page==='profile'){
     let user,saved={};const form=$('profile-form'),lib=window.libphonenumber,feedback=t=>$('profile-feedback').textContent=t;
@@ -70,7 +89,7 @@
     async function participation(join){
       const r=await db.rpc('pe_launch_promo',{p_join:join});
       if(r.error||!['entered','incomplete','ready'].includes(r.data))throw Error();
-      if(r.data==='entered'){
+      if(r.data==='entered'){if(join&&!entered)record('promo_entry');
         entered=true;
         $('promo-entry').textContent='¡Ya estás participando!';
         $('promo-register').disabled=true;

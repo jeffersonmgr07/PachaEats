@@ -37,7 +37,7 @@ async function status(u,request){
  if(result.state==='declined'||(result.state==='confirmed'&&result.order)){
   if(localStorage.getItem(key(u))===request)localStorage.removeItem(key(u));
   if(panel?.dataset.request===request&&panel.dataset.account===u){panel.remove();panel=null;}
-  if(result.state==='declined'){
+  if(result.state==='declined'){window.PEStats?.issue?.('card_declined_or_expired');
    window.PEOrders?.clearAttempt();
    note('');
    return {state:'expired'};
@@ -75,20 +75,20 @@ async function show(u,request,data){
   const css=document.createElement('link');css.rel='stylesheet';css.href=base+'ext/neon-reset.min.css';document.head.append(css);
   const msg=host.querySelector('[role=status]');
   script(base+'stable/kr-payment-form.min.js',{'kr-public-key':data.publicKey,'kr-language':'es'}).then(()=>{
-   window.KR.onSubmit(()=>{msg.textContent='Confirmando tu pago. No cierres la ventana ni la app y no vuelvas a pagar.';host.querySelector('.kr-embedded').hidden=true;return false});
+   window.KR.onSubmit(()=>{window.PEStats?.attempt?.('card');msg.textContent='Confirmando tu pago. No cierres la ventana ni la app y no vuelvas a pagar.';host.querySelector('.kr-embedded').hidden=true;return false});
    return script(base+'ext/neon.js');
-  }).then(()=>{msg.textContent='Después del pago, espera la confirmación. No cierres esta ventana ni la app.'}).catch(()=>{msg.textContent='Formulario no disponible. Contacta a soporte antes de reintentar.'});
+  }).then(()=>{msg.textContent='Después del pago, espera la confirmación. No cierres esta ventana ni la app.'}).catch(()=>{window.PEStats?.issue?.('card_form_unavailable');msg.textContent='Formulario no disponible. Contacta a soporte antes de reintentar.'});
  }
  const host=panel;host.hidden=false;
  let exit=false;
- host.querySelector('[data-card-back]').onclick=()=>{exit=true;host.hidden=true};
+ host.querySelector('[data-card-back]').onclick=()=>{window.PEStats?.issue?.('cancelled');exit=true;host.hidden=true};
  while(!exit){
   await new Promise(done=>setTimeout(done,3000));
   if(exit)break;
   const r=await status(u,request).catch(()=>null);
   if(r?.order)return r.order;
   if(r?.state==='expired')return null;
-  if(r?.state==='review'){host.remove();panel=null;throw Error('Estamos revisando el pago. No vuelvas a pagar.')}
+  if(r?.state==='review'){window.PEStats?.issue?.('pending');host.remove();panel=null;throw Error('Estamos revisando el pago. No vuelvas a pagar.')}
  }
  note('');return null;
 }
@@ -103,15 +103,17 @@ async function pay(cart,u,...rest){
   if(open){
    localStorage.setItem(k,open);
    const r=await status(u,open);
-   if(r.order){location.replace('seguimiento-pedido.html?order='+encodeURIComponent(r.order));return null}
+   if(r.order){window.PEStats?.confirmed(r.order);location.replace('seguimiento-pedido.html?order='+encodeURIComponent(r.order));return null}
    if(r.state==='pending'&&panel?.dataset.request===open&&panel.dataset.account===u&&cart.p_request===open)return await show(u,open);
+   if(r.state==='review')window.PEStats?.issue?.('pending');
    if(r.state==='review')throw Error('Estamos revisando el pago. No vuelvas a pagar.');
    if(r.state!=='expired')throw Error('Falta verificar tu intento anterior. Si no completaste el formulario, vuelve a consultar en unos minutos.');
    if(cart.p_request===open)cart={...cart,p_request:crypto.randomUUID()};
   }
   const method=cfg.enabled?await choose(cart.p_expected):'yape';
   if(method==='yape')return await yape.pay(cart,u,...rest);
-  if(method!=='card')return null;
+  if(method!=='card'){window.PEStats?.issue?.('cancelled');return null;}
+  window.PEStats?.payment?.('card');
   const request=cart.p_request;
   localStorage.setItem(k,request);
   note('Preparando el pago…');
@@ -120,7 +122,7 @@ async function pay(cart,u,...rest){
    if(localStorage.getItem(k)===request)localStorage.removeItem(k);
    throw Error('No se inició otro pago. Revisa el horario, los precios y los pagos pendientes.');
   }
-  if(d.state==='declined'&&d.request===request){
+  if(d.state==='declined'&&d.request===request){window.PEStats?.issue?.('card_expired');
    if(localStorage.getItem(k)===request)localStorage.removeItem(k);
    window.PEOrders?.clearAttempt();note('El formulario venció. Puedes volver a intentarlo.');return null;
   }

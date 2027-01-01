@@ -91,7 +91,7 @@
       if(moving)return;
       const previous=link.children[state.slide],next=link.children[i];
       state.slide=i;
-      link.href=slides[i][2];
+      link.href=slides[i][2];window.PEStats?.slide?.(slides[i][0]);
       [...dots.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
       next.hidden=false;
       if(previous===next)return;
@@ -139,7 +139,7 @@
     b.dataset.filter=value;b.setAttribute('aria-pressed',String(state.filter===value));
     if(category)b.append(image(category.image,''));
     b.append(node('span','',name));
-    b.addEventListener('click',()=>{state.filter=state.filter===value?'':value;
+    b.addEventListener('click',()=>{state.filter=state.filter===value?'':value;window.PEStats?.filter?.(state.filter);
       render();
       if(category)$('restaurants-section').scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
     return b;
@@ -150,7 +150,7 @@
     const info=node('div','pe-store-info'),heading=node('div','pe-store-heading');
     heading.append(image(r.logo,'pe-store-logo'),node('h3','',r.name));info.append(heading);
     info.append(node('p','',r.category),node('p','pe-store-meta',(r.isOpen?'Abierto':'Cerrado')+(live?' · '+(PE.data.services?.[r.id]?.pickup?(PE.data.services[r.id].delivery?'Delivery y recojo':'Solo recojo en local'):'Delivery'):' · '+r.deliveryTime+' · '+PE.money(r.deliveryFee))));
-    a.append(info);return a;
+    a.addEventListener('click',()=>window.PEStats?.store?.(r));a.append(info);return a;
   }
   const productDialog=$('product-dialog');
   let currentProduct=null,qty=1,editingKey=null;
@@ -180,22 +180,22 @@
   $('product-form').addEventListener('submit',e=>{
     e.preventDefault();
     if(!currentProduct)return;
-    let ok;if(editingKey){const next=window.PEBasket.replaceLine(PE.cart,editingKey,currentProduct,qty,selectedExtras(),PE.data.products,PE.data.restaurants);ok=!!next;if(next){PE.cart=next;PE.saveCart();window.dispatchEvent(new CustomEvent('pe:cart'));}}else ok=PE.add(currentProduct.id,qty,selectedExtras());if(!ok){$('product-error').textContent='Revisa el carrito: solo se permite un local y hasta 99 unidades por configuración.';return;}
+    let ok;if(editingKey){const next=window.PEBasket.replaceLine(PE.cart,editingKey,currentProduct,qty,selectedExtras(),PE.data.products,PE.data.restaurants);ok=!!next;if(next){window.PEStats?.changes?.(PE.cart,next);PE.cart=next;PE.saveCart();window.dispatchEvent(new CustomEvent('pe:cart'));}}else ok=PE.add(currentProduct.id,qty,selectedExtras());if(!ok){$('product-error').textContent='Revisa el carrito: solo se permite un local y hasta 99 unidades por configuración.';return;}
     if(!editingKey)window.PEStats?.add(currentProduct,qty,selectedExtras);productDialog.close();if(editingKey){location.href='checkout.html';return;}
   });
   let favoriteIds=new Set(),favoriteUser=false;const heartMarkup="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 20.5 4.7 13.4C.7 9.6 3.2 4.6 7.3 4.6c2 0 3.6 1.1 4.7 2.5 1.1-1.4 2.7-2.5 4.7-2.5 4.1 0 6.6 5 2.6 8.8Z\"/></svg>";function syncHeart(b){const on=favoriteIds.has(b.dataset.favorite);b.innerHTML=heartMarkup;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Quitar ':'Guardar ')+(b.dataset.productName||'producto')+' de favoritos');}
   async function loadFavorites(){if(!live)return;try{const db=PEBackend.client(),u=await db.auth.getUser();if(u.error||!u.data?.user)return;const r=await db.rpc('pe_product_favorites_qa');if(r.error)return;favoriteUser=true;favoriteIds=new Set(r.data.saved.map(x=>x.id));document.querySelectorAll('[data-favorite]').forEach(b=>{syncHeart(b);});}catch{}}
   function productCard(p) {
     const r=PE.data.restaurants.find(x=>x.id===p.restaurantId);
-    const card=node('article','pe-product');card.append(image(p.image,'',p.name));if(live){const heart=node('button','pe-product-favorite');heart.type='button';heart.dataset.favorite=p.id;heart.dataset.productName=p.name;syncHeart(heart);heart.onclick=async()=>{if(!favoriteUser){location.href='clientes/login.html';return;}heart.disabled=true;try{const r=await PEBackend.client().rpc('pe_product_favorites_qa',{p_product:p.id,p_save:!favoriteIds.has(p.id)});if(r.error)throw Error(r.error.message);favoriteIds=new Set(r.data.saved.map(x=>x.id));document.querySelectorAll('[data-favorite]').forEach(syncHeart);}catch(e){notice(e.message);}finally{heart.disabled=false;}};card.append(heart);}
+    const card=node('article','pe-product');card.append(image(p.image,'',p.name));if(live){const heart=node('button','pe-product-favorite');heart.type='button';heart.dataset.favorite=p.id;heart.dataset.productName=p.name;syncHeart(heart);heart.onclick=async()=>{if(!favoriteUser){location.href='clientes/login.html';return;}heart.disabled=true;try{const r=await PEBackend.client().rpc('pe_product_favorites_qa',{p_product:p.id,p_save:!favoriteIds.has(p.id)});if(r.error)throw Error(r.error.message);favoriteIds=new Set(r.data.saved.map(x=>x.id));window.PEStats?.favorite?.(p,favoriteIds.has(p.id));document.querySelectorAll('[data-favorite]').forEach(syncHeart);}catch(e){notice(e.message);}finally{heart.disabled=false;}};card.append(heart);}
     const info=node('div','pe-product-info');
-    const link=node('a');link.href=live?'index.html?local='+encodeURIComponent(p.restaurantId)+'#offers-section':'restaurante.html?id='+encodeURIComponent(p.restaurantId);link.append(node('h3','',p.name));
+    const link=node('a');link.href=live?'index.html?local='+encodeURIComponent(p.restaurantId)+'#offers-section':'restaurante.html?id='+encodeURIComponent(p.restaurantId);link.append(node('h3','',p.name));link.addEventListener('click',()=>window.PEStats?.select?.(p));
     info.append(link,node('p','',isMenu?(p.description||''):r?.name||''));
     const row=node('div','pe-price-row'),button=node('button','','+');button.type='button';button.setAttribute('aria-label','Agregar '+p.name+' al carrito');button.disabled=!r?.isOpen;
     button.addEventListener('click',()=>{
       const other=otherStore(window.PEBasket.summary(PE.cart,PE.data.products),p.restaurantId);
-      if(other){notice('Tu carrito contiene productos de otro local. Revísalo antes de agregar.');return;}
-      if(live){openProduct(p);return;}
+      if(other){window.PEStats?.block?.('other_store');notice('Tu carrito contiene productos de otro local. Revísalo antes de agregar.');return;}
+      if(live){window.PEStats?.select?.(p);openProduct(p);return;}
       if(PE.add(p.id)===false)notice('No se pudo agregar el producto.');
     });
     row.append(node('strong','',PE.money(p.price)),button);info.append(row);card.append(info);return card;
@@ -221,7 +221,7 @@
       const {store,menu}=resolveMenu(data.restaurants,data.products,selectedStore);
       const result=selectCatalog(store?[store]:[],menu,state.term,state.filter,true);
       $('offers-title').textContent=store && ['Mercado','Farmacia','Bodegas'].some(k=>categoryMatch(store.category,k))?'Catálogo del local':'Menú del local';
-      fill('products',result.products,productCard,store?'No encontramos productos disponibles.':'Este local no está disponible.');
+      window.PEStats?.search?.(state.term,result.products.length);fill('products',result.products,productCard,store?'No encontramos productos disponibles.':'Este local no está disponible.');
       document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===state.filter)));
       return;
     }
@@ -229,7 +229,7 @@
     $('restaurants-title').textContent=state.filter?state.filter+' en Pachacámac':'Restaurantes en Pachacámac';
     fill('restaurants',result.stores,storeCard,state.filter&&!state.term?'Aún no hay locales disponibles en esta categoría.':'No encontramos locales con esos filtros.');
     const featured=!live&&!state.term&&!state.filter?result.products.filter(p=>p.primeDeal):result.products;
-    fill('products',featured,productCard,'No encontramos productos disponibles.');
+    window.PEStats?.search?.(state.term,featured.length+result.stores.length);fill('products',featured,productCard,'No encontramos productos disponibles.');
     document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===state.filter)));
   }
   function updateBasketBar(){const bar=$('basket-bar');if(!PE.data.products){bar.hidden=true;return;}const s=window.PEBasket.summary(PE.cart,PE.data.products);bar.hidden=s.count===0;document.body.classList.toggle('has-basket',s.count>0);$('basket-count').textContent=s.count+' '+(s.count===1?'producto':'productos');$('basket-subtotal').textContent=PE.money(s.cents/100);const r=PE.data.restaurants.find(x=>x.id===s.restaurantId);$('basket-local').textContent=r?.name||'';}

@@ -36,7 +36,7 @@ function payForm(publicKey,cart){
  form.querySelector('[type=button]').onclick=()=>{if(!tokenizing)d.close()};
  form.onsubmit=async e=>{
    e.preventDefault();if(tokenizing)return;
-   tokenizing=true;btn.disabled=true;btn.textContent='Verificando…';
+   window.PEStats?.attempt?.('yape');tokenizing=true;btn.disabled=true;btn.textContent='Verificando…';
    const phoneNumber=phone.value,code=otp.value;otp.value='';
    try{
     const mp=new MercadoPago(publicKey,{locale:'es-PE'});
@@ -44,7 +44,7 @@ function payForm(publicKey,cart){
     if(!r?.id)throw Error();
     answer={token:r.id,phone:phoneNumber};d.close();
    }catch{
-    form.querySelector('[role=alert]').textContent='No se validó el código. Revisa el celular y genera otro código en Yape.';
+    window.PEStats?.validation?.();form.querySelector('[role=alert]').textContent='No se validó el código. Revisa el celular y genera otro código en Yape.';
     tokenizing=false;btn.disabled=false;btn.textContent='Pagar S/ '+amount;
    }
  };
@@ -63,7 +63,7 @@ async function checkAttempt(key,request){
   forget(key,request);
   return {state:'confirmed',order:r.order};
  }
- if(r.state==='declined'){forget(key,request);return {state:'declined'};}
+ if(r.state==='declined'){window.PEStats?.issue?.('yape_declined');forget(key,request);return {state:'declined'};}
  return {state:r.state==='review'?'review':'pending'};
 }
 async function recover(user){
@@ -85,22 +85,24 @@ async function pay(payload,user){
    const r=await checkAttempt(key,request);
    if(r.state==='confirmed')return r.order;
    if(r.state==='declined')throw Error('Yape rechazó el pago. Puedes volver a intentarlo.');
+   if(r.state==='review')window.PEStats?.issue?.('pending');
    if(r.state==='review'||r.state==='changed')throw Error('Revisa Mis pedidos antes de volver a pagar.');
    return null;
  };
  if(!request){
+  window.PEStats?.payment?.('yape');
   const cart={...payload};
   const next=crypto.randomUUID();
   const cfg=await api({action:'config',cart,request:next});
   if(!cfg.publicKey||cfg.state!=='ready'||cfg.cents!==cart.p_expected)throw Error('El pago con Yape no está disponible para este pedido. Revisa precios, dirección y horario del local.');
   if(!window.MercadoPago)throw Error('No se pudo cargar Yape. Verifica tu conexión.');
-  const values=await payForm(cfg.publicKey,cart);if(!values){note('');return null}
+  const values=await payForm(cfg.publicKey,cart);if(!values){window.PEStats?.issue?.('cancelled');note('');return null}
   if(localStorage.getItem(key))throw Error("Ya hay un pago en curso.");
   request=next;localStorage.setItem(key,request);
   note('Confirmando el pago…');
   try{
     const result=await api({action:'pay',request,cart,...values});
-    if(result.state==='unavailable'){forget(key,request);note('No se inició el cobro. Revisa la disponibilidad del local.');return null}
+    if(result.state==='unavailable'){window.PEStats?.issue?.('yape_unavailable');forget(key,request);note('No se inició el cobro. Revisa la disponibilidad del local.');return null}
     if(result.request&&result.request!==request&&localStorage.getItem(key)===request){request=result.request;localStorage.setItem(key,request)}
   }catch{note('Comprobando el resultado del pago…')}
  }
@@ -109,7 +111,7 @@ async function pay(payload,user){
    note('Verificando el pago. No vuelvas a pagar.');
    await new Promise(done=>setTimeout(done,2500));
  }
- throw Error('Pago por verificar. Al pulsar Pagar se revisará el mismo intento sin otro cobro.');
+ window.PEStats?.issue?.('pending');throw Error('Pago por verificar. Al pulsar Pagar se revisará el mismo intento sin otro cobro.');
  }finally{lock=false}
 }
 window.PECheckout={pay,recover,eligible,offer,busy:()=>lock};
